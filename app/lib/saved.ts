@@ -21,6 +21,8 @@ export type Run = {
   story: Story;
   /** Groups the practice buyers have already answered in. */
   answered: number[];
+  /** A practice buyer the person here is standing in for, while it's being asked. */
+  playing?: number;
   /** What the person here said, by group. */
   said: Record<number, boolean>;
 };

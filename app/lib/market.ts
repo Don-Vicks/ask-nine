@@ -236,6 +236,11 @@ export class Market {
     const count = Math.min(PRACTICE_PER_CALL, to - p.orders);
     return this.chain.send(this.#practice, "fill", [u64(p.id), i128(p.terms.price), u32(count)]);
   }
+  /** One practice buyer answers, or changes their answer. */
+  async practiceReply(p: Preorder, place: number, came: boolean) {
+    const { buyer } = (await this.place(p.id, place))!;
+    await this.#practiceAnswers(p, [{ buyer, place, came }]);
+  }
   /** Practice buyers being asked answer. `share` of them say it came. */
   async practiceReplies(p: Preorder, share: number, except: string[]) {
     const batch = await this.batch(p.id, p.batches);
@@ -245,20 +250,20 @@ export class Market {
         buyer: (await this.place(p.id, place))!.buyer,
       })),
     );
-    const type = {
-      buyer: field("address"),
-      commitment: field("bytes"),
-      sealed: field("bytes"),
-    };
     const bots = asked.filter((a) => !except.includes(a.buyer));
     if (!bots.length) return;
     const yes = Math.round(bots.length * share);
-    const answers = bots.map(({ place, buyer }, i) =>
-        nativeToScVal(
-          { buyer, ...writeAnswer(this.#at, p.id, place, i < yes, Number(p.closes)) },
-          { type },
-        ),
-      );
-    await this.chain.send(this.#practice, "answer", [u64(p.id), list(answers)]);
+    await this.#practiceAnswers(p, bots.map((b, i) => ({ ...b, came: i < yes })));
+  }
+
+  #practiceAnswers(p: Preorder, said: { buyer: string; place: number; came: boolean }[]) {
+    const type = { buyer: field("address"), commitment: field("bytes"), sealed: field("bytes") };
+    const answers = said.map(({ buyer, place, came }) =>
+      nativeToScVal(
+        { buyer, ...writeAnswer(this.#at, p.id, place, came, Number(p.closes)) },
+        { type },
+      ),
+    );
+    return this.chain.send(this.#practice, "answer", [u64(p.id), list(answers)]);
   }
 }

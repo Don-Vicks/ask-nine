@@ -30,6 +30,15 @@ export const usePlace = (id: bigint, person: string | undefined, orders: number)
     enabled: !!person && orders > 0,
   });
 
+/** Whether a place's refund has actually landed, not just been decided. */
+export const useRefunded = (p: Preorder, place: number | null) =>
+  useQuery({
+    queryKey: ["refunded", String(p.id), place],
+    queryFn: async () => !!(await market().place(p.id, place!))?.refunded,
+    enabled: !!place && p.status === "Refunded",
+    refetchInterval: (q) => (q.state.data ? false : LOOK_EVERY),
+  }).data ?? false;
+
 export type Asked = { place: number; group: number; answered: boolean; came: boolean | null };
 
 /** Everyone asked so far, with what they said once it's opened. */

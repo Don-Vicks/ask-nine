@@ -8,7 +8,7 @@ import { answers, AskedNow, Result } from "@/components/results";
 import { Button, ButtonLink, Nav } from "@/components/ui";
 import { checkAll } from "@/lib/check";
 import { timeOf } from "@/lib/drand";
-import { market, usePreorder } from "@/lib/live";
+import { market, useAutopilot, usePreorder } from "@/lib/live";
 import { dollars } from "@/lib/market";
 import network from "@/lib/network.json";
 
@@ -31,6 +31,7 @@ export default function Draw({ params }: { params: Promise<{ id: string }> }) {
 
 function Checked({ id }: { id: bigint }) {
   const { data: p, isError } = usePreorder(id);
+  useAutopilot(p, null);
   const work = useQuery({
     queryKey: ["check", String(id), p?.batches, p?.status],
     queryFn: () => checkAll(market(), p!),

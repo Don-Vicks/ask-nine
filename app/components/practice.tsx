@@ -6,6 +6,7 @@ import { useState } from "react";
 import { market, sorry } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { type Run, saved, saveRun, STORIES, type Story } from "@/lib/saved";
+import { useGroup } from "./results";
 import { Practice } from "./stage";
 import { Button, ButtonLink, Oops, quietLink } from "./ui";
 
@@ -14,6 +15,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const group = useGroup(p);
   const { places } = p.terms;
   const selling = run.seller === "me";
   const filling = p.orders < Math.min(run.fillTo, places);
@@ -130,6 +132,23 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
         <Link href={selling ? "/try" : "/sell"} className={quietLink}>
           {selling ? "Try it as a buyer" : "Try it as a seller"}
         </Link>
+      </Practice>
+    );
+  }
+  if (p.status === "Asking" && !selling && group.sure && !group.places.includes(place ?? 0)) {
+    const standIn = group.places.includes(run.playing ?? 0);
+    return (
+      <Practice title={standIn ? `You’re number ${run.playing} for now` : "Want to be asked?"}>
+        <p>
+          {standIn
+            ? "Say what you like. Your answer replaces what they would have said."
+            : "You weren’t picked, but you can stand in for someone who was, and answer for them."}
+        </p>
+        {!standIn && (
+          <Button look="ink" onClick={() => saveRun(p.id, { playing: group.places[4] })}>
+            Be number {group.places[4]}
+          </Button>
+        )}
       </Practice>
     );
   }

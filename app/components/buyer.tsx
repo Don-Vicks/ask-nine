@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, sorry, topUp, useBalance } from "@/lib/live";
+import { market, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
 import { dollars, type Preorder } from "@/lib/market";
 import { saveRun, useSaved } from "@/lib/saved";
 import { Doors, Icon, Jacket, LoneDoor, Logo, Street } from "./doors";
@@ -316,18 +316,29 @@ function Stop({
 
 // --- Being asked
 
-function Asking({ p, me, place, top, now }: Props & { top: [ReactNode, ReactNode?]; now: number }) {
+function Asking({
+  p,
+  me,
+  place: own,
+  top,
+  now,
+}: Props & { top: [ReactNode, ReactNode?]; now: number }) {
   const { runs } = useSaved();
+  const playing = runs[String(p.id)]?.playing;
   const { sure, places } = useGroup(p);
   const [changing, setChanging] = useState(false);
+  const standIn = playing !== undefined && places.includes(playing);
+  const place = standIn ? playing : own;
   const mine = sure && place !== null && places.includes(place);
   const said = runs[String(p.id)]?.said[p.batches];
   const time = left(Number(p.closes), now);
 
-  if (me && place && mine && (said === undefined || changing)) {
-    return <DidItCome p={p} me={me} place={place} time={time} done={() => setChanging(false)} />;
+  if (me && mine && (said === undefined || changing)) {
+    const send = (came: boolean) =>
+      standIn ? market().practiceReply(p, place, came) : market().reply(p, me, place, came);
+    return <DidItCome p={p} send={send} place={place} time={time} done={() => setChanging(false)} />;
   }
-  if (place && mine) {
+  if (mine) {
     const change = (
       <>
         <Small>It stays hidden until everyone’s been asked. That’s in {time}.</Small>
@@ -375,13 +386,13 @@ function Asking({ p, me, place, top, now }: Props & { top: [ReactNode, ReactNode
 
 function DidItCome({
   p,
-  me,
+  send,
   place,
   time,
   done,
 }: {
   p: Preorder;
-  me: Person;
+  send: (came: boolean) => Promise<unknown>;
   place: number;
   time: string;
   done: () => void;
@@ -395,7 +406,7 @@ function DidItCome({
     setBusy(true);
     setProblem("");
     try {
-      await market().reply(p, me, place, came);
+      await send(came);
       const said = runs[String(p.id)]?.said;
       saveRun(p.id, { said: { ...said, [p.batches]: came } });
       done();
@@ -448,6 +459,7 @@ function Ended({
   const { terms: t } = p;
   const locked = t.price - t.upfront;
   const check = <ButtonLink href={`/p/${p.id}/draw`}>Check it yourself</ButtonLink>;
+  const landed = useRefunded(p, place);
 
   if (p.status === "Paid") {
     return (
@@ -490,7 +502,9 @@ function Ended({
         actions={<ButtonLink href="/">Done</ButtonLink>}
       >
         <h1 className="text-[40px]">
-          {place ? `${whole ? "All " : ""}${back} is back with you` : `Buyers got ${back} back`}
+          {place
+            ? `${whole ? "All " : "Your "}${back} is ${landed ? "back with you" : "on its way back"}`
+            : `Buyers get ${back} back`}
         </h1>
         <p>
           {p.orders < t.minimum
@@ -502,14 +516,14 @@ function Ended({
   }
   return (
     <Screen ground="pale" top={top} picture={<Result p={p} onLight />} actions={check}>
-      <h1 className="text-[42px]">{place ? `Your ${back} is back` : "Buyers got their money back"}</h1>
+      <h1 className="text-[42px]">{place ? `Your ${back} is ${landed ? "back" : "on its way back"}` : "Buyers got their money back"}</h1>
       <p>
         Only {p.yes} of {answers(p)} said it came, so {t.shop} wasn’t paid. All {p.orders} buyers are
         getting their locked money back.
       </p>
       {place && (
         <dl>
-          <Row big label="Back with you" value={back} />
+          <Row big label={landed ? "Back with you" : "Coming back to you"} value={back} />
           {t.upfront > 0n && (
             <Row
               label={`Went to ${t.shop} at the start`}
