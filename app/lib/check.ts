@@ -41,15 +41,18 @@ export async function checkGroup(
   const open = await fetchClosed(Number(batch.closes));
   if (open) {
     answersSame = true;
+    // Once the contract has moved on, an answer nobody opened in time counts as none.
+    const over = group < p.batches || p.status === "Paid" || p.status === "Refunded" || p.status === "Drawing";
     const letters = await Promise.all(batch.places.map((place) => market.answer(p.id, place)));
     for (const [i, place] of batch.places.entries()) {
       const letter = letters[i];
-      const inside = letter && readAnswer(contract, p.id, place, open, letter);
+      const missed = over && letter?.came === null;
+      const inside = letter && !missed && readAnswer(contract, p.id, place, open, letter);
       if (!inside) silent++;
       else if (inside.came) yes++;
       else no++;
       // Answers on record as not opened yet are still being opened.
-      if (letter && letter.came !== null && letter.came !== (inside?.came ?? null)) answersSame = false;
+      if (letter && letter.came !== null && letter.came !== (inside ? inside.came : null)) answersSame = false;
     }
   }
   return {
