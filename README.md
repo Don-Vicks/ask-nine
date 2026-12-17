@@ -63,11 +63,11 @@ stellar contract build && cargo test
 
 | On the test network | |
 |---|---|
-| Preorder contract | [`CDLEIP7BNQW5QJVLHFRHUPF74B2X355RMQWJ6N5JBM6FEB4DUNLE346I`](https://stellar.expert/explorer/testnet/contract/CDLEIP7BNQW5QJVLHFRHUPF74B2X355RMQWJ6N5JBM6FEB4DUNLE346I) |
-| Practice contract | [`CCX33ZYN5ZIORZ35DFCQYLI6VSTRP6XAZSZNJQ24V6GA7S4JGPPXYAER`](https://stellar.expert/explorer/testnet/contract/CCX33ZYN5ZIORZ35DFCQYLI6VSTRP6XAZSZNJQ24V6GA7S4JGPPXYAER) |
-| Number 3: all came, seller paid | [opened](https://stellar.expert/explorer/testnet/tx/be10bf3ec92005ff8aacd87cf15392f431d0217ebe7c099f8d7a96b2f62a8a14), [delivered](https://stellar.expert/explorer/testnet/tx/a6d55908a779ca1f4391938f24c164c12e1b7b49fcd2449aa590efe9e5c35d7d) |
-| Number 2: nothing came, buyers refunded | [opened](https://stellar.expert/explorer/testnet/tx/6c44b15312d7f55463e2e7111bae2851408279d337671ea6af9cc660c77d18a6), [delivered](https://stellar.expert/explorer/testnet/tx/d74b606c021f7d2e487ea14c141e5038b6410e22ccf3cbf19a9326f3303766c5) |
-| Number 1: split, 12 more asked, seller paid | [opened](https://stellar.expert/explorer/testnet/tx/8ae7350a057379c9cb36c75f4a2efd9a1a4360201b70058d40b7d21b83774974), [delivered](https://stellar.expert/explorer/testnet/tx/82eaacf7857be9eb8e55a84cee88a98d9508c839c072cabf7b4c0fda7894f80b) |
+| Preorder contract | [`CAJAZMXZG2OWME7OX3D3EDAIWD7CKJ2UCT55VAK36C2WDADMUWTTU3VN`](https://stellar.expert/explorer/testnet/contract/CAJAZMXZG2OWME7OX3D3EDAIWD7CKJ2UCT55VAK36C2WDADMUWTTU3VN) |
+| Practice contract | [`CDKHM6EJLKTTQV2LAZ2TBFOEYENH32EABTPJ5PTGBCLPAMYKS5TAN7G6`](https://stellar.expert/explorer/testnet/contract/CDKHM6EJLKTTQV2LAZ2TBFOEYENH32EABTPJ5PTGBCLPAMYKS5TAN7G6) |
+| Number 1: all came, seller paid | [opened](https://stellar.expert/explorer/testnet/tx/a75e5ddd8040378a245fdd0672eb8dba5b6a90c3f435c82f126266b73cdc4603), [delivered](https://stellar.expert/explorer/testnet/tx/ee2fc636b9c1a2435f28f01572d7e4040edcc283cad700fbd1f9fac880dbca08) |
+| Number 2: nothing came, buyers refunded | [opened](https://stellar.expert/explorer/testnet/tx/884a528899c12a7926f19acab50b677c2da43394cb7250b6d469b58d96360c86), [delivered](https://stellar.expert/explorer/testnet/tx/0571e8a345558820e338431f6bbdbf396ab0fe0905952303ad4481d4a059a34b) |
+| Number 3: split, 12 more asked, seller paid | [opened](https://stellar.expert/explorer/testnet/tx/04dd28e065e5a9ef0937221c422ff4bff19205d1ed50fb62bc830ca06da45e4e), [delivered](https://stellar.expert/explorer/testnet/tx/da3aa9da9fa1eee840d0d4d3756b1c8171ee1511dd1eeb391df4edd686d13a47) |
 
 ## What's where
 
