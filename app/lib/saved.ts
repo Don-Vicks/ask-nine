@@ -2,6 +2,7 @@
 // Nothing here leaves the browser.
 import { useSyncExternalStore } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
+import type { SavedKey } from "./account";
 import type { Person } from "./chain";
 import network from "./network.json";
 
@@ -29,37 +30,52 @@ export type Run = {
   said: Record<number, boolean>;
 };
 
+/** A passkey that's been made, for an account that isn't open yet. */
+export type Opening = { key: SavedKey; salt: string };
+
 export type Saved = {
   payer: string;
   me: Person | null;
+  opening: Opening | null;
   shop: Person | null;
   runs: Record<string, Run>;
 };
 
-// A new set of contracts starts a clean slate.
-const KEY = `ask-nine:${network.market}`;
-const EMPTY: Saved = { payer: "", me: null, shop: null, runs: {} };
+// Someone's account doesn't depend on the preorder contract, so it outlives a
+// new one. Preorders, and the practice around them, belong to the old one.
+const ACCOUNT = "ask-nine:account";
+const PREORDERS = `ask-nine:${network.market}`;
+const EMPTY: Saved = { payer: "", me: null, opening: null, shop: null, runs: {} };
 const listeners = new Set<() => void>();
 let cache: Saved | null = null;
 
 export function saved(): Saved {
   if (typeof window === "undefined") return EMPTY;
   if (cache) return cache;
-  try {
-    cache = JSON.parse(localStorage.getItem(KEY) ?? "null");
-  } catch {
-    // Start again below.
-  }
-  if (!cache?.payer) {
-    cache = { ...EMPTY, payer: Keypair.random().secret() };
+  cache = load();
+  if (!cache.payer) {
+    cache = { ...cache, payer: Keypair.random().secret() };
     keep();
   }
-  return cache!;
+  return cache;
+}
+
+function load(): Saved {
+  const read = (key: string) => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? "{}");
+    } catch {
+      return {};
+    }
+  };
+  return { ...EMPTY, ...read(PREORDERS), ...read(ACCOUNT) };
 }
 
 function keep() {
+  const { payer, me, opening, shop, runs } = cache!;
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
+    localStorage.setItem(ACCOUNT, JSON.stringify({ payer, me, opening }));
+    localStorage.setItem(PREORDERS, JSON.stringify({ shop, runs }));
   } catch {
     // A private window may refuse. It still works until it's closed.
   }
@@ -75,6 +91,16 @@ export function saveRun(id: bigint, change: Partial<Run>) {
   const { runs } = saved();
   const before = runs[String(id)] ?? { practice: false, seller: "me", fillTo: 0, story: "most", answered: [], said: {} };
   save({ runs: { ...runs, [String(id)]: { ...before, ...change } } });
+}
+
+// Another tab may have just made an account. Saving over it would lose it.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", ({ key }) => {
+    if (!cache || (key !== null && key !== ACCOUNT && key !== PREORDERS)) return;
+    const now = load();
+    cache = { ...now, payer: now.payer || cache.payer };
+    for (const tell of listeners) tell();
+  });
 }
 
 const listen = (tell: () => void) => {

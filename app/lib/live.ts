@@ -2,26 +2,62 @@
 
 // Keeps the screens in step with Stellar, and keeps the preorder moving. Any
 // browser looking at one does the next step when it's due: there's no server.
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { newBrowserKey, newPasskey } from "./account";
-import { Chain, ContractError, type Person } from "./chain";
+import { preconnect } from "react-dom";
+import { findPasskey, newBrowserKey, newPasskey, signedBy } from "./account";
+import { fromHex, toHex } from "./bytes";
+import { addressOf, Chain, ContractError, type Person } from "./chain";
 import { DOLLAR, Market, type Preorder } from "./market";
 import network from "./network.json";
-import { save, saved, saveRun, STORIES } from "./saved";
+import { type Opening, save, saved, saveRun, STORIES, useSaved } from "./saved";
+import { nudge } from "./shop";
 
 let one: Market | null = null;
 export const market = () => (one ??= new Market(new Chain(network, saved().payer)));
 
 const LOOK_EVERY = 3000;
+// For screens that say when they can't load. The chain has already tried for 15
+// seconds by then, so going round again only keeps people waiting.
+const SAY_SO = { retry: false, networkMode: "always" } as const;
 const over = (p?: Preorder | null) => p?.status === "Paid" || p?.status === "Refunded";
 
-export const usePreorder = (id: bigint) =>
-  useQuery({
+export function usePreorder(id: bigint) {
+  // Goes out with the page, so the line to Stellar is open before the code loads.
+  preconnect(network.rpc, { crossOrigin: "anonymous" });
+  return useQuery({
     queryKey: ["preorder", String(id)],
     queryFn: () => market().preorder(id),
     refetchInterval: (q) => (over(q.state.data) || q.state.data === null ? false : LOOK_EVERY),
+    ...SAY_SO,
   });
+}
+
+const PAGE = 20;
+
+function useMine(list: "orders" | "sales") {
+  const { me } = useSaved();
+  const q = useInfiniteQuery({
+    queryKey: ["preorder", list, me?.address],
+    queryFn: ({ pageParam }) => market()[list](me!.address, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : undefined),
+    enabled: !!me,
+    ...SAY_SO,
+  });
+  return {
+    // A new one pushes the rest along, so a later page can repeat the last one.
+    ids: q.data && [...new Set(q.data.pages.flat())],
+    failed: q.isError,
+    more: () => void q.fetchNextPage(),
+    hasMore: q.hasNextPage,
+  };
+}
+
+/** What the person here has bought, newest first. */
+export const useOrders = () => useMine("orders");
+/** What the person here is selling, newest first. */
+export const useSales = () => useMine("sales");
 
 export const usePlace = (id: bigint, person: string | undefined, orders: number) =>
   useQuery({
@@ -69,22 +105,62 @@ export const useBalance = (person: string | undefined) =>
     enabled: !!person,
   });
 
-/** Opens the person's account, then gives it practice money. */
-export async function openMine(how: "passkey" | "browser") {
-  const key = how === "passkey" ? await newPasskey("Ask Nine practice") : newBrowserKey();
-  const me = await market().chain.openAccount(key);
+/** Opens an account for the person here. If that fails, trying again picks up where it stopped. */
+export async function openMine(how: "passkey" | "browser"): Promise<Person> {
+  if (how === "passkey") return finish(saved().opening ?? (await begin()));
+  const me = await market().chain.openAccount(newBrowserKey());
   save({ me });
+  return me;
+}
+
+/** Makes the passkey, with the address its account is going to have inside. */
+async function begin(): Promise<Opening> {
+  const salt = crypto.getRandomValues(new Uint8Array(32));
+  const when = new Date().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  const key = await newPasskey(`Ask Nine, ${when}`, market().chain.accountId(salt));
+  const opening = { key, salt: toHex(salt) };
+  save({ opening });
+  return opening;
+}
+
+async function finish({ key, salt }: Opening) {
+  const me = await market().chain.openAccount(key, fromHex(salt));
+  save({ me, opening: null });
   return me;
 }
 
 /** Finds the account behind a passkey made earlier, on this device or another. */
 export async function signIn(): Promise<Person> {
-  throw new Error("Not built yet.");
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const { credential, inside, signed } = await findPasskey(challenge);
+  const { opening } = saved();
+  if (opening?.key.kind === "passkey" && opening.key.credential === credential) return finish(opening);
+
+  const address = addressOf(inside);
+  const publicKey = address && (await market().chain.accountKey(address));
+  if (!publicKey) {
+    throw new Error(
+      "That account was never finished, so there’s nothing in it. Finish it on the device you started on, or make a new one.",
+    );
+  }
+  if (!signedBy(publicKey, challenge, signed)) throw new Error("That fingerprint doesn’t open this account.");
+  const me: Person = { address, key: { kind: "passkey", credential, publicKey } };
+  save({ me });
+  return me;
 }
+
+/** True if signing out would lose this account for good. Ask first. */
+export const onlyHere = (me: Person) => me.key.kind === "browser";
 
 /** Forgets who's here. Their passkey stays on the device, so they can come back. */
 export function signOut() {
   save({ me: null, runs: {} });
+  try {
+    // Lets this browser act for them on our server.
+    localStorage.removeItem("ask-nine:session");
+  } catch {
+    // Nothing could be kept, so there's nothing to forget.
+  }
 }
 
 export async function openShop(): Promise<Person> {
@@ -130,7 +206,10 @@ export async function practicePreorder() {
   return id;
 }
 
-/** Does whatever is due next, quietly, for as long as the page is open. */
+/**
+ * Does whatever is due next, quietly, for as long as the page is open. Plays
+ * the other people too, but only in practice.
+ */
 export function useAutopilot(p: Preorder | null | undefined, mine: number | null | undefined) {
   const client = useQueryClient();
   const latest = useRef({ p, mine });
@@ -144,9 +223,10 @@ export function useAutopilot(p: Preorder | null | undefined, mine: number | null
     async function step() {
       const { p, mine } = latest.current;
       if (!p) return false;
-      const run = saved().runs[String(p.id)];
+      const { me, runs } = saved();
+      const run = runs[String(p.id)]?.practice ? runs[String(p.id)] : null;
       if (p.status === "Refunded") {
-        if (refunded || !(run || mine)) return false;
+        if (refunded || !(run || mine || p.terms.seller === me?.address)) return false;
         refunded = (await market().refundNext(p)) === 0;
         return !refunded;
       }
@@ -155,12 +235,13 @@ export function useAutopilot(p: Preorder | null | undefined, mine: number | null
         return true;
       }
       if (p.status === "Asking" && run && !run.answered.includes(p.batches)) {
-        const { me } = saved();
         await market().practiceReplies(p, STORIES[run.story].share, me ? [me.address] : []);
         saveRun(p.id, { answered: [...run.answered, p.batches] });
         return true;
       }
-      return !!(await market().moveOn(p, Math.floor(Date.now() / 1000)));
+      const moved = await market().moveOn(p, Math.floor(Date.now() / 1000));
+      if (moved) nudge(p.id);
+      return !!moved;
     }
 
     (async () => {

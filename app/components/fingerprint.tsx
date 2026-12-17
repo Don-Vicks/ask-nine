@@ -2,64 +2,80 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { passkeysWork } from "@/lib/account";
-import { openMine, sorry } from "@/lib/live";
+import { market, openMine, signIn, sorry } from "@/lib/live";
+import { useSaved } from "@/lib/saved";
 import { Icon } from "./doors";
 import { Button, Oops, quietLink, Screen, Small } from "./ui";
 
-/** Makes someone's account. Their fingerprint or face is the only key to it. */
+type Way = "new" | "back" | "browser";
+
+/** Makes someone's account, or finds the one they have. Their fingerprint or face is the only key to it. */
 export function Fingerprint({
   back,
   done,
   children,
+  start = "new",
 }: {
   back: () => void;
   done: () => void;
   children: ReactNode;
+  /** Which of the two to offer first. */
+  start?: "new" | "back";
 }) {
+  const { opening } = useSaved();
   const [works, setWorks] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Way | null>(null);
   const [problem, setProblem] = useState("");
   useEffect(() => {
     passkeysWork().then(setWorks);
+    market().chain.warmUp();
   }, []);
 
-  async function go(how: "passkey" | "browser") {
-    setBusy(true);
+  async function go(way: Way) {
+    setBusy(way);
     setProblem("");
     try {
-      await openMine(how);
+      await (way === "back" ? signIn() : openMine(way === "new" ? "passkey" : "browser"));
       done();
     } catch (e) {
-      setProblem(sorry(e));
-      setBusy(false);
+      setProblem(wrong(e, way));
+      setBusy(null);
     }
   }
 
+  const returning = start === "back";
+  const makeOne = opening ? "Finish my account" : returning ? "Make a new account" : "Use my fingerprint";
   return (
     <Screen
-      back={back}
+      back={busy ? undefined : back}
+      top={busy ? [""] : undefined}
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
           {busy ? (
-            <Button disabled>Opening your account…</Button>
+            <Button disabled>{busy === "back" ? "Finding your account…" : "Opening your account…"}</Button>
           ) : works === false ? (
             <>
               <Button onClick={() => go("browser")}>Carry on without one</Button>
-              <Small>
-                This browser can’t use a fingerprint, so your key stays in the browser. That’s fine for
-                practice.
-              </Small>
+              <Small>That account only works in this browser. Clear the browser, and it’s gone.</Small>
+              <Button look="line" onClick={() => go("back")}>
+                I already have one
+              </Button>
             </>
           ) : (
             <>
-              <Button icon="finger" onClick={() => go("passkey")} disabled={works === null}>
-                Use my fingerprint
+              <Button icon="finger" onClick={() => go(start)} disabled={works === null}>
+                {returning ? "Use my fingerprint" : makeOne}
               </Button>
-              <Small>Or your face, if that’s how you unlock this device.</Small>
-              <button type="button" className={quietLink} onClick={() => go("browser")}>
-                Practise without it
-              </button>
+              <Button look="line" onClick={() => go(returning ? "new" : "back")} disabled={works === null}>
+                {returning ? makeOne : "I already have one"}
+              </Button>
+              <div className="text-center">
+                <button type="button" className={quietLink} onClick={() => go("browser")}>
+                  Carry on without a fingerprint
+                </button>
+                <Small>That account only works in this browser.</Small>
+              </div>
             </>
           )}
         </>
@@ -68,8 +84,24 @@ export function Fingerprint({
       <div className="mb-5 mt-8 flex size-[104px] items-center justify-center rounded-full bg-lit">
         <Icon name="finger" size={58} weight={1.8} />
       </div>
-      <h1 className="text-[38px]">Use your fingerprint</h1>
-      <p className="text-lg">{children}</p>
+      <h1 className="text-[38px]">
+        {works === false ? "No fingerprint here" : returning ? "Welcome back" : "Make your account"}
+      </h1>
+      <p className="text-lg">
+        {works === false ? "This browser can’t check your fingerprint or your face." : children}
+      </p>
+      {works !== false && <Small>Use your face instead, if that’s how you unlock this device.</Small>}
     </Screen>
   );
+}
+
+function wrong(e: unknown, way: Way) {
+  // Phones say this when someone cancels, and when there's no account to offer.
+  // They don't say which.
+  if (e instanceof DOMException && e.name === "NotAllowedError") {
+    return way === "back"
+      ? "We didn’t get your fingerprint. Try again, or make a new account if you don’t have one."
+      : "We didn’t get your fingerprint, so nothing was made. Try again when you’re ready.";
+  }
+  return sorry(e);
 }

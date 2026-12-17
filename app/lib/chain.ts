@@ -4,19 +4,21 @@ import {
   Account,
   Address,
   authorizeEntry,
-  type xdr,
   Contract,
+  hash,
   inspectAuthEntry,
   Keypair,
   nativeToScVal,
   Operation,
   rpc,
   scValToNative,
+  StrKey,
   type Transaction,
   TransactionBuilder,
+  xdr,
 } from "@stellar/stellar-sdk";
 import { type SavedKey, sign } from "./account.ts";
-import { fromHex } from "./bytes.ts";
+import { fromHex, text, toHex } from "./bytes.ts";
 
 export type Network = {
   rpc: string;
@@ -45,6 +47,22 @@ function failure(detail: string) {
   return code ? new ContractError(Number(code), detail) : new Error(detail);
 }
 
+/** Where a new account will be. It depends only on who opens it, and the salt. */
+export function accountId(passphrase: string, payer: string, salt: Uint8Array) {
+  const from = new xdr.ContractIdPreimageFromAddress({
+    address: new Address(payer).toScAddress(),
+    salt: Buffer.from(salt),
+  });
+  const preimage = new xdr.HashIdPreimageContractId({
+    networkId: hash(Buffer.from(text(passphrase))),
+    contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(from),
+  });
+  return new Uint8Array(hash(xdr.HashIdPreimage.envelopeTypeContractId(preimage).toXDR()));
+}
+
+export const addressOf = (id: Uint8Array) =>
+  id.length === 32 ? StrKey.encodeContract(Buffer.from(id)) : null;
+
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Tries again when the connection drops. Asking Stellar twice does no harm. */
@@ -68,7 +86,7 @@ export class Chain {
   #queue: Promise<unknown> = Promise.resolve();
   /** The payer's last used number. Empty when it has to be looked up. */
   #sequence: string | null = null;
-  /** The newest ledger we know of. Some servers run behind others. */
+  /** Where our last change landed. Some servers run behind others. */
   #ledger = 0;
 
   constructor(network: Network, payerSecret: string) {
@@ -89,16 +107,50 @@ export class Chain {
     return this.run(new Contract(contract).call(method, ...args), people);
   }
 
-  /** Opens an account that only this key controls. */
-  async openAccount(key: SavedKey): Promise<Person> {
-    const { result } = await this.run(
-      Operation.createCustomContract({
-        address: new Address(this.#payer.publicKey()),
-        wasmHash: fromHex(this.network.accountCode),
-        constructorArgs: [nativeToScVal(fromHex(key.publicKey), { type: "bytes" })],
-      }),
-    );
-    return { address: result as string, key };
+  /** The id an account opened from here with this salt will have. */
+  accountId(salt: Uint8Array) {
+    return accountId(this.network.passphrase, this.#payer.publicKey(), salt);
+  }
+
+  /** Opens an account that only this key controls. Doing it twice is fine. */
+  async openAccount(
+    key: SavedKey,
+    salt = crypto.getRandomValues(new Uint8Array(32)),
+  ): Promise<Person> {
+    const address = addressOf(this.accountId(salt))!;
+    try {
+      await this.run(
+        Operation.createCustomContract({
+          address: new Address(this.#payer.publicKey()),
+          wasmHash: fromHex(this.network.accountCode),
+          salt,
+          constructorArgs: [nativeToScVal(fromHex(key.publicKey), { type: "bytes" })],
+        }),
+      );
+    } catch (e) {
+      // It may have opened an earlier time, with the answer lost on the way back.
+      const there = await this.accountKey(address).catch(() => null);
+      if (there !== key.publicKey) throw e;
+    }
+    return { address, key };
+  }
+
+  /** The public key of an account made here. Null if there's no account. */
+  async accountKey(address: string) {
+    const at = new Contract(address).getFootprint();
+    const [found] = (await steady(() => this.server.getLedgerEntries(at))).entries;
+    if (!found) return null;
+    const code = found.val.contractData().val().instance().executable();
+    const ours =
+      code.switch() === xdr.ContractExecutableType.contractExecutableWasm() &&
+      toHex(code.wasmHash()) === this.network.accountCode;
+    if (!ours) throw new Error("That isn’t an Ask Nine account.");
+    return toHex(await this.read<Uint8Array>(address, "public_key"));
+  }
+
+  /** Gets the fee account ready ahead of time, so the first action is quicker. */
+  warmUp() {
+    this.#ready().catch(() => {});
   }
 
   /** One at a time: each transaction takes the payer's next number. */
@@ -108,12 +160,15 @@ export class Chain {
     return next;
   }
 
-  async #run(op: xdr.Operation, people: Person[]) {
-    this.#funded ??= this.#fund();
-    await this.#funded.catch((e) => {
+  #ready() {
+    return (this.#funded ??= this.#fund().catch((e) => {
       this.#funded = null;
       throw e;
-    });
+    }));
+  }
+
+  async #run(op: xdr.Operation, people: Person[]) {
+    await this.#ready();
     const draft = this.#build(await this.#next(), op);
     const sim = await this.#simulate(draft);
     const auth = await this.#authorize(sim, people);
@@ -155,9 +210,17 @@ export class Chain {
 
   /** The payer's account, ready for its next transaction. */
   async #next() {
-    const me = this.#payer.publicKey();
-    this.#sequence ??= (await steady(() => this.server.getAccount(me))).sequenceNumber();
-    return new Account(me, this.#sequence);
+    this.#sequence ??= await this.#lastUsed();
+    if (!this.#sequence) throw new Error("Stellar is slow right now. Try again in a minute.");
+    return new Account(this.#payer.publicKey(), this.#sequence);
+  }
+
+  /** The payer's last used number, from Stellar. Null if it has no account yet. */
+  async #lastUsed() {
+    const accountId = this.#payer.xdrPublicKey();
+    const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId }));
+    const [found] = (await steady(() => this.server.getLedgerEntries(key))).entries;
+    return found ? found.val.account().seqNum().toString() : null;
   }
 
   /** Gets each person it needs to agree. */
@@ -185,7 +248,6 @@ export class Chain {
       const sim = await steady(() => this.server.simulateTransaction(tx));
       if (sim.latestLedger >= this.#ledger || tries > 10) {
         if (rpc.Api.isSimulationError(sim)) throw failure(sim.error);
-        this.#ledger = Math.max(this.#ledger, sim.latestLedger);
         return sim;
       }
       await pause(1000);
@@ -194,9 +256,8 @@ export class Chain {
 
   async #fund() {
     const me = this.#payer.publicKey();
-    const exists = () => steady(() => this.server.getAccount(me)).then(() => true, () => false);
     for (let tries = 0; tries < 8; tries++) {
-      if (await exists()) return;
+      if (await this.#lastUsed()) return;
       await this.server.fundAddress(me).catch(() => {});
       await pause(1000);
     }

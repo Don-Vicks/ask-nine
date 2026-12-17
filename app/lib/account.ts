@@ -24,15 +24,19 @@ export async function passkeysWork() {
   }
 }
 
-export async function newPasskey(name: string): Promise<SavedKey> {
+/**
+ * Makes a passkey the phone can find again by itself. `inside` is kept with it,
+ * and comes back when it's used, even on another of the person's devices.
+ */
+export async function newPasskey(name: string, inside: Uint8Array): Promise<SavedKey> {
   const credential = (await navigator.credentials.create({
     publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       rp: { name: "Ask Nine" },
-      user: { id: crypto.getRandomValues(new Uint8Array(16)), name, displayName: name },
+      user: { id: Uint8Array.from(inside), name, displayName: name },
       // -7 is the one kind of key Stellar can check.
       pubKeyCredParams: [{ type: "public-key", alg: -7 }],
-      authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
+      authenticatorSelection: { residentKey: "required", userVerification: "required" },
     },
   })) as PublicKeyCredential | null;
   const response = credential?.response as AuthenticatorAttestationResponse | undefined;
@@ -44,6 +48,16 @@ export async function newPasskey(name: string): Promise<SavedKey> {
     kind: "passkey",
     credential: toBase64url(new Uint8Array(credential.rawId)),
     publicKey: toHex(publicKey),
+  };
+}
+
+/** Asks for any of this site's passkeys, and says which one the person used. */
+export async function findPasskey(challenge: Uint8Array) {
+  const { credential, response } = await ask(challenge);
+  return {
+    credential: toBase64url(new Uint8Array(credential.rawId)),
+    inside: new Uint8Array(response.userHandle ?? []),
+    signed: read(response),
   };
 }
 
@@ -59,21 +73,38 @@ export function newBrowserKey(): SavedKey {
 /** Signs one action. With a passkey, this is when the phone asks for a finger. */
 export async function sign(key: SavedKey, payload: Uint8Array): Promise<Signed> {
   if (key.kind === "browser") return signInBrowser(key.secret, payload);
+  return read((await ask(payload, key.credential)).response);
+}
+
+async function ask(challenge: Uint8Array, only?: string) {
   const credential = (await navigator.credentials.get({
     publicKey: {
-      challenge: Uint8Array.from(payload),
-      allowCredentials: [{ type: "public-key", id: fromBase64url(key.credential) }],
+      challenge: Uint8Array.from(challenge),
+      allowCredentials: only ? [{ type: "public-key", id: fromBase64url(only) }] : [],
       userVerification: "required",
     },
   })) as PublicKeyCredential | null;
   if (!credential) throw new Error("Nothing was signed.");
-  const r = credential.response as AuthenticatorAssertionResponse;
-  return {
-    authenticator_data: new Uint8Array(r.authenticatorData),
-    client_data: new Uint8Array(r.clientDataJSON),
-    signature: compact(new Uint8Array(r.signature)),
-  };
+  return { credential, response: credential.response as AuthenticatorAssertionResponse };
 }
+
+const read = (r: AuthenticatorAssertionResponse): Signed => ({
+  authenticator_data: new Uint8Array(r.authenticatorData),
+  client_data: new Uint8Array(r.clientDataJSON),
+  signature: compact(new Uint8Array(r.signature)),
+});
+
+/** Whether this key signed exactly this payload. The account contract checks the same. */
+export function signedBy(publicKey: string, payload: Uint8Array, s: Signed) {
+  const start = `{"type":"webauthn.get","challenge":"${toBase64url(payload)}"`;
+  return (
+    new TextDecoder().decode(s.client_data).startsWith(start) &&
+    p256.verify(s.signature, digest(s), fromHex(publicKey), { prehash: false })
+  );
+}
+
+const digest = (s: Pick<Signed, "authenticator_data" | "client_data">) =>
+  sha256(new Uint8Array([...s.authenticator_data, ...sha256(s.client_data)]));
 
 /** Passkeys use a longer signature format, and allow two forms. Stellar takes one. */
 export function compact(der: Uint8Array) {
@@ -92,10 +123,9 @@ function signInBrowser(secret: string, payload: Uint8Array): Signed {
   );
   const authenticator_data = new Uint8Array(37);
   authenticator_data[32] = 0x05;
-  const digest = sha256(new Uint8Array([...authenticator_data, ...sha256(client_data)]));
   return {
     authenticator_data,
     client_data,
-    signature: p256.sign(digest, fromHex(secret), { prehash: false, lowS: true }),
+    signature: p256.sign(digest({ authenticator_data, client_data }), fromHex(secret), { prehash: false, lowS: true }),
   };
 }
