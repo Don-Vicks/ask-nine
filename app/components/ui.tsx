@@ -160,9 +160,9 @@ export function Nav({ light = false }: { light?: boolean }) {
       <Link href="/" className="flex min-h-11 items-center" aria-label="Ask Nine, home">
         <Logo size={26} light={light} />
       </Link>
-      <div className="flex flex-wrap gap-x-7">
+      <div className="flex flex-wrap gap-x-6 sm:gap-x-7">
         {[
-          ["/sell", "Sell something"],
+          ["/sell", "Sell"],
           ["/draw", "Check a draw"],
           ["/cheat", "Try to cheat"],
         ].map(([href, text]) => (
@@ -173,6 +173,13 @@ export function Nav({ light = false }: { light?: boolean }) {
       </div>
     </nav>
   );
+}
+
+/** A new screen starts at the top, even if the last button was far down. */
+export function useTop(...screen: unknown[]) {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, screen);
 }
 
 export function useNow() {

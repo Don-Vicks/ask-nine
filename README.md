@@ -25,7 +25,7 @@ Then open http://localhost:3000.
 | Do this | See this |
 |---|---|
 | **Try it as a buyer** | Your own practice preorder. Order, skip ahead to delivery day, choose what really happened, and watch it end. About 5 minutes |
-| **Sell something** | The seller's side. Practice buyers order and answer |
+| **Sell** | The seller's side. Practice buyers order and answer |
 | **Check a draw** | Your browser fetches the random number from drand, picks the buyers again and opens the answers, then compares them with what's on Stellar |
 | **Try to cheat** | Bribe some of the 200 buyers and see how often you get away with it |
 

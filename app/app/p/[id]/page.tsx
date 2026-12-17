@@ -7,7 +7,7 @@ import { Doors } from "@/components/doors";
 import { PracticeControls } from "@/components/practice";
 import { SellerScreen } from "@/components/seller";
 import { Stage } from "@/components/stage";
-import { Button, ButtonLink, Screen } from "@/components/ui";
+import { Button, ButtonLink, Screen, useTop } from "@/components/ui";
 import { useAutopilot, usePlace, usePreorder } from "@/lib/live";
 import { useSaved } from "@/lib/saved";
 
@@ -26,6 +26,7 @@ function Live({ id }: { id: bigint }) {
   const { data: p, isError, refetch } = usePreorder(id);
   const { data: place } = usePlace(id, me?.address, p?.orders ?? 0);
   useAutopilot(p, place);
+  useTop(p?.status, p?.batches);
 
   if (p === null) return <Missing />;
   if (!p) {

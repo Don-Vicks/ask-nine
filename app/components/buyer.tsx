@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
-import { dollars, type Preorder } from "@/lib/market";
+import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { saveRun, useSaved } from "@/lib/saved";
 import { Doors, Icon, Jacket, LoneDoor, Logo, Street } from "./doors";
 import { Fingerprint } from "./fingerprint";
@@ -22,6 +22,7 @@ import {
   Small,
   Split,
   useNow,
+  useTop,
 } from "./ui";
 
 type Props = { p: Preorder; me: Person | null; place: number | null; selling: boolean };
@@ -47,6 +48,7 @@ export function BuyerScreen(props: Props) {
 
 function Order({ p, me, selling }: Props) {
   const [step, setStep] = useState<"item" | "whatif" | "sign" | "pay">("item");
+  useTop(step);
   const { terms: t } = p;
   const locked = t.price - t.upfront;
   const next = () => setStep(me ? "pay" : "sign");
@@ -79,7 +81,7 @@ function Order({ p, me, selling }: Props) {
           <LoneDoor n={64} state="shut" />
           <Case title="3 or fewer say yes">Everyone gets their {dollars(locked)} back.</Case>
           <LoneDoor n={32} state="asked" />
-          <Case title="In between">We ask 12 more buyers, to be fair to both sides.</Case>
+          <Case title="In between">We ask {secondAsk(t.places)} more buyers, to be fair to both sides.</Case>
         </div>
         {t.upfront > 0n && (
           <Note>
@@ -400,6 +402,7 @@ function DidItCome({
   const { runs } = useSaved();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  useTop(place);
   const locked = (p.terms.price - p.terms.upfront) * BigInt(p.orders);
 
   async function say(came: boolean) {
@@ -518,7 +521,7 @@ function Ended({
     <Screen ground="pale" top={top} picture={<Result p={p} onLight />} actions={check}>
       <h1 className="text-[42px]">{place ? `Your ${back} is ${landed ? "back" : "on its way back"}` : "Buyers got their money back"}</h1>
       <p>
-        Only {p.yes} of {answers(p)} said it came, so {t.shop} wasn’t paid. All {p.orders} buyers are
+        Only {p.yes} of {answers(p)} said it came, and it took {needed(answers(p))}, so {t.shop} wasn’t paid. All {p.orders} buyers are
         getting their locked money back.
       </p>
       {place && (

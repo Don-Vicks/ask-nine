@@ -30,6 +30,12 @@ export type Terms = {
   answer_secs: bigint;
 };
 
+/** How many more are asked when the first nine are split. A small group runs out. */
+export const secondAsk = (buyers: number) => Math.min(12, buyers - 9);
+
+/** Yes answers it takes to be paid: 7 of 9, or two in three of a bigger group. */
+export const needed = (answers: number) => (answers === 9 ? 7 : Math.ceil((answers * 2) / 3));
+
 export type Status = "Open" | "Drawing" | "Asking" | "Paid" | "Refunded";
 
 export type Preorder = {

@@ -142,7 +142,9 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
         <p>
           {standIn
             ? "Say what you like. Your answer replaces what they would have said."
-            : "You weren’t picked, but you can stand in for someone who was, and answer for them."}
+            : p.asked.includes(place ?? 0)
+              ? "You’ve had your say, but you can stand in for one of these too."
+              : "You weren’t picked, but you can stand in for someone who was, and answer for them."}
         </p>
         {!standIn && (
           <Button look="ink" onClick={() => saveRun(p.id, { playing: group.places[4] })}>

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, sorry } from "@/lib/live";
-import { dollars, type Preorder } from "@/lib/market";
+import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { Door, LoneDoor, Terrace } from "./doors";
 import { answers, AskedNow, Counting, Drawing, Result } from "./results";
 import {
@@ -106,7 +106,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
       <h1 className="text-[40px]">
         Only {p.yes} of {answers(p)} said it came
       </h1>
-      <p>The {all} is going back to your buyers. This can’t be undone.</p>
+      <p>It took {needed(answers(p))}, so the {all} is going back to your buyers. This can’t be undone.</p>
       {t.upfront > 0n && <p>You still have the {first} from the start.</p>}
     </Screen>
   );
@@ -210,7 +210,7 @@ function Making({ p, me }: { p: Preorder; me: Person }) {
             <b>3 or fewer:</b> buyers get it back.
           </p>
           <p>
-            <b>In between:</b> we ask 12 more.
+            <b>In between:</b> we ask {secondAsk(p.orders)} more.
           </p>
         </Note>
         <p className="text-base text-soft">
