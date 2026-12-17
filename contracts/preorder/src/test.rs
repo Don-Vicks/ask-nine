@@ -12,6 +12,9 @@ const PRICE: i128 = 500;
 const UPFRONT: i128 = 150;
 const LOCKED: i128 = PRICE - UPFRONT;
 const ANSWER_SECS: u64 = 1200;
+/// The longest Stellar keeps an entry without it being renewed: 180 days of
+/// ledgers, 5 seconds each.
+const MAX_TTL: u32 = 3_110_400;
 
 /// Real random numbers from drand quicknet, an hour apart: round, signature
 /// (uncompressed), and the random number drand published for it.
@@ -88,12 +91,31 @@ struct World {
 impl World {
     fn new(places: u32, minimum: u32) -> World {
         let env = Env::default();
-        env.mock_all_auths();
         env.cost_estimate().disable_resource_limits();
+        let id = env.register(PreorderContract, ());
+        World::start(env, id, places, minimum)
+    }
+
+    /// The contract as it's built for Stellar, held to the real network's
+    /// limits. Run `stellar contract build` first.
+    fn built(places: u32, minimum: u32) -> World {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/wasm32v1-none/release/preorder.wasm"
+        );
+        let wasm = std::fs::read(path).expect("run `stellar contract build` first");
+        let env = Env::default();
+        env.ledger().set_max_entry_ttl(MAX_TTL);
+        let id = env.register(wasm.as_slice(), ());
+        World::start(env, id, places, minimum)
+    }
+
+    fn start(env: Env, id: Address, places: u32, minimum: u32) -> World {
+        env.mock_all_auths();
         let asset = env.register_stellar_asset_contract_v2(Address::generate(&env));
         asset.issuer().set_flag(IssuerFlags::RevocableFlag);
         let mut w = World {
-            id: env.register(PreorderContract, ()),
+            id,
             token: asset.address(),
             seller: Address::generate(&env),
             p: 0,
@@ -801,6 +823,113 @@ fn preorders_do_not_touch_each_others_money() {
     w.client().cancel(&w.p);
     w.refund_all();
     assert_eq!(w.held(), 0);
+}
+
+// --- Each person's lists ---
+
+#[test]
+fn someone_new_has_no_orders_or_sales() {
+    let w = World::new(20, 20);
+    let new = Address::generate(&w.env);
+    assert_eq!(w.client().get_orders(&new, &0), vec![&w.env]);
+    assert_eq!(w.client().get_sales(&new, &0), vec![&w.env]);
+    assert_eq!(w.client().get_orders(&new, &5), vec![&w.env]);
+}
+
+#[test]
+fn orders_and_sales_are_listed_newest_first_20_at_a_time() {
+    let w = World::new(20, 20);
+    let c = w.client();
+    let buyer = w.rich();
+    StellarAssetClient::new(&w.env, &w.token).mint(&buyer, &(25 * PRICE));
+    c.order(&w.p, &buyer);
+    for id in 2..=25 {
+        assert_eq!(c.create(&w.terms(20, 20)), id);
+        c.order(&id, &buyer);
+    }
+    let ids = |from: u64, to: u64| Vec::from_iter(&w.env, (to..=from).rev());
+    let same = |skip: u32, expected: Vec<u64>| {
+        assert_eq!(c.get_orders(&buyer, &skip), expected);
+        assert_eq!(c.get_sales(&w.seller, &skip), expected);
+    };
+    same(0, ids(25, 6));
+    same(3, ids(22, 3));
+    same(20, ids(5, 1));
+    same(24, ids(1, 1));
+    same(25, vec![&w.env]);
+    same(u32::MAX, vec![&w.env]);
+    assert_eq!(c.get_sales(&buyer, &0), vec![&w.env]);
+    assert_eq!(c.get_orders(&w.seller, &0), vec![&w.env]);
+}
+
+#[test]
+fn each_person_sees_only_their_own() {
+    let w = World::new(20, 20);
+    let c = w.client();
+    // A second shop, whose owner also buys from the first.
+    let other = w.rich();
+    let mut terms = w.terms(20, 20);
+    terms.seller = other.clone();
+    let second = c.create(&terms);
+    let buyer = w.rich();
+    c.order(&w.p, &other);
+    c.order(&second, &buyer);
+    assert_eq!(c.get_sales(&w.seller, &0), vec![&w.env, w.p]);
+    assert_eq!(c.get_sales(&other, &0), vec![&w.env, second]);
+    assert_eq!(c.get_orders(&other, &0), vec![&w.env, w.p]);
+    assert_eq!(c.get_orders(&buyer, &0), vec![&w.env, second]);
+}
+
+#[test]
+fn an_order_that_fails_is_not_listed() {
+    let w = World::new(20, 20);
+    let poor = Address::generate(&w.env);
+    assert!(w.client().try_order(&w.p, &poor).is_err());
+    assert_eq!(w.client().get_orders(&poor, &0), vec![&w.env]);
+}
+
+// --- The real build, with the real network's limits ---
+
+#[test]
+fn two_hundred_buyers_fit_the_networks_limits() {
+    let mut w = World::built(200, 20);
+    w.order_many(200);
+    w.deliver();
+    w.draw();
+    assert_eq!(w.reply(5, 4), Status::Drawing);
+    w.draw();
+    assert_eq!(w.reply(0, 12), Status::Refunded);
+    w.refund_all();
+    assert!(w.buyers.iter().all(|b| w.balance(b) == LOCKED));
+    assert_eq!(w.held(), 0);
+}
+
+/// Longer than Stellar keeps entries nobody touches, so most have been put
+/// away by the end and have to be brought back.
+#[test]
+fn nothing_is_lost_over_the_longest_preorder() {
+    let mut w = World::built(200, 20);
+    let start = w.env.ledger().timestamp();
+    let mut terms = w.terms(200, 20);
+    terms.order_by = start + MAX_SALE;
+    terms.deliver_by = terms.order_by + MAX_DELIVERY;
+    terms.grace = MAX_GRACE;
+    w.p = w.client().create(&terms);
+    w.order_many(40);
+    let end = terms.deliver_by + terms.grace;
+    w.env
+        .ledger()
+        .set_sequence_number(((end - start) / 5) as u32);
+    w.at(end);
+    w.client().call_off(&w.p);
+    w.refund_all();
+    // They really had been put away, and came back within the limits.
+    assert!(w.env.cost_estimate().resources().disk_read_entries > 0);
+    assert!(w.buyers.iter().all(|b| w.balance(b) == LOCKED));
+    assert_eq!(w.held(), 0);
+    let last = &w.buyers[39];
+    assert_eq!(w.client().get_orders(last, &0), vec![&w.env, w.p]);
+    assert_eq!(w.client().get_sales(&w.seller, &0), vec![&w.env, w.p, 1]);
 }
 
 // --- Permission ---

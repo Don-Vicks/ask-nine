@@ -26,6 +26,8 @@ pub const MAX_SALE: u64 = 90 * DAY;
 pub const MAX_DELIVERY: u64 = 180 * DAY;
 pub const MAX_GRACE: u64 = 60 * DAY;
 pub const MAX_REFUNDS_PER_CALL: u32 = 20;
+/// Most ids that `get_orders` and `get_sales` return at once.
+pub const PAGE: u32 = 20;
 pub const MAX_SEALED: u32 = 1024;
 pub const MAX_NAME: u32 = 64;
 pub const DAY: u64 = 86_400;
@@ -125,6 +127,16 @@ pub struct Opened {
     pub salt: BytesN<32>,
 }
 
+/// What we list for each person.
+#[contracttype]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum List {
+    /// Preorders they've bought into.
+    Orders,
+    /// Preorders they're selling.
+    Sales,
+}
+
 #[contracttype]
 pub enum Key {
     NextId,
@@ -139,6 +151,11 @@ pub enum Key {
     Answer(u64, u32),
     /// (token, person) -> money that couldn't be delivered
     Owed(Address, Address),
+    /// (list, person) -> how many are in it
+    Count(List, Address),
+    /// (list, person, number) -> preorder. Numbers count from 1, oldest first.
+    /// One entry each, so adding to a long list costs the same as a short one.
+    Listed(List, Address, u32),
 }
 
 #[contracterror]

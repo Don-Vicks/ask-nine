@@ -41,6 +41,9 @@ const { id, hash } = await market.create(seller, {
 say(`preorder ${id} is open  ${tx(hash)}`);
 const paid = await market.order(id, buyer);
 say(`the buyer is number ${paid.place}  ${tx(paid.hash)}`);
+const [bought] = await market.orders(buyer.address);
+const [selling] = await market.sales(seller.address);
+if (bought !== id || selling !== id) throw new Error("It isn't in their lists!");
 
 const look = async () => (await market.preorder(id)) as Preorder;
 let p = await look();

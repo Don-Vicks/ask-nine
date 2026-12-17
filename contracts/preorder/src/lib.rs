@@ -50,6 +50,7 @@ impl PreorderContract {
             refund: 0,
         };
         save(&env, id, &preorder);
+        add_to(&env, List::Sales, &seller, id);
         Created {
             preorder: id,
             seller,
@@ -88,6 +89,7 @@ impl PreorderContract {
                 refunded: false,
             },
         );
+        add_to(&env, List::Orders, &buyer, id);
         save(&env, id, &p);
         Ordered {
             preorder: id,
@@ -369,6 +371,17 @@ impl PreorderContract {
     pub fn get_owed(env: Env, token: Address, person: Address) -> i128 {
         get(&env, &Key::Owed(token, person)).unwrap_or(0)
     }
+
+    /// Preorders this person has bought into, newest first. At most 20: pass
+    /// how many you already have as `skip` to get the next ones.
+    pub fn get_orders(env: Env, person: Address, skip: u32) -> Vec<u64> {
+        page(&env, List::Orders, &person, skip)
+    }
+
+    /// Preorders this person is selling, newest first, in the same way.
+    pub fn get_sales(env: Env, person: Address, skip: u32) -> Vec<u64> {
+        page(&env, List::Sales, &person, skip)
+    }
 }
 
 // --- Rules ---
@@ -551,6 +564,29 @@ fn pay(env: &Env, token: &Address, to: &Address, amount: i128) {
         }
         .publish(env);
     }
+}
+
+// --- Each person's lists ---
+
+fn count(env: &Env, list: List, person: &Address) -> u32 {
+    get(env, &Key::Count(list, person.clone())).unwrap_or(0)
+}
+
+fn add_to(env: &Env, list: List, person: &Address, id: u64) {
+    let n = count(env, list, person) + 1;
+    put(env, &Key::Count(list, person.clone()), &n);
+    put(env, &Key::Listed(list, person.clone(), n), &id);
+}
+
+fn page(env: &Env, list: List, person: &Address, skip: u32) -> Vec<u64> {
+    let newest = count(env, list, person).saturating_sub(skip);
+    let mut ids = Vec::new(env);
+    for n in (1..=newest).rev().take(PAGE as usize) {
+        if let Some(id) = get(env, &Key::Listed(list, person.clone(), n)) {
+            ids.push_back(id);
+        }
+    }
+    ids
 }
 
 // --- Storage ---
