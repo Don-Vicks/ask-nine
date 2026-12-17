@@ -12,7 +12,7 @@ When you preorder from a small shop, you pay first and hope. With Ask Nine, the 
 
 The seller can't choose who's asked, because the pick uses a public random number that doesn't exist until after they say "delivered".
 
-## Try it
+## How to run
 
 Open **https://asknine.vercel.app**. It's all practice money, and you don't need a wallet or an account.
 
