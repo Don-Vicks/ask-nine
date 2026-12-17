@@ -1,12 +1,12 @@
 "use client";
 
 // Screens both sides see once nine buyers are being asked.
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { type Asked, useAsked } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { timeOf } from "@/lib/drand";
 import { Doors, type DoorState } from "./doors";
-import { left, Screen, useNow } from "./ui";
+import { left, Screen, useNow, when } from "./ui";
 
 export const answers = (p: Preorder) => p.yes + p.no;
 
@@ -40,6 +40,19 @@ export function useGroup(p: Preorder) {
   return { sure, places: places.sort((a, b) => a - b) };
 }
 
+/** Where one buyer stands in the asking. Null until it's been looked up. */
+export function usePart(p: Preorder, place: number | null) {
+  const { data: asked = [] } = useAsked(p);
+  if (!place) return null;
+  const mine = asked.find((a) => a.place === place);
+  if (!mine) return p.asked.includes(place) ? null : "not picked";
+  if (mine.answered) return mine.came === null ? "answered" : mine.came ? "yes" : "no";
+  return p.status === "Asking" && mine.group === p.batches ? "picked" : "missed";
+}
+
+/** A short time is a countdown. A long one is a date to come back on. */
+export const isSoon = (time: bigint | number, now: number) => Number(time) - now < 90 * 60;
+
 /** The group being asked right now, porch lights on. */
 export function AskedNow({ p }: { p: Preorder }) {
   const { places: group } = useGroup(p);
@@ -54,10 +67,29 @@ export function AskedNow({ p }: { p: Preorder }) {
   );
 }
 
-/** Between "delivered" and the random number coming out. */
-export function Drawing({ p, top }: { p: Preorder; top: [ReactNode, ReactNode?] }) {
+const LATE = "Your money is safe, and this carries on by itself.";
+
+/** How long we've been waiting for something due at `time`, with this page open. */
+function useWait(time: number) {
   const now = useNow();
+  const [since] = useState(now);
+  return { now, late: now - Math.max(time, since) };
+}
+
+/** Between "delivered" and the random number coming out. */
+export function Drawing({
+  p,
+  top,
+  actions,
+  children,
+}: {
+  p: Preorder;
+  top: [ReactNode, ReactNode?];
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
   const out = timeOf(Number(p.round));
+  const { now, late } = useWait(out);
   // Lights wander along the street. It's only a picture: the pick isn't made yet.
   const doors = Array.from({ length: 10 }, (_, i) => {
     const n = Math.floor((i * p.orders) / 10) + 1;
@@ -65,15 +97,20 @@ export function Drawing({ p, top }: { p: Preorder; top: [ReactNode, ReactNode?] 
     return { n, state };
   });
   return (
-    <Screen ground="wall" top={top} picture={
+    <Screen
+      ground="wall"
+      top={top}
+      actions={actions}
+      picture={
         <Doors
           className="mx-auto w-[86%] pt-1"
           columns={5}
           alt="A street of doors, with lights going on and off"
           doors={doors}
         />
-      }>
-      <h1 className="text-[38px]">Picking {p.split ? "more" : "nine"} buyers</h1>
+      }
+    >
+      <h1 className="text-[38px]">Picking {p.batches ? "more" : "nine"} buyers</h1>
       <p className="text-lg">
         {p.split
           ? `${p.yes} of ${answers(p)} said it came. That’s too close, so more buyers will be asked.`
@@ -81,16 +118,33 @@ export function Drawing({ p, top }: { p: Preorder; top: [ReactNode, ReactNode?] 
             ? "Not everyone replied, so others are being picked."
             : "It’s been marked as delivered. Nine random buyers will be asked if it came."}
       </p>
-      <p className="font-bold">{now < out ? `Ready in ${left(out, now)}` : "Any second now"}</p>
+      <p className="font-bold">
+        {now < out ? `Ready in ${left(out, now)}` : late < 20 ? "Any second now" : `The random number is late. ${LATE}`}
+      </p>
+      {children}
     </Screen>
   );
 }
 
-export function Counting({ p, top }: { p: Preorder; top: [ReactNode, ReactNode?] }) {
+export function Counting({
+  p,
+  top,
+  actions,
+}: {
+  p: Preorder;
+  top: [ReactNode, ReactNode?];
+  actions?: ReactNode;
+}) {
+  const { now, late } = useWait(Number(p.closes));
+  // An answer that won't open holds things up until the contract gives up on it.
+  const last = Number(p.closes + p.terms.answer_secs);
+  const stuck = p.sealed > 0 && late > 60 && now < last;
   return (
-    <Screen ground="wall" top={top} picture={<AskedNow p={p} />}>
+    <Screen ground="wall" top={top} picture={<AskedNow p={p} />} actions={actions}>
       <h1 className="text-[38px]">Opening the answers</h1>
-      <p className="text-lg">A few seconds.</p>
+      <p className="text-lg">
+        {stuck ? `This usually takes seconds. Any that won’t open are left out after ${when(last)}. ${LATE}` : late < 20 ? "A few seconds." : `This is taking longer than usual. ${LATE}`}
+      </p>
     </Screen>
   );
 }

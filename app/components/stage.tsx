@@ -1,5 +1,10 @@
-import type { ReactNode } from "react";
+"use client";
+
+import Link from "next/link";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Preorder } from "@/lib/market";
+import { useSaved } from "@/lib/saved";
+import { Logo } from "./doors";
 import { Nav } from "./ui";
 
 /** A phone screen. On anything wider, the practice controls sit beside it. */
@@ -29,6 +34,51 @@ export function Stage({
     </div>
   );
 }
+
+/** The way home and to your orders, on a phone. Anything wider has the full menu. */
+export function PhoneBar() {
+  const { me } = useSaved();
+  return (
+    <nav aria-label="Main" className="flex items-center justify-between bg-white px-6 text-[15px] text-ink sm:hidden">
+      <Link href="/" className="flex min-h-11 items-center" aria-label="Ask Nine, home">
+        <Logo size={17} />
+      </Link>
+      <Link href="/me" className="flex min-h-11 items-center font-semibold underline">
+        {me ? "My orders" : "Sign in"}
+      </Link>
+    </nav>
+  );
+}
+
+/** Reads out each new heading, for people who can't see the screen change by itself. */
+export function Announce() {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const heading = () => document.querySelector("main h1");
+    let [said, focused] = [heading()?.textContent, document.activeElement];
+    const t = setInterval(() => {
+      const now = heading();
+      if (!now || now.textContent === said) return;
+      said = now.textContent;
+      // One that has just been given the focus is read out anyway.
+      if (document.activeElement !== now || focused === now) setText(said ?? "");
+      focused = document.activeElement;
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <p aria-live="polite" className="sr-only">
+      {text}
+    </p>
+  );
+}
+
+/** For when what's on the screen may be out of date. */
+export const Offline = () => (
+  <p role="status" className="bg-fog px-6 py-2 text-[15px] font-semibold text-ink">
+    Can’t reach Stellar. Trying again.
+  </p>
+);
 
 const STEPS = ["Order", "Make", "Check", "Done"];
 

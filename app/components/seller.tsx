@@ -6,15 +6,13 @@ import { useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
+import { FEWEST_ANSWERS } from "@/lib/rules";
 import { useSaved } from "@/lib/saved";
 import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing, useReady } from "@/lib/shop";
 import { Door, Terrace } from "./doors";
 import { DescriptionInput, PhotoInput } from "./photo-input";
 import { answers, AskedNow, Counting, Drawing, isSoon, Result } from "./results";
 import { Button, ButtonLink, day, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
-
-/** With fewer answers than this, the contract refunds buyers. */
-export const FEWEST_ANSWERS = 7;
 
 export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   const now = useNow();
@@ -49,7 +47,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         }
       >
         <h1 className="text-[38px]">
-          {p.split ? "Asking more buyers: did it come?" : "Asking nine buyers: did it come?"}
+          {p.batches > 1 ? "Asking more buyers: did it come?" : "Asking nine buyers: did it come?"}
         </h1>
         <p className="text-lg">
           {p.sealed} {p.sealed === 1 ? "has" : "have"} answered.{" "}

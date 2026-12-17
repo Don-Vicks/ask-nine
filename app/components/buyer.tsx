@@ -1,15 +1,29 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
+import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
-import { Doors, Jacket, LoneDoor, Logo, Street } from "./doors";
-import Link from "next/link";
+import { myDelivery, nudge, saveDelivery, session, useListing, useReady } from "@/lib/shop";
+import {
+  BLANK,
+  DeliveryForm,
+  type Draft,
+  keepDraft,
+  keepTold,
+  readDraft,
+  readTold,
+  type Told,
+  tidy,
+} from "./delivery-form";
+import { Doors, LoneDoor, Logo, Street } from "./doors";
 import { Fingerprint } from "./fingerprint";
-import { answers, AskedNow, Counting, Drawing, Result, useGroup } from "./results";
+import { ItemPicture } from "./item";
+import { answers, AskedNow, Counting, Drawing, isSoon, Result, useGroup, usePart } from "./results";
 import {
   Button,
   ButtonLink,
@@ -24,70 +38,174 @@ import {
   Split,
   useNow,
   useTop,
+  when,
 } from "./ui";
 
-type Props = { p: Preorder; me: Person | null; place: number | null; selling: boolean };
+type Props = {
+  p: Preorder;
+  me: Person | null;
+  place: number | null;
+  /** Still finding out if they have a place. */
+  looking: boolean;
+  selling: boolean;
+  practice: boolean;
+};
+type Top = [ReactNode, ReactNode?];
+/** What they've typed about delivery. Kept here so it outlives each step. */
+type Details = { draft: Draft; change: (draft: Draft) => void; clear: () => void };
+/** For someone we can't match to an order: a way to sign in, or word that it didn't help. */
+type Ways = { foot: ReactNode; signIn?: () => void };
 
 export function BuyerScreen(props: Props) {
-  const { p, place } = props;
+  const { p, me, place, looking, practice } = props;
   const now = useNow();
+  const [signing, setSigning] = useState(false);
+  const [signed, setSigned] = useState(false);
+  const [draft, setDraft] = useState(() => readDraft(p.id));
+  useTop(signing);
+  const details: Details = {
+    draft,
+    change(next) {
+      setDraft(next);
+      keepDraft(p.id, next);
+    },
+    clear() {
+      setDraft(BLANK);
+      keepDraft(p.id, null);
+    },
+  };
   const locked = p.terms.price - p.terms.upfront;
-  const top: [ReactNode, ReactNode?] = place
-    ? [`Order ${String(place).padStart(3, "0")}`, p.status === "Paid" || p.status === "Refunded" ? null : `${dollars(locked)} locked`]
+  const over = p.status === "Paid" || p.status === "Refunded";
+  const top: Top = place
+    ? [`Order ${String(place).padStart(3, "0")}`, over ? null : `${dollars(locked)} locked`]
     : [p.terms.item];
 
-  if (p.status === "Open") return place ? <Waiting p={p} place={place} /> : <Order {...props} />;
-  if (p.status === "Drawing") return <Drawing p={p} top={top} />;
-  if (p.status === "Asking") {
-    if (now > Number(p.closes)) return <Counting p={p} top={top} />;
-    return <Asking {...props} top={top} now={now} />;
+  if (signing) {
+    return (
+      <Fingerprint
+        start="back"
+        back={() => setSigning(false)}
+        done={() => {
+          setSigning(false);
+          setSigned(true);
+        }}
+      >
+        Then we can find your order.
+      </Fingerprint>
+    );
   }
-  return <Ended p={p} place={place} top={top} />;
+
+  const signIn = me || practice ? undefined : () => setSigning(true);
+  const foot = signIn ? (
+    <button type="button" className={quietLink} onClick={signIn}>
+      Already ordered? Sign in
+    </button>
+  ) : signed && !place && !looking ? (
+    <Small>You’re signed in, but this account hasn’t ordered this.</Small>
+  ) : null;
+  const ways: Ways = { foot, signIn };
+
+  if (p.status === "Open") {
+    return place && me ? (
+      <Waiting p={p} me={me} place={place} now={now} practice={practice} details={details} foot={foot} />
+    ) : (
+      <Order {...props} {...ways} details={details} now={now} />
+    );
+  }
+  if (p.status === "Drawing") return <Picking p={p} place={place} top={top} practice={practice} foot={foot} />;
+  if (p.status === "Asking") {
+    if (now > Number(p.closes)) return <Counting p={p} top={top} actions={foot} />;
+    return <Asking {...props} {...ways} top={top} now={now} />;
+  }
+  return <Ended p={p} place={place} top={top} now={now} practice={practice} foot={foot} />;
 }
 
 // --- Ordering
 
-function Order({ p, me, selling }: Props) {
-  const [step, setStep] = useState<"item" | "whatif" | "sign" | "pay">("item");
+function Order({ p, me, looking, selling, practice, details, now, foot }: Props & Ways & { details: Details; now: number }) {
+  const ready = useReady();
+  const listing = useListing(p.id);
+  const [step, setStep] = useState<"item" | "whatif" | "sign" | "details" | "pay">("item");
   useTop(step);
   const { terms: t } = p;
   const locked = t.price - t.upfront;
-  const next = () => setStep(me ? "pay" : "sign");
-  const full = p.orders >= t.places;
-  const late = Date.now() / 1000 > Number(t.order_by);
-  const order = (
-    <Button onClick={next} disabled={full || late || selling}>
-      {full ? "Every place is taken" : late ? "Orders have closed" : `Preorder for ${dollars(t.price)}`}
+  const asks = ready.store && !practice;
+  const first = asks ? "details" : "pay";
+  const unsafe = !practice && t.answer_secs < SAFE_SECS;
+  const full = p.orders >= t.places && "Every place is taken";
+  const late = now > Number(t.order_by) && "Orders have closed";
+  const stop = (unsafe && "Not safe to buy") || full || late || null;
+  const order = selling ? (
+    <ButtonLink look="line" href={`/p/${p.id}`}>
+      Back to your side
+    </ButtonLink>
+  ) : (
+    <Button onClick={() => setStep(me ? first : "sign")} disabled={!!stop || looking}>
+      {stop ?? `Preorder for ${dollars(t.price)}`}
     </Button>
   );
 
   if (step === "sign") {
     return (
-      <Fingerprint back={() => setStep("item")} done={() => setStep("pay")}>
+      <Fingerprint back={() => setStep("item")} done={() => setStep(first)}>
         There’s no password. You’ll use it to pay, and to say if it came.
       </Fingerprint>
     );
   }
-  if (step === "pay" && me) return <Pay p={p} me={me} back={() => setStep("item")} />;
+  if (step === "details" && me && !selling) {
+    return (
+      <DeliveryForm
+        draft={details.draft}
+        change={details.change}
+        back={() => setStep("item")}
+        action="Next"
+        submit={async () => {
+          // Shows our server who they are now, so saving this after they've paid
+          // doesn't need another fingerprint. If the server's down they can still buy.
+          await session(me).catch((e) => {
+            if (e instanceof DOMException) throw e;
+          });
+          setStep("pay");
+        }}
+      />
+    );
+  }
+  if (step === "pay" && me && !selling) {
+    return (
+      <Pay
+        p={p}
+        me={me}
+        stop={looking ? "One moment…" : stop}
+        practice={practice}
+        details={asks ? details : null}
+        back={() => setStep(asks ? "details" : "item")}
+      />
+    );
+  }
   if (step === "whatif") {
     return (
       <Screen back={() => setStep("item")} actions={order}>
         <h1 className="text-4xl">How is it decided?</h1>
-        <p>When the shop says it’s delivered, nine random buyers are asked if theirs came.</p>
+        <p>
+          When the shop says it’s delivered, nine random buyers are asked if theirs came.
+          {!practice && ` You’d get ${left(Number(t.answer_secs), 0)} to answer.`}
+        </p>
         <div className="grid grid-cols-[60px_1fr] items-center gap-x-4.5 gap-y-2 pt-1">
           <LoneDoor n={61} state="open" />
-          <Case title="7 or more say yes">
-            The shop gets the locked money.
-          </Case>
+          <Case title="7 or more say yes">The shop gets the locked money.</Case>
           <LoneDoor n={64} state="shut" />
           <Case title="3 or fewer say yes">Everyone gets their {dollars(locked)} back.</Case>
           <LoneDoor n={32} state="asked" />
           <Case title="In between">{secondAsk(t.places)} more buyers are asked.</Case>
         </div>
+        <p>
+          If only yours goes missing, the shop is still paid. You’d have to sort it out with {t.shop}.
+        </p>
         {t.upfront > 0n && (
           <Note>
             <p>
-              <b>You won’t get the {dollars(t.upfront)} back.</b> The shop spends it on making your order.
+              <b>You won’t get the {dollars(t.upfront)} back.</b> The shop spends it on making your order, and
+              keeps it even if it cancels after going ahead.
             </p>
           </Note>
         )}
@@ -96,26 +214,28 @@ function Order({ p, me, selling }: Props) {
   }
   return (
     <Screen
-      top={[
-        <span key="logo" className="sm:hidden">
-          <Logo />
-        </span>,
-      ]}
+      top={
+        practice
+          ? [
+              <span key="logo" className="sm:hidden">
+                <Logo />
+              </span>,
+            ]
+          : undefined
+      }
       picture={
-        <div className="flex justify-center bg-wall pb-4 pt-5">
-          {/jacket|coat/i.test(t.item) ? (
-            <Jacket className="h-[168px]" />
-          ) : (
-            <LoneDoor n={61} state="open" className="h-[168px]" />
-          )}
+        <div className="h-[220px] shrink-0">
+          <ItemPicture id={p.id} item={t.item} />
         </div>
       }
       actions={
         <>
+          {selling && <Small>This is what buyers see.</Small>}
           {order}
           <button type="button" className={quietLink} onClick={() => setStep("whatif")}>
             How is it decided?
           </button>
+          {foot}
         </>
       }
     >
@@ -123,15 +243,35 @@ function Order({ p, me, selling }: Props) {
         <h1 className="min-w-0 break-words">{t.item}</h1>
         <span className="tracking-[-0.03em]">{dollars(t.price)}</span>
       </div>
-      <p className="text-soft">
+      <p className="break-words text-soft">
         {t.shop}. Arrives by {day(t.deliver_by)}.
       </p>
-      <Split upfront={t.upfront} locked={locked} />
-      <Taken p={p} />
-      <p className="text-lg font-bold">If it never comes, you get {dollars(locked)} back.</p>
+      {listing?.description && <p className="whitespace-pre-line break-words">{listing.description}</p>}
+      {t.upfront > 0n ? (
+        <Split upfront={t.upfront} locked={locked} />
+      ) : (
+        <p>All {dollars(locked)} stays locked until it comes.</p>
+      )}
+      {unsafe && (
+        <Oops>
+          Buyers only get {left(Number(t.answer_secs), 0)} to answer here, so this isn’t safe to buy. It may be
+          somebody’s practice preorder.
+        </Oops>
+      )}
+      <Taken p={p} closed={!!stop} />
+      <p className="text-lg font-bold">
+        If most people’s never come, everyone gets {dollars(locked)} back
+        {t.upfront > 0n && `, but not the ${dollars(t.upfront)}`}.
+      </p>
     </Screen>
   );
 }
+
+/**
+ * Anyone can open a preorder that gives buyers a minute to answer, so the
+ * people it let down miss the question. Ours give a day or more.
+ */
+const SAFE_SECS = 86_400n;
 
 const Case = ({ title, children }: { title: string; children: ReactNode }) => (
   <div>
@@ -140,8 +280,8 @@ const Case = ({ title, children }: { title: string; children: ReactNode }) => (
   </div>
 );
 
-function Taken({ p }: { p: Preorder }) {
-  const { places, minimum } = p.terms;
+function Taken({ p, closed }: { p: Preorder; closed?: boolean }) {
+  const { places, minimum, order_by } = p.terms;
   return (
     <div className="space-y-2">
       <div className="h-3 overflow-hidden rounded-full bg-fog">
@@ -155,12 +295,27 @@ function Taken({ p }: { p: Preorder }) {
           {p.orders} of {places}
         </b>{" "}
         ordered. {p.orders >= minimum ? "It’s going ahead." : `It goes ahead at ${minimum}.`}
+        {!closed && ` Orders close ${day(order_by)}.`}
       </p>
     </div>
   );
 }
 
-function Pay({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
+function Pay({
+  p,
+  me,
+  stop,
+  practice,
+  details,
+  back,
+}: {
+  p: Preorder;
+  me: Person;
+  stop: string | null;
+  practice: boolean;
+  details: Details | null;
+  back: () => void;
+}) {
   const client = useQueryClient();
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
@@ -175,14 +330,22 @@ function Pay({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
       setBusy("Getting your practice money…");
       await topUp(me, t.price);
       setBusy("Paying…");
+      // Until it's saved, the order screen asks for it again. That covers a
+      // closed tab, and a payment that went through after we lost touch.
+      if (!practice) keepTold(p.id, me.address, "nothing");
       const { place } = await market().order(p.id, me);
+      if (details) {
+        setBusy("Paid. Sending the shop your address…");
+        await send(p.id, me, details).catch(() => {});
+        nudge(p.id);
+      }
       client.setQueryData(["place", String(p.id), me.address, true], place);
-      if (runs[String(p.id)]) saveRun(p.id, { fillTo: t.places });
-      await client.invalidateQueries();
+      if (runs[String(p.id)]?.practice) saveRun(p.id, { fillTo: t.places });
     } catch (e) {
       setProblem(sorry(e));
       setBusy("");
     }
+    await client.invalidateQueries();
   }
 
   return (
@@ -192,8 +355,8 @@ function Pay({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button icon="finger" onClick={pay} disabled={!!busy}>
-            {busy || `Pay ${dollars(t.price)}`}
+          <Button icon="finger" onClick={pay} disabled={!!busy || !!stop}>
+            {busy || stop || `Pay ${dollars(t.price)}`}
           </Button>
           <Small>
             {balance !== undefined && balance >= t.price
@@ -205,16 +368,19 @@ function Pay({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
     >
       <h1 className="text-4xl">Check and pay</h1>
       <dl>
-        <Row big label={t.item} value={dollars(t.price)} />
+        <Row big label={<span className="break-words">{t.item}</span>} value={dollars(t.price)} />
         {t.upfront > 0n && (
           <Row
             label="To the shop"
             value={dollars(t.upfront)}
-            note="To make it. You won’t get this part back."
+            note="You won’t get this back once it goes ahead, even if the shop cancels."
           />
         )}
-        <Row label="Locked" value={dollars(locked)} note="Back to you if it never comes" />
+        <Row label="Locked" value={dollars(locked)} note="Back to everyone if most never come" />
         <Row label="Arrives by" value={day(t.deliver_by)} />
+        {!practice && (
+          <Row label="Time to answer" value={left(Number(t.answer_secs), 0)} note="If you’re asked whether it came" />
+        )}
       </dl>
       <Note>
         <p>
@@ -227,45 +393,219 @@ function Pay({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
 
 // --- Waiting for it
 
-function Waiting({ p, place }: { p: Preorder; place: number }) {
+async function send(id: bigint, me: Person, { draft, clear }: Details) {
+  const to = tidy(draft);
+  await saveDelivery(me, id, to);
+  keepTold(id, me.address, to.email ? "email" : "address");
+  clear();
+}
+
+function Waiting({
+  p,
+  me,
+  place,
+  now,
+  practice,
+  details,
+  foot,
+}: {
+  p: Preorder;
+  me: Person;
+  place: number;
+  now: number;
+  practice: boolean;
+  details: Details;
+  foot: ReactNode;
+}) {
+  const ready = useReady();
   const { terms: t } = p;
   const locked = t.price - t.upfront;
-  if (p.orders < t.minimum) {
+  const asks = ready.store && !practice;
+  const [told, setTold] = useState(() => readTold(p.id, me.address));
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  useTop(editing);
+
+  async function edit() {
+    setProblem("");
+    setBusy(true);
+    try {
+      if (!details.draft.address) {
+        const kept = await myDelivery(me, p.id);
+        if (kept) details.change({ ...BLANK, ...kept });
+      }
+      setEditing(true);
+    } catch (e) {
+      setProblem(sorry(e));
+    }
+    setBusy(false);
+  }
+
+  if (editing) {
     return (
-      <Screen picture={<Street n={place} state="shut" height={300} />}>
+      <DeliveryForm
+        draft={details.draft}
+        change={details.change}
+        back={() => {
+          // Only what the shop hasn't got yet is worth keeping.
+          if (told !== "nothing") details.clear();
+          setEditing(false);
+        }}
+        action="Save"
+        submit={async () => {
+          await send(p.id, me, details);
+          setTold(readTold(p.id, me.address));
+          setEditing(false);
+        }}
+      >
+        {told !== "nothing" && <p>You can change this until the shop says it’s delivered.</p>}
+      </DeliveryForm>
+    );
+  }
+
+  const missing = asks && told === "nothing";
+  const actions = (
+    <>
+      {problem && <Oops>{problem}</Oops>}
+      {missing && (
+        <>
+          <Oops>You’ve paid, but the shop doesn’t have your address yet.</Oops>
+          <Button onClick={edit} disabled={busy}>
+            {busy ? "One moment…" : details.draft.address ? "Check it and send it again" : "Add my address"}
+          </Button>
+        </>
+      )}
+      {asks && !missing && (
+        <button type="button" className={quietLink} onClick={edit} disabled={busy}>
+          {busy ? "One moment…" : "See or change my delivery details"}
+        </button>
+      )}
+      {foot}
+    </>
+  );
+
+  const late = now > Number(t.order_by);
+  if (p.orders < t.minimum) {
+    return late ? (
+      <Screen top={[t.item]} picture={<Street n={place} state="shut" height={270} />} actions={foot}>
+        <h1 className="text-[38px]">Not enough people ordered</h1>
+        <p className="text-lg">
+          {t.shop} needed {t.minimum} and got {p.orders}. All {dollars(t.price)} is being sent back to you now.
+        </p>
+      </Screen>
+    ) : (
+      <Screen picture={<Street n={place} state="shut" height={missing ? 210 : 300} />} actions={actions}>
         <h1 className="text-[42px]">You’re in</h1>
-        <Taken p={p} />
+        <Taken p={p} closed={practice} />
         <p>If not enough people order, you get all {dollars(t.price)} back.</p>
+        {!practice && <Remind p={p} told={told} email={ready.email} now={now} />}
       </Screen>
     );
   }
+
+  const last = t.deliver_by + t.grace;
+  const top: Top = [`Order ${String(place).padStart(3, "0")}`, `${dollars(locked)} locked`];
+  if (now > Number(last)) {
+    return (
+      <Screen top={top} picture={<Street n={place} state="shut" height={270} />} actions={foot}>
+        <h1 className="text-[38px]">It wasn’t delivered in time</h1>
+        <p className="text-lg">Your {dollars(locked)} is being sent back to you now.</p>
+      </Screen>
+    );
+  }
+  const overdue = now > Number(t.deliver_by);
   return (
     <Screen
-      top={[`Order ${String(place).padStart(3, "0")}`, `${dollars(locked)} locked`]}
-      picture={<Street n={place} state="shut" height={270} />}
+      top={top}
+      picture={<Street n={place} state="shut" height={missing ? 210 : 270} />}
       actions={
-        <Small>
-          If the shop hasn’t delivered by {day(t.deliver_by + t.grace)}, you get {dollars(locked)} back.
-        </Small>
+        <>
+          {!overdue && (
+            <Small>
+              If the shop hasn’t said it’s delivered by {day(last)}, you get {dollars(locked)} back.
+            </Small>
+          )}
+          {actions}
+        </>
       }
     >
-      <h1 className="text-[42px]">It’s being made</h1>
+      <h1 className="text-[42px]">
+        {overdue ? "It’s running late" : late || p.orders === t.places ? "It’s being made" : "It’s going ahead"}
+      </h1>
       <p className="text-lg">
-        It should arrive by {day(t.deliver_by)}. Then nine buyers are asked if it came. You might be one.
+        {overdue
+          ? `It should have arrived by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, you get ${dollars(locked)} back.`
+          : `It should arrive by ${day(t.deliver_by)}. Then nine buyers are asked if it came. You might be one.`}
       </p>
+      {!practice && <Remind p={p} told={told} email={ready.email} now={now} />}
     </Screen>
+  );
+}
+
+/** Being picked is easy to miss, so be straight about whether we can tell them. */
+function Remind({ p, told, email, now }: { p: Preorder; told: Told; email: boolean; now: number }) {
+  if (email && told === "email") return <p>We’ll email you if you’re picked. You answer here.</p>;
+  const { deliver_by, answer_secs } = p.terms;
+  return (
+    <>
+      <p>
+        {now < Number(deliver_by) ? (
+          <>
+            <b>Look here when it comes</b>, or after {day(deliver_by)} if it hasn’t.
+          </>
+        ) : (
+          <b>Look here every day.</b>
+        )}{" "}
+        If you’re picked, you have {left(Number(answer_secs), 0)} to answer.
+      </p>
+      <p>
+        {!email
+          ? "We can’t remind you."
+          : told === "address"
+            ? "We can’t remind you without your email. You can add it below."
+            : "We can only remind you if you gave your email."}
+      </p>
+    </>
   );
 }
 
 // --- Being asked
 
+/** Between groups, what happened to the buyer who's looking. */
+function Picking({
+  p,
+  place,
+  top,
+  practice,
+  foot,
+}: {
+  p: Preorder;
+  place: number | null;
+  top: Top;
+  practice: boolean;
+  foot: ReactNode;
+}) {
+  const part = usePart(p, place);
+  return (
+    <Drawing p={p} top={top} actions={foot}>
+      {!practice && part && (
+        <p>{part === "not picked" ? "You could be one of them, so come back in a few minutes." : PART[part]}</p>
+      )}
+    </Drawing>
+  );
+}
+
 function Asking({
   p,
   me,
   place: own,
+  practice,
   top,
   now,
-}: Props & { top: [ReactNode, ReactNode?]; now: number }) {
+  foot,
+  signIn,
+}: Props & Ways & { top: Top; now: number }) {
   const { runs } = useSaved();
   const playing = runs[String(p.id)]?.playing;
   const { sure, places } = useGroup(p);
@@ -274,28 +614,44 @@ function Asking({
   const place = standIn ? playing : own;
   const mine = sure && place !== null && places.includes(place);
   const said = runs[String(p.id)]?.said[p.batches];
-  const time = left(Number(p.closes), now);
+  const part = usePart(p, own);
+  // What they said is only known where they said it. Stellar knows that they did.
+  const answered = said !== undefined || (!standIn && part === "answered");
+  const soon = isSoon(p.closes, now);
+  const results = soon ? `Results in ${left(Number(p.closes), now)}.` : `Results after ${when(p.closes)}.`;
 
-  if (me && mine && (said === undefined || changing)) {
+  if (me && mine && (!answered || changing)) {
     const send = (came: boolean) =>
       standIn ? market().practiceReply(p, place, came) : market().reply(p, me, place, came);
-    return <DidItCome p={p} send={send} place={place} time={time} done={() => setChanging(false)} />;
+    return (
+      <DidItCome
+        p={p}
+        send={send}
+        place={place}
+        time={soon ? `You have ${left(Number(p.closes), now)}.` : `Answer by ${when(p.closes)}.`}
+        back={changing ? () => setChanging(false) : undefined}
+        done={() => setChanging(false)}
+      />
+    );
   }
   if (mine) {
-    const change = (
-      <button type="button" className={quietLink} onClick={() => setChanging(true)}>
-        Change my answer
-      </button>
-    );
-    return said ? (
-      <Screen picture={<Street n={place} state="open" height={300} lamp />} actions={change}>
-        <h1 className="text-[42px]">Thanks. You said yes.</h1>
-        <p className="text-lg">Results in {time}.</p>
-      </Screen>
-    ) : (
-      <Screen picture={<Street n={place} state="shut" height={300} />} actions={change}>
-        <h1 className="text-[42px]">Thanks. You said no.</h1>
-        <p className="text-lg">Results in {time}.</p>
+    return (
+      <Screen
+        picture={<Street n={place} state={said ? "open" : "shut"} height={300} lamp={said} />}
+        actions={
+          <>
+            <button type="button" className={quietLink} onClick={() => setChanging(true)}>
+              Change my answer
+            </button>
+            {foot}
+          </>
+        }
+      >
+        <h1 className="text-[42px]">
+          {said === undefined ? "You’ve answered" : `Thanks. You said ${said ? "yes" : "no"}.`}
+        </h1>
+        {said === undefined && <p>Your answer is sealed until the end, so we can’t show you what you said.</p>}
+        <p className="text-lg">{results}</p>
       </Screen>
     );
   }
@@ -305,32 +661,49 @@ function Asking({
       top={top}
       picture={<AskedNow p={p} />}
       actions={
-        <Link href={`/p/${p.id}/draw`} className={quietLink}>
-          See how they were picked
-        </Link>
+        <>
+          {signIn && <Button onClick={signIn}>Ordered this? Sign in</Button>}
+          <Link href={`/p/${p.id}/draw`} className={quietLink}>
+            See how they were picked
+          </Link>
+          {!signIn && foot}
+        </>
       }
     >
       <h1 className="text-4xl">
-        {p.split ? "Asking more buyers: did it come?" : "Asking nine buyers: did it come?"}
+        {p.batches > 1 ? "Asking more buyers: did it come?" : "Asking nine buyers: did it come?"}
       </h1>
       <p className="text-lg">
-        {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. Results in {time}.
+        {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. {results}
       </p>
+      {signIn && <p>If you ordered this, you could be one of them.</p>}
+      {!practice && part && PART[part] && <p>{PART[part]}</p>}
     </Screen>
   );
 }
+
+/** What to tell a buyer who isn't one of those being asked now. */
+const PART: Record<string, string> = {
+  "not picked": "You weren’t picked, so there’s nothing to do. If it’s close, more buyers are asked, so look again after that.",
+  answered: "You’ve already answered, so there’s nothing to do.",
+  yes: "You’ve already said yours came, so there’s nothing to do.",
+  no: "You’ve already said yours didn’t come, so there’s nothing to do.",
+  missed: "You were asked, but your time ran out. Others are being asked instead.",
+};
 
 function DidItCome({
   p,
   send,
   place,
   time,
+  back,
   done,
 }: {
   p: Preorder;
   send: (came: boolean) => Promise<unknown>;
   place: number;
   time: string;
+  back?: () => void;
   done: () => void;
 }) {
   const { runs } = useSaved();
@@ -354,6 +727,7 @@ function DidItCome({
 
   return (
     <Screen
+      back={busy ? undefined : back}
       picture={<Street n={place} state="shut" height={270} lamp />}
       actions={
         <>
@@ -368,7 +742,7 @@ function DidItCome({
               </Button>
             </>
           )}
-          <Small>You have {time}. Nobody sees your answer until the end.</Small>
+          <Small>{time} Nobody sees your answer until the end.</Small>
         </>
       }
     >
@@ -386,44 +760,50 @@ function Ended({
   p,
   place,
   top,
+  now,
+  practice,
+  foot,
 }: {
   p: Preorder;
   place: number | null;
-  top: [ReactNode, ReactNode?];
+  top: Top;
+  now: number;
+  practice: boolean;
+  foot: ReactNode;
 }) {
   const { terms: t } = p;
   const locked = t.price - t.upfront;
   const check = (
-    <Link href={`/p/${p.id}/draw`} className={quietLink}>
-      Check it yourself
-    </Link>
+    <>
+      <Link href={`/p/${p.id}/draw`} className={quietLink}>
+        Check it yourself
+      </Link>
+      {foot}
+    </>
   );
   const landed = useRefunded(p, place);
+  const part = usePart(p, place);
+  const own = !practice && place && part && SAID[part];
 
   if (p.status === "Paid") {
     return (
-      <Screen
-        ground="wall"
-        top={top}
-        picture={<Result p={p} />}
-        actions={
-          check
-        }
-      >
-        <h1 className="text-[38px]">
-          The shop’s been paid
-        </h1>
+      <Screen ground="wall" top={top} picture={<Result p={p} />} actions={check}>
+        <h1 className="text-[38px]">The shop’s been paid</h1>
         <p className="text-lg">
           {p.yes} of {answers(p)} buyers said it came, so {t.shop} got the locked{" "}
           {dollars(locked * BigInt(p.orders))}.
         </p>
+        {own && <p>{own}</p>}
+        {!practice && place && part !== "yes" && <p>Didn’t get yours? Ask {t.shop} about it. This can’t be undone.</p>}
       </Screen>
     );
   }
 
   const back = dollars(p.refund);
-  if (!answers(p)) {
-    const whole = p.refund === t.price;
+  const spent = p.refund < t.price && (
+    <Row label="Kept by the shop" value={dollars(t.upfront)} note="You don’t get this part back" />
+  );
+  if (!p.batches) {
     return (
       <Screen
         ground="pale"
@@ -436,39 +816,55 @@ function Ended({
             doors={Array.from({ length: 9 }, (_, i) => ({ n: i + 1, state: i < 5 ? "shut" : "empty" }))}
           />
         }
-        actions={<ButtonLink href="/">Done</ButtonLink>}
+        actions={practice ? <ButtonLink href="/">Done</ButtonLink> : foot}
       >
         <h1 className="text-[40px]">
           {place
-            ? `${whole ? "All " : "Your "}${back} is ${landed ? "back with you" : "on its way back"}`
+            ? `${p.refund === t.price ? "All" : "Your"} ${back} is ${landed ? "back with you" : "on its way back"}`
             : `Buyers get ${back} back`}
         </h1>
-        <p>
-          {p.orders < t.minimum
-            ? `${p.orders} people ordered and ${t.shop} needed ${t.minimum}, so it isn’t going ahead.`
-            : `${t.shop} isn’t going ahead with it, so everyone has their ${whole ? "" : "locked "}money back.`}
-        </p>
+        <p>{whyOff(p, now)}</p>
+        {place && spent && <dl>{spent}</dl>}
       </Screen>
     );
   }
   return (
     <Screen ground="pale" top={top} picture={<Result p={p} onLight />} actions={check}>
-      <h1 className="text-[42px]">{place ? `Your ${back} is ${landed ? "back" : "on its way back"}` : "Buyers got their money back"}</h1>
+      <h1 className="text-[42px]">
+        {place ? `Your ${back} is ${landed ? "back" : "on its way back"}` : "Buyers got their money back"}
+      </h1>
       <p>
-        Only {p.yes} of {answers(p)} buyers said it came. The shop needed {needed(answers(p))}, so it wasn’t paid.
+        {answers(p) < FEWEST_ANSWERS
+          ? `Only ${answers(p)} of the buyers asked gave an answer. That’s too few to pay the shop.`
+          : `Only ${p.yes} of ${answers(p)} buyers said it came. The shop needed ${needed(answers(p), p.split)}, so it wasn’t paid.`}
       </p>
+      {own && <p>{own}</p>}
       {place && (
         <dl>
           <Row big label={landed ? "Back with you" : "Coming back to you"} value={back} />
-          {t.upfront > 0n && (
-            <Row
-              label="Spent by the shop"
-              value={dollars(t.upfront)}
-              note="You don’t get this part back"
-            />
-          )}
+          {spent}
         </dl>
       )}
     </Screen>
   );
+}
+
+const SAID: Record<string, string> = {
+  yes: "You said yours came.",
+  no: "You said yours didn’t come.",
+  answered: "Your answer couldn’t be opened, so it wasn’t counted.",
+  missed: "You were asked, but your time ran out, so you weren’t counted.",
+};
+
+/** It ended before anyone was asked. Stellar doesn't say why, but the dates do. */
+function whyOff({ terms: t, orders, round }: Preorder, now: number) {
+  if (orders < t.minimum) {
+    return now < Number(t.order_by)
+      ? `${t.shop} called it off before enough people had ordered.`
+      : `${orders} ${orders === 1 ? "person" : "people"} ordered and ${t.shop} needed ${t.minimum}, so it isn’t going ahead.`;
+  }
+  if (round) return "Nobody could be picked to ask, so everyone gets their locked money back.";
+  return now < Number(t.deliver_by + t.grace)
+    ? `${t.shop} isn’t going ahead with it, so everyone gets their locked money back.`
+    : `${t.shop} didn’t deliver by ${day(t.deliver_by + t.grace)}, so everyone gets their locked money back.`;
 }

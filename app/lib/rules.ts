@@ -4,6 +4,9 @@ import { Address } from "@stellar/stellar-sdk";
 import { text, toHex, uint } from "./bytes.ts";
 import { roundAt, seal, unseal } from "./drand.ts";
 
+/** The shop is never paid on fewer answers than this. */
+export const FEWEST_ANSWERS = 7;
+
 const address = (contract: string) =>
   new Uint8Array(new Address(contract).toScVal().toXDR());
 

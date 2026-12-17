@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { type HTMLAttributes, Suspense, useEffect, useRef, useState } from "react";
 import { Fingerprint } from "@/components/fingerprint";
 import { DescriptionInput, PhotoInput, Wrong } from "@/components/photo-input";
-import { FEWEST_ANSWERS } from "@/components/seller";
+import { FEWEST_ANSWERS } from "@/lib/rules";
 import { PhoneBar, Stage } from "@/components/stage";
 import { Button, day, Note, Oops, quietLink, Row, Screen, Small, useTop } from "@/components/ui";
 import { text } from "@/lib/bytes";

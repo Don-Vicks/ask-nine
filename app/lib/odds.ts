@@ -1,12 +1,10 @@
 // Plays out the contract's rules with made-up buyers, to see how often a shop
 // that delivered nothing is paid.
-import { pick } from "./rules.ts";
+import { FEWEST_ANSWERS, pick } from "./rules.ts";
 
 const FIRST_ASK = 9;
 const FULL_ASK = 21;
 const MOST_GROUPS = 8;
-/** The shop is never paid on fewer answers than this. */
-export const FEWEST_ANSWERS = 7;
 
 export type Said = "yes" | "no" | "nothing";
 export type Round = { asked: Map<number, Said>; paid: boolean; yes: number; no: number };
