@@ -18,8 +18,8 @@ export default function Landing() {
             <div className="max-w-[860px] pb-12 pt-8 sm:pt-14">
               <h1 className="text-[44px] sm:text-[76px]">Preorder. The shop gets paid when it comes.</h1>
               <p className="mb-8 mt-6 max-w-[640px] text-xl sm:text-[22px]">
-                The shop gets a small part to make it. The rest stays locked, and you get it back if it never
-                comes.
+                The shop gets a small part to make it. The rest stays locked. If most people’s never come,
+                everyone gets it back.
               </p>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/try" className="sm:w-auto">
@@ -73,8 +73,12 @@ export default function Landing() {
             <h2 className="mb-6 text-[34px] sm:text-[40px]">Questions</h2>
             <Question ask="Can the shop cheat?">
               <p>
-                It would have to pay off most of the buyers, because nobody can know which nine will be asked.
-                If it delivers nothing and bribes 80 of 200 buyers, it gets paid 2.8% of the time.
+                It’s hard when buyers answer, because nobody can know which nine will be asked. If it delivers
+                nothing and bribes 80 of 200 buyers, it gets paid 2.8% of the time.
+              </p>
+              <p>
+                It’s easier when they don’t. At least seven have to answer before the shop is paid, so answer if
+                you’re asked.
               </p>
               <More href="/cheat">Try to cheat it</More>
             </Question>
@@ -99,8 +103,8 @@ export default function Landing() {
             </Question>
             <Question ask="What isn’t covered?">
               <p>
-                The small part the shop gets at the start. Buyers are also only asked if it came, not if they
-                like it. And it needs at least 20 buyers.
+                The small part the shop gets at the start. One lost parcel: if yours is one of a few that never
+                came, the shop is still paid. And buyers are asked if it came, not if they like it.
               </p>
             </Question>
           </div>

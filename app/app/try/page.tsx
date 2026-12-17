@@ -24,7 +24,7 @@ export default function Try() {
   useEffect(() => {
     if (!started.current) start();
     started.current = true;
-    const t = setInterval(() => setLit((n) => Math.min(n + 1, 9)), 2500);
+    const t = setInterval(() => setLit((n) => Math.min(n + 1, 9)), 4500);
     return () => clearInterval(t);
   });
 
@@ -45,9 +45,7 @@ export default function Try() {
         actions={problem && <Button onClick={start}>Try again</Button>}
       >
         <h1 className="text-4xl">Getting a jacket ready for you to buy</h1>
-        <p>
-          About 20 seconds. You’ll use practice money.
-        </p>
+        <p>Usually under a minute. You’ll use practice money.</p>
         {problem && <Oops>{problem}</Oops>}
       </Screen>
     </Stage>
