@@ -44,6 +44,11 @@
     outline-offset: 3px;
     box-shadow: 0 0 0 3px var(--color-white);
   }
+  /* Focused by us so it's read out, not by someone tabbing to it. */
+  h1[tabindex="-1"]:focus {
+    outline: none;
+    box-shadow: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

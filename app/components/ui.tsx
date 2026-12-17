@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import { now as clock } from "@/lib/clock";
 import { dollars } from "@/lib/market";
 import { useSaved } from "@/lib/saved";
 import { Icon, Logo } from "./doors";
@@ -190,15 +191,23 @@ export function Nav({ light = false }: { light?: boolean }) {
 
 /** A new screen starts at the top, even if the last button was far down. */
 export function useTop(...screen: unknown[]) {
+  const before = useRef(false);
   useEffect(() => {
     window.scrollTo(0, 0);
+    // Say the new screen out loud for people who can't see it change.
+    const title = document.querySelector<HTMLElement>("main h1");
+    if (title && before.current) {
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    }
+    before.current = true;
   }, screen);
 }
 
 export function useNow() {
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  const [now, setNow] = useState(clock);
   useEffect(() => {
-    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 500);
+    const t = setInterval(() => setNow(clock()), 500);
     return () => clearInterval(t);
   }, []);
   return now;

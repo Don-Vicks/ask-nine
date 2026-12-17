@@ -244,8 +244,8 @@ export class Market {
 
   // Practice
 
-  money(to: string) {
-    return this.chain.send(this.#practice, "money", [who(to)]);
+  money(to: string, amount = 120n * DOLLAR) {
+    return this.chain.send(this.#practice, "money", [who(to), i128(amount)]);
   }
   /** Adds up to 5 practice buyers, stopping at `to` orders. */
   fill(p: Preorder, to = p.terms.places) {

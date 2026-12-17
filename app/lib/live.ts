@@ -9,6 +9,7 @@ import { findPasskey, newBrowserKey, newPasskey, signedBy } from "./account";
 import { fromHex, toHex } from "./bytes";
 import { addressOf, Chain, ContractError, type Person } from "./chain";
 import { DOLLAR, Market, type Preorder } from "./market";
+import { now as clock } from "./clock";
 import network from "./network.json";
 import { type Opening, save, saved, saveRun, STORIES, useSaved } from "./saved";
 import { nudge } from "./shop";
@@ -173,7 +174,10 @@ export async function openShop(): Promise<Person> {
 
 /** Practice money runs out, so top it up when it would fall short. */
 export async function topUp(person: Person, price: bigint) {
-  while ((await market().balance(person.address)) < price) await market().money(person.address);
+  if ((await market().balance(person.address)) < price) {
+    const usual = 120n * DOLLAR;
+    await market().money(person.address, price > usual ? price : usual);
+  }
 }
 
 const DAY = 86_400;
@@ -181,7 +185,7 @@ const DAY = 86_400;
 export const PRACTICE_ANSWER_SECS = 90;
 
 export function dates(orderDays: number, deliverDays: number, answerSecs: number) {
-  const now = Math.floor(Date.now() / 1000);
+  const now = clock();
   return {
     order_by: BigInt(now + orderDays * DAY),
     deliver_by: BigInt(now + deliverDays * DAY),
@@ -239,7 +243,7 @@ export function useAutopilot(p: Preorder | null | undefined, mine: number | null
         saveRun(p.id, { answered: [...run.answered, p.batches] });
         return true;
       }
-      const moved = await market().moveOn(p, Math.floor(Date.now() / 1000));
+      const moved = await market().moveOn(p, clock());
       if (moved) nudge(p.id);
       return !!moved;
     }

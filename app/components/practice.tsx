@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
+import { now as clock } from "@/lib/clock";
 import { market, sorry } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { type Run, saved, saveRun, STORIES, type Story } from "@/lib/saved";
@@ -121,7 +122,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
   const canStandIn =
     p.status === "Asking" &&
     !selling &&
-    Date.now() / 1000 < Number(p.closes) - 10 &&
+    clock() < Number(p.closes) - 10 &&
     group.sure &&
     !group.places.includes(place ?? 0) &&
     !group.places.includes(run.playing ?? 0);
