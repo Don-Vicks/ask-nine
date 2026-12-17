@@ -279,6 +279,7 @@ const SAID: Record<number, string> = {
 export function sorry(e: unknown) {
   if (e instanceof ContractError) return SAID[e.code] ?? "That can’t be done right now. Try again.";
   if (e instanceof DOMException) return "Your phone didn’t finish that. Try again.";
+  if (e instanceof Error && e.message.startsWith("HostError")) return "That can’t be done right now. Try again.";
   if (e instanceof Error && !("isAxiosError" in e)) return e.message;
   return "The connection dropped. Try again.";
 }
