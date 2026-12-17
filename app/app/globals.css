@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #12302c; /* Night: words */
+  --color-wall: #1b4b44; /* Street: the picture, the locked money */
+  --color-dim: #2c655c;
+  --color-lit: #ffd35c; /* Porch light: the one thing to press, and yes */
+  --color-tom: #e8492e; /* Front door: no, and where things are now */
+  --color-pale: #e6f0ea; /* Morning: the ground */
+  --color-fog: #cfe3da; /* Notes */
+  --color-soft: #45645d;
+  --color-rule: #bfd2c8;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --font-sans: var(--font-bricolage), Verdana, sans-serif;
+  --radius-box: 6px;
+}
+
+@layer base {
+  html {
+    background: var(--color-pale);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+  a {
+    text-underline-offset: 4px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-tom);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@keyframes light-on {
+  from {
+    opacity: 0;
+  }
+}
+.light-on {
+  animation: light-on 0.6s ease-out both;
+}
