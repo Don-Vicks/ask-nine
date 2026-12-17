@@ -33,8 +33,9 @@ export type Terms = {
 /** How many more are asked when the first nine are split. A small group runs out. */
 export const secondAsk = (buyers: number) => Math.min(12, buyers - 9);
 
-/** Yes answers it takes to be paid: 7 of 9, or two in three of a bigger group. */
-export const needed = (answers: number) => (answers === 9 ? 7 : Math.ceil((answers * 2) / 3));
+/** Yes answers it takes to be paid: 7 of the first 9, or two in three after that. */
+export const needed = (answers: number, split = false) =>
+  answers === 9 && !split ? 7 : Math.ceil((answers * 2) / 3);
 
 export type Status = "Open" | "Drawing" | "Asking" | "Paid" | "Refunded";
 
@@ -105,7 +106,8 @@ export class Market {
       "get_preorder",
       u64(id),
     );
-    return p ? { ...p, id, status: p.status[0] } : null;
+    // Anyone can open a preorder in some other money. We only show dollars.
+    return p && p.terms.token === this.chain.network.token ? { ...p, id, status: p.status[0] } : null;
   }
   batch(id: bigint, n: number) {
     return this.chain.read<Batch | null>(this.#at, "get_batch", u64(id), u32(n));
