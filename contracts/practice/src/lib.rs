@@ -47,7 +47,9 @@ pub struct BotAnswer {
 #[contracttype]
 enum Key {
     Setup,
-    Bots,
+    /// Practice buyers made so far for one preorder. Counted separately for
+    /// each, so people trying different preorders never get in each other's way.
+    Bots(u64),
 }
 
 #[contracterror]
@@ -74,11 +76,12 @@ impl Practice {
             panic_with_error!(&env, Error::TooMany);
         }
         let s = setup(&env);
-        let store = env.storage().instance();
-        let mut made: u64 = store.get(&Key::Bots).unwrap_or(0);
+        let store = env.storage().persistent();
+        let mut made: u64 = store.get(&Key::Bots(id)).unwrap_or(0);
         for _ in 0..count {
             made += 1;
             let mut salt = [0u8; 32];
+            salt[16..24].copy_from_slice(&id.to_be_bytes());
             salt[24..].copy_from_slice(&made.to_be_bytes());
             let bot = env
                 .deployer()
@@ -87,9 +90,9 @@ impl Practice {
             StellarAssetClient::new(&env, &s.token).mint(&bot, &price);
             BotClient::new(&env, &bot).order(&s.market, &s.token, &price, &id);
         }
-        store.set(&Key::Bots, &made);
+        store.set(&Key::Bots(id), &made);
         let max = env.storage().max_ttl();
-        store.extend_ttl(max / 2, max);
+        env.storage().instance().extend_ttl(max / 2, max);
     }
 
     /// Anyone: have practice buyers answer.
