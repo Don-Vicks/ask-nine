@@ -231,13 +231,13 @@ export class Market {
   money(to: string) {
     return this.chain.send(this.#practice, "money", [who(to)]);
   }
-  /** Adds up to 5 practice buyers. */
-  fill(p: Preorder) {
-    const count = Math.min(PRACTICE_PER_CALL, p.terms.places - p.orders);
+  /** Adds up to 5 practice buyers, stopping at `to` orders. */
+  fill(p: Preorder, to = p.terms.places) {
+    const count = Math.min(PRACTICE_PER_CALL, to - p.orders);
     return this.chain.send(this.#practice, "fill", [u64(p.id), i128(p.terms.price), u32(count)]);
   }
-  /** Practice buyers being asked answer: the first `yes` say it came. */
-  async practiceReplies(p: Preorder, yes: number, except: string[]) {
+  /** Practice buyers being asked answer. `share` of them say it came. */
+  async practiceReplies(p: Preorder, share: number, except: string[]) {
     const batch = await this.batch(p.id, p.batches);
     const asked = await Promise.all(
       (batch?.places ?? []).map(async (place) => ({
@@ -250,14 +250,15 @@ export class Market {
       commitment: field("bytes"),
       sealed: field("bytes"),
     };
-    const answers = asked
-      .filter((a) => !except.includes(a.buyer))
-      .map(({ place, buyer }, i) =>
+    const bots = asked.filter((a) => !except.includes(a.buyer));
+    if (!bots.length) return;
+    const yes = Math.round(bots.length * share);
+    const answers = bots.map(({ place, buyer }, i) =>
         nativeToScVal(
           { buyer, ...writeAnswer(this.#at, p.id, place, i < yes, Number(p.closes)) },
           { type },
         ),
       );
-    return this.chain.send(this.#practice, "answer", [u64(p.id), list(answers)]);
+    await this.chain.send(this.#practice, "answer", [u64(p.id), list(answers)]);
   }
 }

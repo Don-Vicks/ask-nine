@@ -63,12 +63,11 @@ for (p = await look(); p.status !== "Paid" && p.status !== "Refunded"; p = await
     if (`${mine}` !== `${batch.places}`) throw new Error("The draw doesn't match!");
     before = p.asked;
     say(`asked ${batch.places.join(", ")}. Worked out again here: the same`);
-    const yes = { all: 99, none: 0 }[story] ?? (p.split ? 9 : 5);
-    const came = yes > 0;
+    const share = { all: 1, none: 0 }[story] ?? (p.split ? 0.8 : 0.55);
+    const came = share > 0;
     const mineAsked = batch.places.includes(paid.place);
     if (mineAsked) await market.reply(p, buyer, paid.place, came);
-    const bots = batch.places.length - +mineAsked;
-    if (bots) await market.practiceReplies(p, yes - +(mineAsked && came), [buyer.address]);
+    await market.practiceReplies(p, share, [buyer.address]);
     say("everyone answered, sealed");
   }
   await new Promise((r) => setTimeout(r, 3000));
