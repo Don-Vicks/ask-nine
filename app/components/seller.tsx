@@ -1,25 +1,20 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, sorry } from "@/lib/live";
+import { market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
+import { useSaved } from "@/lib/saved";
+import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing, useReady } from "@/lib/shop";
 import { Door, Terrace } from "./doors";
-import { answers, AskedNow, Counting, Drawing, Result } from "./results";
-import {
-  Button,
-  ButtonLink,
-  day,
-  left,
-  Note,
-  Oops,
-  quietLink,
-  Row,
-  Screen,
-  useNow,
-} from "./ui";
-import Link from "next/link";
+import { DescriptionInput, PhotoInput } from "./photo-input";
+import { answers, AskedNow, Counting, Drawing, isSoon, Result } from "./results";
+import { Button, ButtonLink, day, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
+
+/** With fewer answers than this, the contract refunds buyers. */
+export const FEWEST_ANSWERS = 7;
 
 export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   const now = useNow();
@@ -27,10 +22,14 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   const locked = t.price - t.upfront;
   const all = dollars(locked * BigInt(p.orders));
   const first = dollars(t.upfront * BigInt(p.orders));
+  const { runs } = useSaved();
+  const practice = runs[String(p.id)]?.practice || t.answer_secs <= PRACTICE_ANSWER_SECS;
 
   if (p.status === "Open") {
     const closed = p.orders === t.places || now > Number(t.order_by);
-    return closed && p.orders >= t.minimum ? <Making p={p} me={me} /> : <Selling p={p} />;
+    if (!closed) return <Selling p={p} me={me} practice={practice} />;
+    if (p.orders < t.minimum || now > Number(t.deliver_by + t.grace)) return <NotGoingAhead p={p} practice={practice} />;
+    return <Making p={p} me={me} practice={practice} />;
   }
   if (p.status === "Drawing") return <Drawing p={p} top={[t.item, `${all} locked`]} />;
   if (p.status === "Asking") {
@@ -40,14 +39,23 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         ground="wall"
         top={[t.item, `${all} locked`]}
         picture={<AskedNow p={p} />}
-        actions={<Link href={`/p/${p.id}/draw`} className={quietLink}>See how they were picked</Link>}
+        actions={
+          <>
+            {!practice && <Remind p={p} />}
+            <Link href={`/p/${p.id}/draw`} className={quietLink}>
+              See how they were picked
+            </Link>
+          </>
+        }
       >
         <h1 className="text-[38px]">
           {p.split ? "Asking more buyers: did it come?" : "Asking nine buyers: did it come?"}
         </h1>
         <p className="text-lg">
-          {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. Results in {left(Number(p.closes), now)}.
+          {p.sealed} {p.sealed === 1 ? "has" : "have"} answered.{" "}
+          {isSoon(p.closes, now) ? `Results in ${left(Number(p.closes), now)}.` : `They have until ${when(p.closes)}.`}
         </p>
+        {!practice && <p>You’re only paid if at least {FEWEST_ANSWERS} answer. A reminder helps.</p>}
       </Screen>
     );
   }
@@ -72,24 +80,13 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         </p>
         <dl>
           <Row label="At the start" value={first} />
-          <Row label="Today" value={all} />
+          <Row label="Once it came" value={all} />
           <Row big label="Altogether" value={dollars(t.price * BigInt(p.orders))} />
         </dl>
       </Screen>
     );
   }
-  if (!answers(p)) {
-    return (
-      <Screen
-        ground="pale"
-        top={[t.item]}
-        actions={<ButtonLink href="/sell">Start another preorder</ButtonLink>}
-      >
-        <h1 className="text-[40px]">It isn’t going ahead</h1>
-        <p>Your {p.orders} buyers are getting {dollars(p.refund)} back each.</p>
-      </Screen>
-    );
-  }
+  if (!p.asked.length) return <NotGoingAhead p={p} practice={practice} />;
   return (
     <Screen
       ground="pale"
@@ -98,39 +95,92 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
       actions={<Link href={`/p/${p.id}/draw`} className={quietLink}>See how they were picked</Link>}
     >
       <h1 className="text-[40px]">
-        Only {p.yes} of {answers(p)} said it came
+        {answers(p) < FEWEST_ANSWERS ? "Too few buyers answered" : `Only ${p.yes} of ${answers(p)} said it came`}
       </h1>
-      <p>You needed {needed(answers(p))}, so the locked {all} goes back to your buyers.</p>
+      <p>
+        {answers(p) < FEWEST_ANSWERS
+          ? `${answers(p)} answered and it takes ${FEWEST_ANSWERS}`
+          : `You needed ${needed(answers(p), p.split)}`}
+        , so the locked {all} goes back to your buyers.
+      </p>
       {t.upfront > 0n && <p>You still have the {first} from the start.</p>}
     </Screen>
   );
 }
 
-function Selling({ p }: { p: Preorder }) {
+/** Called off, or about to be: too few orders, the shop gave up, or time ran out. */
+function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
+  const now = useNow();
   const { terms: t } = p;
-  const [copied, setCopied] = useState(false);
+  const ahead = p.orders >= t.minimum;
+  const each = dollars(ahead ? t.price - t.upfront : t.price);
+  const buyers = p.orders === 1 ? "Your one buyer gets" : `Your ${p.orders} buyers each get`;
+  const late = p.status === "Open" && ahead;
+  return (
+    <Screen
+      ground="pale"
+      top={[t.item]}
+      actions={<ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>}
+    >
+      <h1 className="text-[40px]">
+        {late ? "Time ran out" : p.status === "Open" && now > Number(t.order_by) ? "Not enough people ordered" : "It isn’t going ahead"}
+      </h1>
+      {late && <p>You had until {when(t.deliver_by + t.grace)} to say they’d been delivered.</p>}
+      {!ahead && p.orders > 0 && (
+        <p>
+          It needed {t.minimum} orders and got {p.orders}.
+        </p>
+      )}
+      <p className="text-lg">
+        {p.orders === 0
+          ? "Nobody had ordered, so there’s no money to give back."
+          : ahead
+            ? `${buyers} the locked ${each} back.`
+            : `${buyers} all ${each} back.`}
+      </p>
+      {ahead && t.upfront > 0n && (
+        <p>The {dollars(t.upfront * BigInt(p.orders))} you got at the start isn’t part of that. Ask Nine can’t take it back from you.</p>
+      )}
+    </Screen>
+  );
+}
+
+function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boolean }) {
+  const { terms: t } = p;
+  const { store } = useReady();
+  const [view, setView] = useState<"orders" | "edit" | "cancel">("orders");
+  const listing = useListing(p.id);
   const more = t.minimum - p.orders;
+  const places = t.places - p.orders;
+  useTop(view);
 
-  async function share() {
-    const url = `${location.origin}/p/${p.id}?buyer`;
-    const text = `${t.item}. Most of your money stays locked until it comes.`;
-    if (navigator.share) return navigator.share({ title: t.item, text, url }).catch(() => {});
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-  }
+  const locked = dollars(t.price - t.upfront);
+  const words = `${t.item}, ${dollars(t.price)}. ${t.upfront ? `${locked} of it` : "All of it"} stays locked until buyers say it came.`;
 
+  if (view === "edit") return <EditListing p={p} me={me} back={() => setView("orders")} />;
+  if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("orders")} />;
   return (
     <Screen
       ground="wall"
       top={[t.item]}
       actions={
         <>
-          <Button icon="share" onClick={share}>
-            {copied ? "Link copied" : "Share the link"}
-          </Button>
-          <Link href={`/p/${p.id}?buyer`} className={quietLink}>
-            See what buyers see
-          </Link>
+          <Share p={p} words={words}>
+            Share the link
+          </Share>
+          <div>
+            <Link href={`/p/${p.id}?buyer`} className={quietLink}>
+              See what buyers see
+            </Link>
+            {store && !practice && (!p.orders || !listing) && (
+              <button type="button" className={quietLink} onClick={() => setView("edit")}>
+                Change the photo or description
+              </button>
+            )}
+            <button type="button" className={quietLink} onClick={() => setView("cancel")}>
+              Call it off
+            </button>
+          </div>
         </>
       }
     >
@@ -139,28 +189,76 @@ function Selling({ p }: { p: Preorder }) {
       </h1>
       <p className="text-lg">
         {more > 0
-          ? `${more} more and it goes ahead.`
-          : `It’s going ahead. ${t.places - p.orders} places left.`}
+          ? `${more} more by ${day(t.order_by)} and it goes ahead. If not, buyers get all their money back.`
+          : `It’s going ahead. ${places} ${places === 1 ? "place" : "places"} left.`}
       </p>
       <Terrace taken={p.orders} places={t.places} />
+      {more <= 0 && (
+        <p>
+          {t.upfront > 0n && `You have ${dollars(t.upfront * BigInt(p.orders))} to start making them. `}
+          You can say they’re delivered once every place is taken, or after orders close: {when(t.order_by)}.
+          {store && !practice && " You’ll get the addresses when orders close."}
+        </p>
+      )}
     </Screen>
   );
 }
 
-function Making({ p, me }: { p: Preorder; me: Person }) {
+/** Opens a phone's share menu. A computer's is mostly things nobody uses, so there it copies. */
+function Share({ p, words, copyWords, children }: { p: Preorder; words: string; copyWords?: boolean; children: string }) {
+  const [copied, setCopied] = useState(false);
+  const [problem, setProblem] = useState("");
+
+  async function share() {
+    const url = `${location.origin}/p/${p.id}`;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      return navigator.share({ title: p.terms.item, text: words, url }).catch(() => {});
+    }
+    const copy = copyWords ? `${words} ${url}` : url;
+    try {
+      await navigator.clipboard.writeText(copy);
+      setCopied(true);
+    } catch {
+      setProblem(`Copy this: ${copy}`);
+    }
+  }
+
+  return (
+    <>
+      {problem && <Oops>{problem}</Oops>}
+      <Button icon="share" onClick={share}>
+        {copied ? "Copied" : children}
+      </Button>
+    </>
+  );
+}
+
+/** For every buyer, because a shop mustn't seem to know who was picked. */
+function Remind({ p }: { p: Preorder }) {
+  const who = p.batches > 1 ? "more of us were" : "nine of us were";
+  return (
+    <>
+      <Share p={p} copyWords words={`${p.terms.item}: ${who} picked to say if our order came. Check if it’s you:`}>
+        Remind all your buyers
+      </Share>
+      <Small>Send it to everyone who ordered. Don’t ask who was picked.</Small>
+    </>
+  );
+}
+
+function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
   const client = useQueryClient();
-  const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const { terms: t } = p;
-  const each = t.price - t.upfront;
-  const all = dollars(each * BigInt(p.orders));
+  const ahead = p.orders >= t.minimum;
 
-  async function ask() {
+  async function cancel() {
     setBusy(true);
     setProblem("");
     try {
-      await market().delivered(p.id, me);
+      await market().cancel(p.id, me);
+      nudge(p.id);
       await client.invalidateQueries({ queryKey: ["preorder"] });
     } catch (e) {
       setProblem(sorry(e));
@@ -168,17 +266,143 @@ function Making({ p, me }: { p: Preorder; me: Person }) {
     }
   }
 
-  if (sure) {
+  return (
+    <Screen
+      back={busy ? undefined : back}
+      top={busy ? [""] : undefined}
+      actions={
+        <>
+          {problem && <Oops>{problem}</Oops>}
+          <Button icon="finger" onClick={cancel} disabled={busy}>
+            {busy ? "One moment…" : "Yes, call it off"}
+          </Button>
+          <Button look="line" onClick={back} disabled={busy}>
+            Keep it going
+          </Button>
+        </>
+      }
+    >
+      <h1 className="text-[42px]">Call it off?</h1>
+      <p className="text-lg">
+        {p.orders === 0
+          ? "Nobody has ordered yet, so there’s no money to give back."
+          : ahead
+            ? `Buyers each get the locked ${dollars(t.price - t.upfront)} back.`
+            : `Buyers each get all ${dollars(t.price)} back.`}{" "}
+        You can’t undo this.
+      </p>
+      {ahead && t.upfront > 0n && (
+        <Note>
+          <p>
+            <b>You’ve already been paid {dollars(t.upfront * BigInt(p.orders))} to make them.</b> Ask Nine can’t take that
+            back, so each buyer is still {dollars(t.upfront)} short. Returning it is up to you.
+          </p>
+        </Note>
+      )}
+    </Screen>
+  );
+}
+
+function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
+  const client = useQueryClient();
+  const listing = useListing(p.id);
+  const before = listing?.photo ? photoUrl(p.id) : "";
+  // Nothing here until it's changed, so what was saved can still arrive.
+  const [words, setWords] = useState<string>();
+  const [photo, setPhoto] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+
+  async function keep() {
+    setBusy(true);
+    setProblem("");
+    try {
+      await saveListing(me, p.id, {
+        description: (words ?? listing?.description ?? "").trim(),
+        photo,
+      });
+      await client.invalidateQueries({ queryKey: ["listing", String(p.id)] });
+      back();
+    } catch (e) {
+      setProblem(sorry(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen
+      back={busy ? undefined : back}
+      top={busy ? [""] : undefined}
+      actions={
+        <>
+          {problem && <Oops>{problem}</Oops>}
+          <Button onClick={keep} disabled={busy || (words === undefined && photo === undefined)}>
+            {busy ? "Saving…" : "Save"}
+          </Button>
+        </>
+      }
+    >
+      <h1 className="text-4xl">What buyers see</h1>
+      <PhotoInput value={photo ?? before} saved={before} onChange={(next) => setPhoto(next || undefined)} />
+      <DescriptionInput value={words ?? listing?.description ?? ""} onChange={setWords} />
+      <Small>Once someone orders, these can’t change. The price and dates already can’t.</Small>
+    </Screen>
+  );
+}
+
+function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolean }) {
+  const client = useQueryClient();
+  const now = useNow();
+  const { store } = useReady();
+  const [view, setView] = useState<"making" | "sure" | "cancel">("making");
+  const [list, setList] = useState<Delivery[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const { terms: t } = p;
+  const each = t.price - t.upfront;
+  const last = t.deliver_by + t.grace;
+  const late = now > Number(t.deliver_by);
+  useTop(view, list);
+  const all = dollars(each * BigInt(p.orders));
+
+  async function ask() {
+    setBusy(true);
+    setProblem("");
+    try {
+      await market().delivered(p.id, me);
+      nudge(p.id);
+      await client.invalidateQueries({ queryKey: ["preorder"] });
+    } catch (e) {
+      setProblem(sorry(e));
+      setBusy(false);
+    }
+  }
+
+  /** Saved sign-ins run out, so this may ask for a fingerprint. */
+  async function addresses() {
+    setBusy(true);
+    setProblem("");
+    try {
+      setList(await getDeliveries(me, p.id));
+    } catch (e) {
+      setProblem(sorry(e));
+    }
+    setBusy(false);
+  }
+
+  if (list) return <Addresses p={p} list={list} back={() => setList(null)} />;
+  if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("making")} />;
+  if (view === "sure") {
     return (
       <Screen
-        back={() => setSure(false)}
+        back={() => setView("making")}
         actions={
           <>
             {problem && <Oops>{problem}</Oops>}
             <Button icon="finger" onClick={ask} disabled={busy}>
               {busy ? "One moment…" : "Yes, ask nine buyers"}
             </Button>
-            <Button look="line" onClick={() => setSure(false)} disabled={busy}>
+            <Button look="line" onClick={() => setView("making")} disabled={busy}>
               Not yet
             </Button>
           </>
@@ -205,13 +429,40 @@ function Making({ p, me }: { p: Preorder; me: Person }) {
   return (
     <Screen
       top={[t.item]}
-      actions={<Button onClick={() => setSure(true)}>They’ve all been delivered</Button>}
+      actions={
+        <>
+          {problem && <Oops>{problem}</Oops>}
+          <Button onClick={() => setView("sure")} disabled={busy}>
+            They’ve all been delivered
+          </Button>
+          {store && !practice && (
+            <Button look="line" onClick={addresses} disabled={busy}>
+              {busy ? "One moment…" : "See where to send them"}
+            </Button>
+          )}
+          <button type="button" className={quietLink} onClick={() => setView("cancel")} disabled={busy}>
+            Call it off
+          </button>
+        </>
+      }
     >
-      <h1 className="text-[42px]">{p.orders} sold. Now make them.</h1>
+      <h1 className="text-[42px]">{late ? "Have they been delivered?" : `${p.orders} sold. Now make them.`}</h1>
+      {late && (
+        <p>
+          They were due by {day(t.deliver_by)}. If you don’t say they’re delivered by <b>{when(last)}</b>, buyers get{" "}
+          {dollars(each)} back each.
+        </p>
+      )}
       <dl>
-        <Row big label="Yours now" value={dollars(t.upfront * BigInt(p.orders))} />
+        {t.upfront > 0n && <Row big label="Yours now" value={dollars(t.upfront * BigInt(p.orders))} />}
         <Row label="Locked" value={all} note="Yours when buyers say it came" />
-        <Row label="Deliver by" value={day(t.deliver_by)} />
+        {!late && (
+          <Row
+            label="Deliver by"
+            value={day(t.deliver_by)}
+            note={`After ${day(last)}, buyers get ${dollars(each)} back each`}
+          />
+        )}
       </dl>
       <svg aria-hidden viewBox="0 0 780 178" className="-mx-6 block w-[calc(100%+3rem)] max-w-none">
         <rect width={780} height={178} fill="#1B4B44" />
@@ -223,4 +474,77 @@ function Making({ p, me }: { p: Preorder; me: Person }) {
       </svg>
     </Screen>
   );
+}
+
+function Addresses({ p, list, back }: { p: Preorder; list: Delivery[]; back: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const [problem, setProblem] = useState("");
+  const missing = p.orders - list.length;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(
+        list.map((d) => [d.name, d.address, d.phone].filter(Boolean).join("\n")).join("\n\n"),
+      );
+      setCopied(true);
+    } catch {
+      setProblem("This browser won’t copy. Download the list instead.");
+    }
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([spreadsheet(list)], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `addresses-${p.id}.csv`;
+    link.click();
+    // Some browsers are still reading it when click() returns.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  return (
+    <Screen
+      back={back}
+      actions={
+        list.length > 0 && (
+          <>
+            {problem && <Oops>{problem}</Oops>}
+            <Button onClick={copy}>{copied ? "Copied" : "Copy all"}</Button>
+            <Button look="line" onClick={download}>
+              Download as a spreadsheet
+            </Button>
+          </>
+        )
+      }
+    >
+      <h1 className="text-4xl">Where to send them</h1>
+      {missing > 0 && (
+        <Note>
+          <p>
+            <b>
+              {missing} {missing === 1 ? "buyer hasn’t" : "buyers haven’t"} given an address yet.
+            </b>{" "}
+            Look again before you send them out.
+          </p>
+        </Note>
+      )}
+      <ul>
+        {list.map((d, i) => (
+          <li key={i} className="break-words border-b border-current/20 py-3 last:border-0">
+            <b>{d.name}</b>
+            <span className="block whitespace-pre-line">{d.address}</span>
+            {d.phone && <span className="block">{d.phone}</span>}
+          </li>
+        ))}
+      </ul>
+      {list.length > 0 && <Small>Only use these to send the orders.</Small>}
+    </Screen>
+  );
+}
+
+/** A buyer could type something a spreadsheet would run. A quote mark in front makes it plain words. */
+function spreadsheet(list: Delivery[]) {
+  const cell = (s = "") => `"${(/^\s*[=+\-@]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`;
+  const rows = [["Name", "Address", "Phone"], ...list.map((d) => [d.name, d.address, d.phone])];
+  // The first character tells Excel it isn't only English letters.
+  return `\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}`;
 }

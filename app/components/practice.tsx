@@ -108,10 +108,10 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
   if (p.status === "Paid" || p.status === "Refunded") {
     return (
       <Practice title="That’s it. Try another ending?">
-        <ButtonLink look="ink" href={selling ? "/sell" : "/try"}>
+        <ButtonLink look="ink" href={selling ? "/sell?practice" : "/try"}>
           Start again
         </ButtonLink>
-        <Link href={selling ? "/try" : "/sell"} className={quietLink}>
+        <Link href={selling ? "/try" : "/sell?practice"} className={quietLink}>
           {selling ? "Try buying" : "Try selling"}
         </Link>
       </Practice>

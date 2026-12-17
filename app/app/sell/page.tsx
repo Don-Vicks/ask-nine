@@ -1,61 +1,171 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Logo } from "@/components/doors";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { type HTMLAttributes, Suspense, useEffect, useRef, useState } from "react";
 import { Fingerprint } from "@/components/fingerprint";
-import { Button, day, Note, Oops, Row, Screen } from "@/components/ui";
-import { Stage } from "@/components/stage";
+import { DescriptionInput, PhotoInput, Wrong } from "@/components/photo-input";
+import { FEWEST_ANSWERS } from "@/components/seller";
+import { PhoneBar, Stage } from "@/components/stage";
+import { Button, day, Note, Oops, quietLink, Row, Screen, Small, useTop } from "@/components/ui";
+import { text } from "@/lib/bytes";
 import { dates, market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
 import { DOLLAR, dollars } from "@/lib/market";
 import { saveRun, useSaved } from "@/lib/saved";
+import { saveListing, session, useReady } from "@/lib/shop";
 
-const START = {
-  shop: "Northgate Goods",
-  item: "Harbour rain jacket",
+const EMPTY = {
+  item: "",
+  shop: "",
   price: "50",
   places: "20",
   minimum: "20",
   orderDays: "14",
   deliverDays: "56",
   share: "30",
+  answerDays: "2",
+  email: "",
+  description: "",
+  photo: "",
 };
+const PRACTICE = { ...EMPTY, item: "Harbour rain jacket", shop: "Northgate Goods" };
+type Form = typeof EMPTY;
+type Field = Exclude<keyof Form, "description" | "photo">;
 
-export default function Sell() {
+const DAY = 86_400;
+const DRAFT = "ask-nine:draft";
+
+export default function Page() {
+  return (
+    <Suspense>
+      <Choose />
+    </Suspense>
+  );
+}
+
+function Choose() {
+  const practice = useSearchParams().has("practice");
+  return <Sell key={String(practice)} practice={practice} />;
+}
+
+function Sell({ practice }: { practice: boolean }) {
   const router = useRouter();
+  const client = useQueryClient();
   const { me } = useSaved();
-  const [form, setForm] = useState(START);
+  const ready = useReady();
+  const [form, setForm] = useState<Form>(practice ? PRACTICE : EMPTY);
+  const [left, setLeft] = useState<Partial<Record<Field, boolean>>>({});
   const [step, setStep] = useState<"form" | "sign" | "check">("form");
-  const [busy, setBusy] = useState(false);
+  const [made, setMade] = useState<bigint | null>(null);
+  const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
+  const more = useRef<HTMLDetailsElement>(null);
+  useTop(step, made);
 
-  const n = Object.fromEntries(
-    Object.entries(form).map(([k, v]) => [k, Number(v)]),
-  ) as Record<keyof typeof form, number>;
-  const price = BigInt(Math.round((n.price || 0) * 100)) * (DOLLAR / 100n);
-  const upfront = (price * BigInt(Math.round(n.share || 0))) / 100n;
+  // The phone's own back button leaves this page. What they typed should still be here after.
+  useEffect(() => {
+    if (!practice) setForm((f) => ({ ...f, ...draft.read() }));
+  }, [practice]);
+  function change(part: Partial<Form>) {
+    const next = { ...form, ...part };
+    setForm(next);
+    if (!practice) draft.write(next);
+  }
+
+  const wrong = check(form);
+  const price = BigInt(Math.round(Number(form.price) * 100) || 0);
+  const upfront = (price * BigInt(Number(form.share) || 0)) / 100n;
   const terms = {
     item: form.item.trim(),
     shop: form.shop.trim(),
-    price,
-    upfront,
-    places: n.places,
-    minimum: n.minimum,
-    ...dates(n.orderDays || 1, n.deliverDays || 2, PRACTICE_ANSWER_SECS),
+    price: price * (DOLLAR / 100n),
+    upfront: upfront * (DOLLAR / 100n),
+    places: Number(form.places),
+    minimum: Number(form.minimum),
+    ...dates(
+      Number(form.orderDays) || 1,
+      Number(form.deliverDays) || 2,
+      practice ? PRACTICE_ANSWER_SECS : Number(form.answerDays) * DAY,
+    ),
   };
-  const wrong = check(form, n);
+  const locked = terms.price - terms.upfront;
+  const listing = {
+    description: form.description.trim(),
+    ...(form.photo && { photo: form.photo }),
+    ...(ready.email && form.email.trim() && { email: form.email.trim() }),
+  };
+  const extras = !practice && ready.store && Object.values(listing).some(Boolean);
+
+  function next() {
+    const first = (Object.keys(EMPTY) as Field[]).find((k) => wrong[k]);
+    if (!first) return setStep(me ? "check" : "sign");
+    setLeft(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, true])));
+    const input = document.getElementById(first);
+    if (more.current?.contains(input)) more.current.open = true;
+    input?.focus();
+  }
 
   async function open() {
-    setBusy(true);
+    setBusy("Opening…");
     setProblem("");
     try {
+      // Phones only ask for a fingerprint soon after a tap, so this one can't wait
+      // until after. If it doesn't work, the preorder still can.
+      if (extras) await session(me!).catch(() => {});
       const { id } = await market().create(me!, terms);
-      saveRun(id, { practice: true, seller: "me", fillTo: 0 });
+      saveRun(id, { practice, seller: "me", fillTo: 0 });
+      if (!practice) draft.clear();
+      if (!extras) return router.push(`/p/${id}`);
+      setMade(id);
+      await tell(id);
+    } catch (e) {
+      setProblem(sorry(e));
+      setBusy("");
+    }
+  }
+
+  /** The preorder is open by now, so trying this again never makes a second one. */
+  async function tell(id: bigint) {
+    setBusy("Saving…");
+    setProblem("");
+    try {
+      await saveListing(me!, id, listing);
+      await client.invalidateQueries({ queryKey: ["listing", String(id)] });
       router.push(`/p/${id}`);
     } catch (e) {
       setProblem(sorry(e));
-      setBusy(false);
+      setBusy("");
     }
+  }
+
+  if (made !== null) {
+    return (
+      <Stage>
+        <Screen
+          actions={
+            <>
+              {problem && <Oops>{problem}</Oops>}
+              <Button onClick={() => tell(made)} disabled={!!busy}>
+                {busy || "Try again"}
+              </Button>
+              {!busy && (
+                <Link href={`/p/${made}`} className={quietLink}>
+                  Carry on without them
+                </Link>
+              )}
+            </>
+          }
+        >
+          <h1 className="pt-5 text-4xl">Your preorder is open</h1>
+          <p>
+            {busy
+              ? "Now adding your details to it."
+              : "But your details didn’t save. That’s the photo, description or email. People can still order, and you can add a photo and description later."}
+          </p>
+        </Screen>
+      </Stage>
+    );
   }
 
   if (step === "sign") {
@@ -69,85 +179,134 @@ export default function Sell() {
   }
 
   if (step === "check") {
-    const locked = price - upfront;
     return (
       <Stage>
         <Screen
-          back={() => setStep("form")}
+          back={busy ? undefined : () => setStep("form")}
+          top={practice ? ["Practice"] : busy ? [""] : undefined}
           actions={
             <>
               {problem && <Oops>{problem}</Oops>}
-              <Button icon="finger" onClick={open} disabled={busy}>
-                {busy ? "Opening…" : "Open for orders"}
+              <Button icon="finger" onClick={open} disabled={!!busy}>
+                {busy || "Open for orders"}
               </Button>
+              <Small>
+                {practice
+                  ? "This is practice. Pretend buyers will order."
+                  : "Ask Nine is still being tested, so the dollars are practice money for now."}
+              </Small>
             </>
           }
         >
           <h1 className="text-4xl">Look right?</h1>
-          <p>You can’t change it later.</p>
+          <p>You can’t change these later.</p>
           <dl>
-            <Row big label={terms.item} value={dollars(price)} />
-            <Row label="How many" value={terms.places} note={`Goes ahead at ${terms.minimum}`} />
+            <Row big label={<span className="break-words">{terms.item}</span>} value={dollars(terms.price)} />
             <Row
-              label="You get to make it"
-              value={`${dollars(upfront)} each`}
-              note={`Once ${terms.minimum} people order`}
+              label="How many"
+              value={terms.places}
+              note={`Goes ahead at ${terms.minimum}. Orders close ${day(terms.order_by)}`}
             />
+            {terms.upfront > 0n && (
+              <Row
+                label="You get to make it"
+                value={`${dollars(terms.upfront)} each`}
+                note={`Once ${terms.minimum} people order`}
+              />
+            )}
             <Row label="You get when it arrives" value={`${dollars(locked)} each`} note="Once buyers say it came" />
             <Row
               label="Deliver by"
               value={day(terms.deliver_by)}
               note={`After ${day(terms.deliver_by + terms.grace)}, buyers get ${dollars(locked)} back`}
             />
+            {!practice && (
+              <Row
+                label="Buyers get to answer"
+                value={form.answerDays === "1" ? "1 day" : `${Number(form.answerDays)} days`}
+              />
+            )}
           </dl>
         </Screen>
       </Stage>
     );
   }
 
-  const field = (k: keyof typeof START, label: string, extra?: { suffix?: string; text?: boolean }) => (
-    <label className="block text-[15px] font-semibold">
-      {label}
-      <span className="mt-1 flex h-[50px] items-center rounded-box border-2 border-ink bg-white px-3.5 text-lg focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-tom">
-        {k === "price" && "$"}
-        <input
-          className="w-full min-w-0 bg-transparent font-semibold outline-none"
-          value={form[k]}
-          inputMode={extra?.text ? "text" : "decimal"}
-          maxLength={extra?.text ? 60 : 6}
-          onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-        />
-        {extra?.suffix}
-      </span>
-    </label>
-  );
-  const places = BigInt(Number.isInteger(n.places) ? n.places : 0);
+  const field = (
+    k: Field,
+    label: string,
+    extra: {
+      hint?: string;
+      suffix?: string;
+      inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
+      optional?: boolean;
+    } = {},
+  ) => {
+    const shown = left[k] && wrong[k];
+    return (
+      <div>
+        <label className="block text-[15px] font-semibold">
+          {label}
+          {extra.optional && <span className="font-medium text-soft"> (optional)</span>}
+          <span
+            className={`mt-1 flex h-[50px] items-center rounded-box border-2 bg-white px-3.5 text-lg focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-tom ${shown ? "border-tom" : "border-ink"}`}
+          >
+            {k === "price" && "$"}
+            <input
+              id={k}
+              className="w-full min-w-0 bg-transparent font-semibold outline-none placeholder:font-medium placeholder:text-soft/80"
+              value={form[k]}
+              placeholder={extra.hint}
+              inputMode={extra.inputMode ?? "numeric"}
+              autoComplete={k === "email" ? "email" : "off"}
+              maxLength={k === "email" ? 200 : extra.inputMode === "text" ? 60 : 8}
+              aria-invalid={!!shown}
+              aria-describedby={shown ? `${k}-wrong` : undefined}
+              onChange={(e) => change({ [k]: e.target.value })}
+              onBlur={() => form[k] && setLeft((l) => ({ ...l, [k]: true }))}
+            />
+            {extra.suffix}
+          </span>
+        </label>
+        {shown && <Wrong id={`${k}-wrong`}>{shown}</Wrong>}
+      </div>
+    );
+  };
+  const places = BigInt(wrong.places ? 0 : terms.places);
 
   return (
-    <Stage>
+    <Stage steps={<PhoneBar />}>
       <Screen
-        top={[
-          <span key="logo" className="sm:hidden">
-            <Logo />
-          </span>,
-        ]}
         actions={
           <>
-            {wrong && <Oops>{wrong}</Oops>}
-            <Button disabled={!!wrong} onClick={() => setStep(me ? "check" : "sign")}>
-              Next
-            </Button>
+            <Button onClick={next}>Next</Button>
+            {practice ? (
+              <Link href="/sell" className={quietLink}>
+                Sell something of your own
+              </Link>
+            ) : (
+              <Link href="/sell?practice" className={quietLink}>
+                Practise first with pretend buyers
+              </Link>
+            )}
           </>
         }
       >
         <h1 className="text-4xl">What are you selling?</h1>
-        {field("item", "Item", { text: true })}
-        {field("shop", "Your shop", { text: true })}
+        {practice && <p>This is practice. We’ve filled it in, and pretend buyers will order.</p>}
+        {field("item", "Item", { inputMode: "text", hint: "Wool scarf" })}
+        {field("shop", "Your shop", { inputMode: "text", hint: "The name buyers know" })}
         <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
-          {field("price", "Price")}
+          {field("price", "Price", { inputMode: "decimal" })}
           {field("places", "How many")}
         </div>
-        <details className="group">
+        {!practice && ready.store && (
+          <>
+            <PhotoInput value={form.photo} onChange={(photo) => change({ photo })} />
+            <DescriptionInput value={form.description} onChange={(description) => change({ description })} />
+          </>
+        )}
+        <details ref={more}>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">
             More options
           </summary>
@@ -156,14 +315,28 @@ export default function Sell() {
             {field("deliverDays", "Deliver within", { suffix: "days" })}
             {field("minimum", "Fewest orders")}
             {field("share", "Paid up front", { suffix: "%" })}
+            {!practice && field("answerDays", "Buyers answer in", { suffix: "days" })}
+            {!practice && ready.store && ready.email && (
+              <div className="col-span-2">
+                {field("email", "Email, for news about your orders", { inputMode: "email", optional: true })}
+              </div>
+            )}
           </div>
         </details>
-        {!wrong && (
+        {!wrong.price && !wrong.share && places > 0n && (
           <Note>
             <p>
-              Sell all {form.places} and you get <b>{dollars(upfront * places)} to make them</b>, then{" "}
-              <b>{dollars((price - upfront) * places)} when they arrive</b>.
+              Sell all {terms.places} and you get{" "}
+              {terms.upfront > 0n && (
+                <>
+                  <b>{dollars(terms.upfront * places)} to make them</b>, then{" "}
+                </>
+              )}
+              <b>{dollars(locked * places)} when they arrive</b>.
             </p>
+            {!practice && !wrong.minimum && terms.minimum < 40 && (
+              <p>At least {FEWEST_ANSWERS} buyers must answer when asked if it came, so plan to remind them.</p>
+            )}
           </Note>
         )}
       </Screen>
@@ -171,16 +344,55 @@ export default function Sell() {
   );
 }
 
-function check(form: typeof START, n: Record<keyof typeof START, number>) {
-  const whole = (x: number) => Number.isInteger(x);
-  if (!form.item.trim() || !form.shop.trim()) return "Say what it is and who’s selling it.";
-  if (!(n.price >= 1 && n.price <= 10_000)) return "The price can be $1 to $10,000.";
-  if (!whole(n.places) || n.places < 20 || n.places > 200) return "You can have 20 to 200 places.";
-  if (!whole(n.minimum) || n.minimum < 20 || n.minimum > n.places)
-    return "It can go ahead at 20 orders or more, up to the number of places.";
-  if (!whole(n.share) || n.share < 0 || n.share > 50) return "You can take up to 50% at the start.";
-  if (!whole(n.orderDays) || n.orderDays < 1 || n.orderDays > 90) return "You can take orders for 1 to 90 days.";
-  if (!whole(n.deliverDays) || n.deliverDays <= n.orderDays || n.deliverDays > n.orderDays + 180)
-    return "Deliver after orders close, and within 180 days of that.";
-  return "";
+const draft = {
+  read(): Partial<Form> {
+    try {
+      return JSON.parse(sessionStorage.getItem(DRAFT) ?? "{}");
+    } catch {
+      return {};
+    }
+  },
+  write(form: Form) {
+    try {
+      sessionStorage.setItem(DRAFT, JSON.stringify(form));
+    } catch {
+      // A private window may refuse. It's still on the screen.
+    }
+  },
+  clear() {
+    try {
+      sessionStorage.removeItem(DRAFT);
+    } catch {
+      // Nothing was kept.
+    }
+  },
+};
+
+function check(form: Form): Partial<Record<Field, string>> {
+  const whole = (k: Field, from: number, to: number) =>
+    /^\d+$/.test(form[k]) && Number(form[k]) >= from && Number(form[k]) <= to;
+  const wrong: Partial<Record<Field, string>> = {};
+  // The contract counts bytes, and some letters take more than one.
+  for (const k of ["item", "shop"] as const) {
+    if (text(form[k].trim()).length > 64) wrong[k] = "That’s a bit long. Shorten it.";
+  }
+  if (!form.item.trim()) wrong.item = "Say what it is.";
+  if (!form.shop.trim()) wrong.shop = "Say who’s selling it.";
+  const price = Number(form.price);
+  if (!/^\d+(\.\d{1,2})?$/.test(form.price)) wrong.price = "Use numbers, like 49.99.";
+  else if (price < 1 || price > 10_000) wrong.price = "From $1 to $10,000.";
+  if (!whole("places", 20, 200)) wrong.places = "From 20 to 200.";
+  else if (!whole("minimum", 20, Number(form.places)))
+    wrong.minimum = form.places === "20" ? "It has to be 20." : `From 20 to ${form.places}.`;
+  if (!whole("share", 0, 50)) wrong.share = "From 0 to 50%.";
+  // The contract stops at 90 days, by its own clock. This leaves room for a fast one.
+  if (!whole("orderDays", 1, 89)) wrong.orderDays = "From 1 to 89 days.";
+  else {
+    const close = Number(form.orderDays);
+    if (!whole("deliverDays", close + 1, close + 180))
+      wrong.deliverDays = `Count from today: ${close + 1} to ${close + 180} days.`;
+  }
+  if (!whole("answerDays", 1, 7)) wrong.answerDays = "From 1 to 7 days.";
+  if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) wrong.email = "Check the email address.";
+  return wrong;
 }
