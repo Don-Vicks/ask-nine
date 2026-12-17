@@ -14,6 +14,8 @@ export const STORIES = {
 export type Story = keyof typeof STORIES;
 
 export type Run = {
+  /** Pretend people do the rest. False for a real preorder with real people. */
+  practice: boolean;
   /** Who sells: the person here, or the practice shop this browser plays. */
   seller: "me" | "shop";
   /** Keep adding practice buyers until there are this many orders. */
@@ -71,7 +73,7 @@ export function save(change: Partial<Saved>) {
 
 export function saveRun(id: bigint, change: Partial<Run>) {
   const { runs } = saved();
-  const before = runs[String(id)] ?? { seller: "me", fillTo: 0, story: "most", answered: [], said: {} };
+  const before = runs[String(id)] ?? { practice: false, seller: "me", fillTo: 0, story: "most", answered: [], said: {} };
   save({ runs: { ...runs, [String(id)]: { ...before, ...change } } });
 }
 

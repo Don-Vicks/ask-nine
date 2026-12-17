@@ -77,6 +77,16 @@ export async function openMine(how: "passkey" | "browser") {
   return me;
 }
 
+/** Finds the account behind a passkey made earlier, on this device or another. */
+export async function signIn(): Promise<Person> {
+  throw new Error("Not built yet.");
+}
+
+/** Forgets who's here. Their passkey stays on the device, so they can come back. */
+export function signOut() {
+  save({ me: null, runs: {} });
+}
+
 export async function openShop(): Promise<Person> {
   const { shop } = saved();
   if (shop) return shop;
@@ -91,16 +101,16 @@ export async function topUp(person: Person, price: bigint) {
 }
 
 const DAY = 86_400;
-/** Practice buyers get this long to answer. A real one would give them a day. */
-export const ANSWER_SECS = 90n;
+/** Practice buyers get this long to answer. Real ones get days. */
+export const PRACTICE_ANSWER_SECS = 90;
 
-export function dates(orderDays: number, deliverDays: number) {
+export function dates(orderDays: number, deliverDays: number, answerSecs: number) {
   const now = Math.floor(Date.now() / 1000);
   return {
     order_by: BigInt(now + orderDays * DAY),
     deliver_by: BigInt(now + deliverDays * DAY),
     grace: BigInt(14 * DAY),
-    answer_secs: ANSWER_SECS,
+    answer_secs: BigInt(answerSecs),
   };
 }
 
@@ -114,9 +124,9 @@ export async function practicePreorder() {
     upfront: 15n * DOLLAR,
     places: 20,
     minimum: 20,
-    ...dates(14, 56),
+    ...dates(14, 56, PRACTICE_ANSWER_SECS),
   });
-  saveRun(id, { seller: "shop", fillTo: 10 });
+  saveRun(id, { practice: true, seller: "shop", fillTo: 10 });
   return id;
 }
 

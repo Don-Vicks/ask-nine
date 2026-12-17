@@ -119,6 +119,14 @@ export class Market {
   placeOf(id: bigint, buyer: string) {
     return this.chain.read<number | null>(this.#at, "get_place_of", u64(id), who(buyer));
   }
+  /** Preorders someone has bought into, newest first, 20 at a time. */
+  orders(person: string, skip = 0) {
+    return this.chain.read<bigint[]>(this.#at, "get_orders", who(person), u32(skip));
+  }
+  /** Preorders someone is selling, newest first, 20 at a time. */
+  sales(person: string, skip = 0) {
+    return this.chain.read<bigint[]>(this.#at, "get_sales", who(person), u32(skip));
+  }
   balance(person: string) {
     return this.chain.read<bigint>(this.chain.network.token, "balance", who(person));
   }

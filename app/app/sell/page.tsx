@@ -6,7 +6,7 @@ import { Logo } from "@/components/doors";
 import { Fingerprint } from "@/components/fingerprint";
 import { Button, day, Note, Oops, Row, Screen } from "@/components/ui";
 import { Stage } from "@/components/stage";
-import { dates, market, sorry } from "@/lib/live";
+import { dates, market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
 import { DOLLAR, dollars } from "@/lib/market";
 import { saveRun, useSaved } from "@/lib/saved";
 
@@ -41,7 +41,7 @@ export default function Sell() {
     upfront,
     places: n.places,
     minimum: n.minimum,
-    ...dates(n.orderDays || 1, n.deliverDays || 2),
+    ...dates(n.orderDays || 1, n.deliverDays || 2, PRACTICE_ANSWER_SECS),
   };
   const wrong = check(form, n);
 
@@ -50,7 +50,7 @@ export default function Sell() {
     setProblem("");
     try {
       const { id } = await market().create(me!, terms);
-      saveRun(id, { seller: "me", fillTo: 0 });
+      saveRun(id, { practice: true, seller: "me", fillTo: 0 });
       router.push(`/p/${id}`);
     } catch (e) {
       setProblem(sorry(e));

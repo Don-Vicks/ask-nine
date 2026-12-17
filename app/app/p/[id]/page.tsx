@@ -51,7 +51,7 @@ function Live({ id }: { id: bigint }) {
   const selling = p.terms.seller === me?.address;
   const run = runs[String(id)];
   return (
-    <Stage steps={<Steps p={p} />} side={run && <PracticeControls p={p} run={run} place={place ?? null} />}>
+    <Stage steps={<Steps p={p} />} side={run?.practice && <PracticeControls p={p} run={run} place={place ?? null} />}>
       {selling && !asBuyer ? (
         <SellerScreen p={p} me={me} />
       ) : (
