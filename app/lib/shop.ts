@@ -28,7 +28,10 @@ export { proofOf };
 const KEY = "ask-nine:session";
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const answer = await fetch(`/api${path}`, init);
+  // A slow answer should end in "try again", not an endless wait.
+  const answer = await fetch(`/api${path}`, { signal: AbortSignal.timeout(30_000), ...init }).catch(() => {
+    throw new Error("That took too long, or the connection dropped. Try again.");
+  });
   const body = await answer.json().catch(() => null);
   if (!answer.ok) throw Object.assign(new Error(body?.error ?? "That didn’t work. Try again."), { status: answer.status });
   return body as T;
