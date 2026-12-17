@@ -1,0 +1,266 @@
+// Every call the app makes to the preorder and practice contracts.
+import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import type { Chain, Person } from "./chain.ts";
+import { fetchSignature, roundAt, timeOf, uncompressed } from "./drand.ts";
+import { type Letter, readAnswer, writeAnswer } from "./rules.ts";
+
+/** Money has 7 decimals on Stellar. */
+export const DOLLAR = 10_000_000n;
+export const dollars = (amount: bigint) => {
+  const n = Number(amount) / Number(DOLLAR);
+  return n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+  });
+};
+
+export type Terms = {
+  seller: string;
+  token: string;
+  item: string;
+  shop: string;
+  price: bigint;
+  upfront: bigint;
+  places: number;
+  minimum: number;
+  order_by: bigint;
+  deliver_by: bigint;
+  grace: bigint;
+  answer_secs: bigint;
+};
+
+export type Status = "Open" | "Drawing" | "Asking" | "Paid" | "Refunded";
+
+export type Preorder = {
+  id: bigint;
+  terms: Terms;
+  status: Status;
+  orders: number;
+  round: bigint;
+  batches: number;
+  asked: number[];
+  closes: bigint;
+  sealed: number;
+  yes: number;
+  no: number;
+  split: boolean;
+  refund: bigint;
+};
+
+export type Batch = { round: bigint; randomness: Uint8Array; places: number[]; closes: bigint };
+export type Answer = Letter & { came: boolean | null };
+export type Place = { buyer: string; refunded: boolean };
+
+const u32 = (n: number) => nativeToScVal(n, { type: "u32" });
+const u64 = (n: bigint) => nativeToScVal(n, { type: "u64" });
+const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
+const who = (a: string) => nativeToScVal(a, { type: "address" });
+const bytes = (b: Uint8Array) => nativeToScVal(b, { type: "bytes" });
+const list = (items: xdr.ScVal[]) => xdr.ScVal.scvVec(items);
+type Kind = "address" | "string" | "bytes" | "u32" | "u64" | "i128";
+const field = (type: Kind): ["symbol", Kind] => ["symbol", type];
+
+const TERMS = {
+  seller: field("address"),
+  token: field("address"),
+  item: field("string"),
+  shop: field("string"),
+  price: field("i128"),
+  upfront: field("i128"),
+  places: field("u32"),
+  minimum: field("u32"),
+  order_by: field("u64"),
+  deliver_by: field("u64"),
+  grace: field("u64"),
+  answer_secs: field("u64"),
+};
+
+export const REFUNDS_PER_CALL = 20;
+export const PRACTICE_PER_CALL = 5;
+
+export class Market {
+  readonly chain: Chain;
+  constructor(chain: Chain) {
+    this.chain = chain;
+  }
+  get #at() {
+    return this.chain.network.market;
+  }
+  get #practice() {
+    return this.chain.network.practice;
+  }
+
+  // Looking things up
+
+  async preorder(id: bigint): Promise<Preorder | null> {
+    const p = await this.chain.read<(Omit<Preorder, "id" | "status"> & { status: [Status] }) | null>(
+      this.#at,
+      "get_preorder",
+      u64(id),
+    );
+    return p ? { ...p, id, status: p.status[0] } : null;
+  }
+  batch(id: bigint, n: number) {
+    return this.chain.read<Batch | null>(this.#at, "get_batch", u64(id), u32(n));
+  }
+  answer(id: bigint, place: number) {
+    return this.chain.read<Answer | null>(this.#at, "get_answer", u64(id), u32(place));
+  }
+  place(id: bigint, place: number) {
+    return this.chain.read<Place | null>(this.#at, "get_place", u64(id), u32(place));
+  }
+  placeOf(id: bigint, buyer: string) {
+    return this.chain.read<number | null>(this.#at, "get_place_of", u64(id), who(buyer));
+  }
+  balance(person: string) {
+    return this.chain.read<bigint>(this.chain.network.token, "balance", who(person));
+  }
+
+  // What the seller does
+
+  async create(seller: Person, terms: Omit<Terms, "seller" | "token">) {
+    const all = { ...terms, seller: seller.address, token: this.chain.network.token };
+    const { result, hash } = await this.chain.send(
+      this.#at,
+      "create",
+      [nativeToScVal(all, { type: TERMS })],
+      seller,
+    );
+    return { id: result as bigint, hash };
+  }
+  delivered(id: bigint, seller: Person) {
+    return this.chain.send(this.#at, "delivered", [u64(id)], seller);
+  }
+  cancel(id: bigint, seller: Person) {
+    return this.chain.send(this.#at, "cancel", [u64(id)], seller);
+  }
+
+  // What a buyer does
+
+  async order(id: bigint, buyer: Person) {
+    const { result, hash } = await this.chain.send(
+      this.#at,
+      "order",
+      [u64(id), who(buyer.address)],
+      buyer,
+    );
+    return { place: result as number, hash };
+  }
+  reply(p: Preorder, buyer: Person, place: number, came: boolean) {
+    const letter = writeAnswer(this.#at, p.id, place, came, Number(p.closes));
+    return this.chain.send(
+      this.#at,
+      "answer",
+      [u64(p.id), who(buyer.address), bytes(letter.commitment), bytes(letter.sealed)],
+      buyer,
+    );
+  }
+
+  // What anyone can do. The app does these by itself, so nobody has to.
+
+  /** Moves a preorder on by one step if it's time to. Says what it did. */
+  async moveOn(p: Preorder, now: number): Promise<string | null> {
+    if (p.status === "Drawing" && now > timeOf(Number(p.round))) {
+      const signature = await fetchSignature(Number(p.round));
+      if (!signature) return null;
+      await this.chain.send(this.#at, "draw", [u64(p.id), bytes(uncompressed(signature))]);
+      return "drew";
+    }
+    if (p.status === "Asking" && now > Number(p.closes)) return this.#count(p, now);
+    const { order_by, deliver_by, grace, minimum } = p.terms;
+    const due = p.orders >= minimum ? deliver_by + grace : order_by;
+    if (p.status === "Open" && now > Number(due)) {
+      await this.chain.send(this.#at, "call_off", [u64(p.id)]);
+      return "called off";
+    }
+    return null;
+  }
+
+  async #count(p: Preorder, now: number) {
+    const unopened = p.sealed ? await this.#unopened(p) : [];
+    if (unopened.length) {
+      const signature = await fetchSignature(roundAt(Number(p.closes)));
+      if (!signature) return null;
+      const opened = unopened.flatMap(
+        ({ place, answer }) => readAnswer(this.#at, p.id, place, signature, answer) ?? [],
+      );
+      if (opened.length) {
+        const type = { place: field("u32"), came: ["symbol", null] as ["symbol", null], salt: field("bytes") };
+        await this.chain.send(this.#at, "open", [
+          u64(p.id),
+          list(opened.map((o) => nativeToScVal(o, { type }))),
+        ]);
+      }
+      // One that can't be opened holds things up until the contract gives up on it.
+      const shut = opened.length < unopened.length;
+      if (shut && now <= Number(p.closes + p.terms.answer_secs)) return "opened";
+    }
+    await this.chain.send(this.#at, "settle", [u64(p.id)]);
+    return "counted";
+  }
+
+  async #unopened(p: Preorder) {
+    const batch = await this.batch(p.id, p.batches);
+    const all = await Promise.all(
+      (batch?.places ?? []).map(async (place) => ({
+        place,
+        answer: await this.answer(p.id, place),
+      })),
+    );
+    return all.flatMap(({ place, answer }) =>
+      answer && answer.came === null ? [{ place, answer }] : [],
+    );
+  }
+
+  /** Sends the next refunds. Returns how many went out. */
+  async refundNext(p: Preorder) {
+    const places = Array.from({ length: p.orders }, (_, i) => i + 1);
+    const state = await Promise.all(
+      places.map(async (n) => ({ n, done: (await this.place(p.id, n))?.refunded })),
+    );
+    const next = state.filter((s) => s.done === false).slice(0, REFUNDS_PER_CALL);
+    if (next.length) {
+      await this.chain.send(this.#at, "refund", [u64(p.id), list(next.map((s) => u32(s.n)))]);
+    }
+    return next.length;
+  }
+
+  // Practice
+
+  money(to: string) {
+    return this.chain.send(this.#practice, "money", [who(to)]);
+  }
+  /** Adds up to 5 practice buyers. */
+  fill(p: Preorder) {
+    const count = Math.min(PRACTICE_PER_CALL, p.terms.places - p.orders);
+    return this.chain.send(this.#practice, "fill", [u64(p.id), i128(p.terms.price), u32(count)]);
+  }
+  /** Practice buyers being asked answer: the first `yes` say it came. */
+  async practiceReplies(p: Preorder, yes: number, except: string[]) {
+    const batch = await this.batch(p.id, p.batches);
+    const asked = await Promise.all(
+      (batch?.places ?? []).map(async (place) => ({
+        place,
+        buyer: (await this.place(p.id, place))!.buyer,
+      })),
+    );
+    const type = {
+      buyer: field("address"),
+      commitment: field("bytes"),
+      sealed: field("bytes"),
+    };
+    const answers = asked
+      .filter((a) => !except.includes(a.buyer))
+      .map(({ place, buyer }, i) =>
+        nativeToScVal(
+          { buyer, ...writeAnswer(this.#at, p.id, place, i < yes, Number(p.closes)) },
+          { type },
+        ),
+      );
+    while (answers.length) {
+      const some = answers.splice(0, PRACTICE_PER_CALL);
+      await this.chain.send(this.#practice, "answer", [u64(p.id), list(some)]);
+    }
+  }
+}
