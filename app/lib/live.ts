@@ -1,7 +1,7 @@
 "use client";
 
 // Keeps the screens in step with Stellar, and keeps the preorder moving. Any
-// browser looking at one does the next step when it's due: there's no server.
+// browser looking at one does the next step when it's due, whether or not our server is there.
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { preconnect } from "react-dom";
