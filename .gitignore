@@ -1,6 +1,7 @@
 target/
 .DS_Store
 .env*
+!.env.example
 node_modules/
 .next/
 next-env.d.ts
@@ -8,3 +9,4 @@ next-env.d.ts
 test_snapshots/
 .stellar/
 .vercel/
+.data/

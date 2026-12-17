@@ -1,0 +1,185 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { DOLLAR, type Preorder } from "../market.ts";
+import { follow, type Server } from "./follow.ts";
+import type { Letter } from "./mail.ts";
+import { Secrets } from "./secrets.ts";
+import { Shelf } from "./shelf.ts";
+import { fileStore } from "./store.ts";
+
+const folder = mkdtempSync(join(tmpdir(), "ask-nine-"));
+after(() => rmSync(folder, { recursive: true }));
+
+const START = 1_800_000_000;
+let next = 1n;
+
+/** A preorder with 20 buyers, two of whom gave an email, and a clock we can move. */
+async function setUp(change: Partial<Preorder> = {}) {
+  const p: Preorder = {
+    id: next++,
+    terms: {
+      seller: "SELLER",
+      token: "TOKEN",
+      item: "Rain jacket",
+      shop: "http://bad.example",
+      price: 50n * DOLLAR,
+      upfront: 15n * DOLLAR,
+      places: 20,
+      minimum: 20,
+      order_by: BigInt(START + 1000),
+      deliver_by: BigInt(START + 2000),
+      grace: 1000n,
+      answer_secs: 86_400n,
+    },
+    status: "Open",
+    orders: 20,
+    round: 0n,
+    batches: 0,
+    asked: [],
+    closes: 0n,
+    sealed: 0,
+    yes: 0,
+    no: 0,
+    split: false,
+    refund: 0n,
+    ...change,
+  };
+  const time = { now: START };
+  const shelf = new Shelf(fileStore(folder, () => time.now), new Secrets("one"), "MARKET");
+  await shelf.saveListing(p, "Warm and dry");
+  await shelf.saveSellerEmail(p, "shop@mail.example");
+  for (const n of [1, 2, 3]) {
+    await shelf.saveDelivery(p, `BUYER${n}`, {
+      name: `Buyer ${n}`,
+      address: "1 Sample Street",
+      email: n < 3 ? `buyer${n}@mail.example` : undefined,
+    });
+  }
+  const sent: Letter[] = [];
+  const server: Server = {
+    shelf,
+    site: "https://shop.example",
+    send: async (letters) => void sent.push(...letters),
+    market: {
+      preorder: async () => ({ ...p }),
+      batch: async () => ({ round: 0n, randomness: new Uint8Array(), places: p.asked, closes: p.closes }),
+      place: async (_id, n) => ({ buyer: `BUYER${n}`, refunded: false }),
+      answer: async () => null,
+      moveOn: async () => null,
+      refundNext: async () => 0,
+    },
+  };
+  const run = () =>
+    follow(server, p.id, time.now + 180, () => time.now, async (secs) => void (time.now += secs));
+  const to = () => sent.map((s) => s.to).sort();
+  return { p, time, shelf, sent, server, run, to };
+}
+
+test("the shop hears once that it's going ahead", async () => {
+  const { run, sent, to } = await setUp();
+  await run();
+  await run();
+  assert.deepEqual(to(), ["shop@mail.example"]);
+  assert.match(sent[0].text, /\$300 of it up front/);
+});
+
+test("it waits for a draw that's a minute away, then asks only who was picked, once", async () => {
+  // Round 1's time is fixed, so start a minute before a later one comes out.
+  const round = 35_732_300n;
+  const { p, time, server, run, sent, to } = await setUp({ status: "Drawing", round });
+  const comesOut = 1692803367 + (Number(round) - 1) * 3;
+  time.now = comesOut - 60;
+  server.market.moveOn = async (_p, now) => {
+    if (p.status !== "Drawing" || now <= comesOut) return null;
+    Object.assign(p, { status: "Asking", batches: 1, asked: [2, 3, 4], closes: BigInt(now + 86_400) });
+    return "drew";
+  };
+  await run();
+  await run();
+  assert.equal(p.status, "Asking");
+  assert.deepEqual(to(), ["buyer2@mail.example"]);
+  assert.match(sent[0].text, /Answer by .* UTC:\nhttps:\/\/shop\.example\/p\/\d+/);
+});
+
+test("someone who has answered isn't asked again", async () => {
+  const { server, run, to } = await setUp({ status: "Asking", batches: 1, asked: [1], closes: BigInt(START + 9000) });
+  server.market.answer = async () => ({ commitment: new Uint8Array(), sealed: new Uint8Array(), came: null });
+  await run();
+  assert.deepEqual(to(), []);
+});
+
+test("buyers hear about refunds once they've all gone out, and then it's let go", async () => {
+  const { p, shelf, server, run, sent, to } = await setUp({ status: "Refunded", batches: 1, yes: 2, no: 7, refund: 35n * DOLLAR });
+  const left = [20, 5];
+  server.market.refundNext = async () => {
+    assert.equal(sent.length, 0);
+    return left.shift() ?? 0;
+  };
+  await run();
+  assert.deepEqual(to(), ["buyer1@mail.example", "buyer2@mail.example", "shop@mail.example"]);
+  assert.match(sent.find((s) => s.to.startsWith("buyer"))!.text, /Only 2 of the 9 buyers .* \$35/);
+  assert.equal(await shelf.following(p.id), false);
+});
+
+test("when email fails it's tried again next time, and the preorder is kept", async () => {
+  const { p, shelf, server, run, to } = await setUp({ status: "Paid", batches: 1, yes: 9, no: 0 });
+  const send = server.send;
+  server.send = async () => {
+    throw new Error("The email service answered 500");
+  };
+  await run();
+  assert.equal(await shelf.following(p.id), true);
+  server.send = send;
+  await run();
+  assert.equal(to().length, 3);
+  assert.equal(await shelf.following(p.id), false);
+});
+
+test("without email, preorders still move and finish", async () => {
+  const { p, shelf, server, run } = await setUp({ status: "Paid", batches: 1, yes: 9, no: 0 });
+  server.send = null;
+  await run();
+  assert.equal(await shelf.following(p.id), false);
+});
+
+test("it gives up for now if Stellar keeps refusing", async () => {
+  const { server, time, run } = await setUp({ status: "Asking", batches: 1, closes: BigInt(START - 1) });
+  let tries = 0;
+  server.market.moveOn = async () => {
+    tries += 1;
+    throw new Error("no");
+  };
+  await run();
+  assert.equal(tries, 5);
+  assert.ok(time.now < START + 60);
+});
+
+test("emails never say where anyone lives, and a shop's name can't be a link", async () => {
+  for (const change of [
+    {},
+    { status: "Asking", batches: 1, asked: [1, 2], closes: BigInt(START + 9000) },
+    { status: "Paid", batches: 1, yes: 8, no: 1 },
+    { status: "Refunded", orders: 3, refund: 50n * DOLLAR },
+  ] as Partial<Preorder>[]) {
+    const { run, sent } = await setUp(change);
+    await run();
+    assert.ok(sent.length);
+    for (const { subject, text } of sent) {
+      assert.ok(!/Sample Street|BUYER|number \d/.test(subject + text));
+      assert.ok(!`${subject}${text}`.includes("bad.example"));
+    }
+  }
+});
+
+test("people's details go a month after it ends", async () => {
+  const { p, time, shelf, run } = await setUp({ status: "Paid", batches: 1, yes: 9, no: 0 });
+  await run();
+  time.now += 29 * 86_400;
+  assert.equal((await shelf.people(p.id)).buyers.size, 3);
+  time.now += 2 * 86_400;
+  assert.equal((await shelf.people(p.id)).buyers.size, 0);
+  assert.equal((await shelf.listing(p.id))?.description, "Warm and dry");
+});

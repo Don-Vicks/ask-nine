@@ -1,0 +1,30 @@
+import { Refused } from "@/lib/server/forms";
+import { follow } from "@/lib/server/follow";
+import { answers, say } from "@/lib/server/http";
+import { same } from "@/lib/server/secrets";
+import { mover, sender, shelf, site } from "@/lib/server/setup";
+
+export const maxDuration = 300;
+const WORK_SECS = 180;
+const AT_ONCE = 5;
+
+/** Once a day, moves on everything that's due, in case nobody has a page open. */
+export const GET = answers(async (request) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || !same(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
+    throw new Refused(401, "Only for the daily check.");
+  }
+  const until = Date.now() / 1000 + WORK_SECS;
+  const server = { market: await mover(), shelf: shelf(), send: sender(), site: site(request) };
+  // A different order each day, so a long list can't leave the same ones out.
+  const left = (await server.shelf.live()).sort(() => Math.random() - 0.5);
+  let looked = 0;
+  async function work() {
+    for (let id = left.pop(); id !== undefined && Date.now() / 1000 < until; id = left.pop()) {
+      await follow(server, id, until).catch((e: Error) => console.error(`Following ${id} stopped: ${e.name}`));
+      looked += 1;
+    }
+  }
+  await Promise.all(Array.from({ length: AT_ONCE }, work));
+  return say({ looked });
+});

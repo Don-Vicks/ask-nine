@@ -1,0 +1,143 @@
+// What's kept about each preorder, and for how long. All of it belongs to one
+// preorder contract, so a new contract starts with nothing.
+import { createHash } from "node:crypto";
+import type { Preorder } from "../market.ts";
+import type { Delivery, Listing } from "../shop.ts";
+import type { Secrets } from "./secrets.ts";
+import type { Store } from "./store.ts";
+
+const DAY = 86_400;
+/** Names and addresses go this long after a preorder ends. */
+const KEEP_AFTER_END = 30 * DAY;
+/** In case nobody sees it end, they go this long after the last day it could be delivered. */
+const KEEP_AFTER_DELIVERY = 90 * DAY;
+
+/** Where the seller's own email is kept, among the buyers' details. */
+const SELLER = "seller";
+
+const gone = (p: Preorder) => Number(p.terms.deliver_by + p.terms.grace) + KEEP_AFTER_DELIVERY;
+
+export class Shelf {
+  readonly store: Store;
+  readonly secrets: Secrets;
+  #market: string;
+  constructor(store: Store, secrets: Secrets, market: string) {
+    this.store = store;
+    this.secrets = secrets;
+    this.#market = market;
+  }
+  #at(...name: (string | bigint)[]) {
+    return ["ask-nine", this.#market, ...name].join(":");
+  }
+
+  // What everyone can see
+
+  /** `photo` changes whenever the photo does. */
+  async listing(id: bigint): Promise<(Omit<Listing, "photo"> & { photo: string | null }) | null> {
+    return JSON.parse((await this.store.get(this.#at("listing", id))) ?? "null");
+  }
+  async photo(id: bigint) {
+    const kept = await this.store.get(this.#at("photo", id));
+    return kept ? Buffer.from(kept, "base64") : null;
+  }
+  async saveListing(p: Preorder, description: string, photo?: Uint8Array) {
+    let mark = (await this.listing(p.id))?.photo ?? null;
+    if (photo) {
+      mark = createHash("sha256").update(photo).digest("hex").slice(0, 16);
+      await this.store.set(this.#at("photo", p.id), Buffer.from(photo).toString("base64"));
+    }
+    await this.store.set(this.#at("listing", p.id), JSON.stringify({ description, photo: mark }));
+    await this.#follow(p.id);
+  }
+
+  // What's locked away: who buyers are, and the seller's email
+
+  async #lock(p: Preorder, person: string, value: unknown) {
+    const at = this.#at("people", p.id);
+    await this.store.setIn(at, person, this.secrets.lock(value, `${at}:${person}`), gone(p));
+  }
+  #unlock<T>(id: bigint, person: string, locked: string) {
+    return this.secrets.unlock<T>(locked, `${this.#at("people", id)}:${person}`);
+  }
+  async saveDelivery(p: Preorder, buyer: string, to: Delivery) {
+    await this.#lock(p, buyer, to);
+    await this.#follow(p.id);
+  }
+  async delivery(id: bigint, buyer: string) {
+    const locked = await this.store.getIn(this.#at("people", id), buyer);
+    return locked && this.#unlock<Delivery>(id, buyer, locked);
+  }
+  /** An empty email takes away the one that's there. */
+  async saveSellerEmail(p: Preorder, email: string) {
+    if (email) await this.#lock(p, SELLER, email);
+    else await this.store.removeIn(this.#at("people", p.id), SELLER);
+  }
+  async people(id: bigint) {
+    const { [SELLER]: seller, ...buyers } = await this.store.all(this.#at("people", id));
+    return {
+      seller: seller ? this.#unlock<string>(id, SELLER, seller) : null,
+      buyers: new Map(Object.entries(buyers).map(([who, locked]) => [who, this.#unlock<Delivery>(id, who, locked)])),
+    };
+  }
+
+  // Preorders to keep an eye on
+
+  #follow(id: bigint) {
+    return this.store.setIn(this.#at("live"), String(id), "1");
+  }
+  async following(id: bigint) {
+    return !!(await this.store.getIn(this.#at("live"), String(id)));
+  }
+  async live() {
+    return Object.keys(await this.store.all(this.#at("live"))).map(BigInt);
+  }
+  /** It's over and everyone's been told, so start forgetting people. */
+  async finish(id: bigint, now: number) {
+    await this.store.forgetAt(this.#at("people", id), Math.floor(now) + KEEP_AFTER_END);
+    await this.store.removeIn(this.#at("live"), String(id));
+  }
+
+  // Emails already sent
+
+  async sent(id: bigint) {
+    return new Set(Object.keys(await this.store.all(this.#at("sent", id))));
+  }
+  /** Says whether this is the first try, so two visits at once don't both send it. */
+  claimSend(p: Preorder, email: string) {
+    return this.store.claimIn(this.#at("sent", p.id), email, "1", gone(p));
+  }
+  unclaimSend(id: bigint, email: string) {
+    return this.store.removeIn(this.#at("sent", id), email);
+  }
+
+  // The server's own turn
+
+  /** The account that pays the server's fees. It never holds anyone's money. */
+  async feeAccount(fresh: string) {
+    const at = this.#at("fee-account");
+    await this.store.claim(at, this.secrets.lock(fresh, at));
+    return this.secrets.unlock<string>((await this.store.get(at))!, at);
+  }
+  /**
+   * The fee account can only do one thing at a time, wherever this is running.
+   * Gives null if it stayed busy.
+   */
+  async turn<T>(act: () => Promise<T>): Promise<T | null> {
+    const at = this.#at("turn");
+    const mine = crypto.randomUUID();
+    for (let tries = 0; !(await this.store.claim(at, mine, 120)); tries++) {
+      if (tries === 15) return null;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    try {
+      return await act();
+    } finally {
+      if ((await this.store.get(at)) === mine) await this.store.remove(at);
+    }
+  }
+
+  /** Whether this visitor has done `what` more than `most` times in `secs`. */
+  async tooMany(what: string, who: string, most: number, secs: number) {
+    return (await this.store.count(this.#at("count", what, this.secrets.alias(who)), secs)) > most;
+  }
+}

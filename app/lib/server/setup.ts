@@ -1,0 +1,69 @@
+// Puts the server together from its settings. .env.example says what each one is.
+import { join } from "node:path";
+import { Keypair } from "@stellar/stellar-sdk";
+import { Chain } from "../chain.ts";
+import { Market } from "../market.ts";
+import network from "../network.json";
+import { Refused } from "./forms.ts";
+import { resend } from "./mail.ts";
+import { Secrets } from "./secrets.ts";
+import { Shelf } from "./shelf.ts";
+import { fileStore, redisStore, type Store } from "./store.ts";
+
+const env = process.env;
+
+let kept: Shelf | null | undefined;
+function open(): Shelf | null {
+  const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
+  const token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
+  const shelf = (store: Store, secret: string) => new Shelf(store, new Secrets(secret), network.market);
+  if (url && token) return shelf(redisStore(url, token), env.SESSION_SECRET || token);
+  if (env.NODE_ENV === "production") return null;
+  return shelf(fileStore(join(/* turbopackIgnore: true */ process.cwd(), ".data")), env.SESSION_SECRET || "only for development");
+}
+const find = () => (kept === undefined ? (kept = open()) : kept);
+
+export const ready = () => ({ store: !!find(), email: !!find() && !!sender() });
+
+export function shelf() {
+  const found = find();
+  if (!found) throw new Refused(503, "This site can’t save that yet.");
+  return found;
+}
+
+export const sender = () => (env.RESEND_API_KEY && env.EMAIL_FROM ? resend(env.RESEND_API_KEY, env.EMAIL_FROM) : null);
+
+let looking: Market | null = null;
+/** For looking things up. Its fee account is never opened. */
+export const market = () => (looking ??= new Market(new Chain(network, Keypair.random().secret())));
+
+let moving: Promise<Market> | null = null;
+/** For moving preorders on. Pays the fees from an account of its own. */
+export const mover = () =>
+  (moving ??= shelf()
+    .feeAccount(Keypair.random().secret())
+    .then((secret) => new Market(new Chain(network, secret)))
+    .catch((e) => {
+      moving = null;
+      throw e;
+    }));
+
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+/** Where links in emails go. */
+export function site(request: Request) {
+  const here = new URL(request.url).origin;
+  if (env.SITE_URL) return env.SITE_URL.replace(/\/$/, "");
+  return env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : here;
+}
+
+/** The addresses this site really has. What a request says about itself doesn't count, except on your own computer. */
+export function origins(request: Request) {
+  const here = new URL(request.url).origin;
+  const hosts = [env.VERCEL_PROJECT_PRODUCTION_URL, env.VERCEL_BRANCH_URL, env.VERCEL_URL];
+  return [
+    ...(env.SITE_URL ? [new URL(env.SITE_URL).origin] : []),
+    ...hosts.flatMap((host) => (host ? [`https://${host}`] : [])),
+    ...(!env.VERCEL && LOCAL.test(here) ? [here] : []),
+  ];
+}

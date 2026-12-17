@@ -1,0 +1,149 @@
+// Tries the running server from outside, with real accounts and a real preorder
+// on the test network. Start the site first. Takes about six minutes.
+//
+//   node --experimental-strip-types lib/server/try.ts http://localhost:3000
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Keypair } from "@stellar/stellar-sdk";
+import { newBrowserKey, sign } from "../account.ts";
+import { toHex } from "../bytes.ts";
+import { Chain, type Network, type Person } from "../chain.ts";
+import { DOLLAR, Market } from "../market.ts";
+import * as shop from "../shop.ts";
+import { proofOf } from "./proof.ts";
+
+const SITE = process.argv[2] ?? "http://localhost:3000";
+const network: Network = JSON.parse(readFileSync(new URL("../network.json", import.meta.url), "utf8"));
+const market = new Market(new Chain(network, Keypair.random().secret()));
+const now = () => Math.floor(Date.now() / 1000);
+const pause = (secs: number) => new Promise((r) => setTimeout(r, secs * 1000));
+const ok = (what: string) => console.log(`ok  ${what}`);
+
+// Just enough of a browser for the app's own client to run here.
+const kept = new Map<string, string>();
+Object.assign(globalThis, {
+  localStorage: {
+    getItem: (k: string) => kept.get(k) ?? null,
+    setItem: (k: string, v: string) => kept.set(k, v),
+    removeItem: (k: string) => kept.delete(k),
+  },
+});
+const realFetch = globalThis.fetch;
+globalThis.fetch = (to, init) => realFetch(typeof to === "string" && to.startsWith("/") ? SITE + to : to, init);
+
+const refused = async (what: string, status: number, act: Promise<unknown>) => {
+  const e = await act.then(
+    () => assert.fail(`${what}: it was let in`),
+    (e: Error & { status?: number }) => e,
+  );
+  assert.equal(e.status, status, `${what}: ${e.message}`);
+  ok(`${what}: “${e.message}”`);
+};
+
+/** The smallest JPEG there is: one grey dot. */
+const DOT =
+  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AR//Z";
+const photo = `data:image/jpeg;base64,${DOT}`;
+const ADDRESS = { name: "Zed Sample", address: "1 Sample Street\nSampleton", phone: "+1 555 010 0000" };
+
+const { store } = await shop.ready();
+assert.ok(store);
+const people: Person[] = [];
+for (let i = 0; i < 4; i++) people.push(await market.chain.openAccount(newBrowserKey()));
+const [seller, buyer, second, stranger] = people;
+for (const b of [buyer, second]) await market.money(b.address);
+ok("a seller, two buyers and a stranger have accounts");
+
+// Signing in
+const signIn = async (address: string, by: Person, at = now()) => {
+  const signed = await sign(by.key, proofOf(address, at));
+  const proof = Object.fromEntries(Object.entries(signed).map(([k, v]) => [k, toHex(v)]));
+  const answer = await fetch("/api/session", { method: "POST", body: JSON.stringify({ address, at, ...proof }) });
+  if (!answer.ok) throw Object.assign(new Error((await answer.json()).error), { status: answer.status });
+};
+await signIn(seller.address, seller);
+await refused("someone else's key", 401, signIn(seller.address, stranger));
+await refused("an old proof", 401, signIn(seller.address, seller, now() - 400));
+await refused("a contract that isn't an account", 401, signIn(network.market, stranger));
+await refused("no contract at all", 401, signIn("CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM", stranger));
+
+const { id } = await market.create(seller, {
+  item: "Harbour rain jacket",
+  shop: "Northgate Goods",
+  price: 50n * DOLLAR,
+  upfront: 15n * DOLLAR,
+  places: 20,
+  minimum: 20,
+  order_by: BigInt(now() + 3600),
+  deliver_by: BigInt(now() + 7200),
+  grace: 3600n,
+  answer_secs: 60n,
+});
+ok(`preorder ${id} is open`);
+
+// The listing
+assert.equal(await shop.getListing(id), null);
+await refused("a stranger saving the listing", 403, shop.saveListing(stranger, id, { description: "Mine" }));
+await refused("a photo that isn't one", 400, shop.saveListing(seller, id, { description: "", photo: "data:image/jpeg;base64,aGVsbG8=" }));
+await shop.saveListing(seller, id, { description: "Warm and dry", photo, email: "shop@mail.example" });
+assert.deepEqual(await shop.getListing(id), { description: "Warm and dry", photo: true });
+await shop.saveListing(seller, id, { description: "Warm, dry and green" });
+assert.deepEqual(await shop.getListing(id), { description: "Warm, dry and green", photo: true });
+const picture = await fetch(shop.photoUrl(id));
+assert.equal(picture.headers.get("content-type"), "image/jpeg");
+assert.equal(picture.headers.get("x-content-type-options"), "nosniff");
+assert.equal(Buffer.from(await picture.arrayBuffer()).toString("base64"), DOT);
+const again = await fetch(shop.photoUrl(id), { headers: { "if-none-match": picture.headers.get("etag")! } });
+assert.equal(again.status, 304);
+ok("the listing and its photo are there for everyone");
+
+// Addresses
+await refused("an address before ordering", 403, shop.saveDelivery(buyer, id, ADDRESS));
+await market.order(id, buyer);
+await shop.saveDelivery(buyer, id, ADDRESS);
+assert.deepEqual(await shop.myDelivery(buyer, id), ADDRESS);
+ok("a buyer's address is saved right after ordering");
+await refused("a stranger saving an address", 403, shop.saveDelivery(stranger, id, ADDRESS));
+await refused("a stranger reading one", 403, shop.myDelivery(stranger, id));
+await refused("the shop reading one as a buyer", 403, shop.myDelivery(seller, id));
+await refused("changing the listing after an order", 409, shop.saveListing(seller, id, { description: "Something else" }));
+await refused("the shop asking for addresses too early", 409, shop.getDeliveries(seller, id));
+await market.order(id, second);
+await shop.saveDelivery(second, id, { ...ADDRESS, name: "Ann Sample" });
+
+for (let p = (await market.preorder(id))!; p.orders < 20; p = (await market.preorder(id))!) await market.fill(p);
+const list = await shop.getDeliveries(seller, id);
+assert.deepEqual(list, [{ ...ADDRESS, name: "Ann Sample" }, ADDRESS]);
+ok("it's going ahead, and the shop gets the addresses in name order and nothing else");
+await refused("a buyer asking for everyone's", 403, shop.getDeliveries(buyer, id));
+await refused("a stranger asking for everyone's", 403, shop.getDeliveries(stranger, id));
+const open = (path: string, token: string) => fetch(`/api/preorders/${id}/${path}`, { headers: { authorization: `Bearer ${token}` } });
+for (const token of ["", "made.up.token", `${seller.address}.9999999999.${"A".repeat(43)}`]) {
+  assert.equal((await open("deliveries", token)).status, 401);
+}
+ok("a made-up token is refused");
+
+// Moving on, with nobody's page open
+await market.delivered(id, seller);
+await shop.nudge(id);
+await refused("changing an address after delivery", 409, shop.saveDelivery(buyer, id, ADDRESS));
+const until = async (done: (status: string) => boolean) => {
+  for (let tries = 0; tries < 50; tries++, await pause(3)) {
+    const p = (await market.preorder(id))!;
+    if (done(p.status)) return p;
+  }
+  throw new Error("The server didn’t move it on.");
+};
+const asking = await until((s) => s === "Asking");
+ok("one nudge, and the server stayed for the draw");
+const places = await Promise.all([buyer, second].map((b) => market.placeOf(id, b.address)));
+for (const [i, b] of [buyer, second].entries()) {
+  if (asking.asked.includes(places[i]!)) await market.reply(asking, b, places[i]!, true);
+}
+await market.practiceReplies(asking, 1, [buyer.address, second.address]);
+await pause(Math.max(0, Number(asking.closes) - now() + 1));
+await shop.nudge(id);
+assert.equal((await until((s) => s !== "Asking")).status, "Paid");
+ok("the server counted the answers and the shop was paid");
+assert.equal((await fetch("/api/cron")).status, 401);
+ok("the daily check is for Vercel only");

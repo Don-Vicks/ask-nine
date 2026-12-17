@@ -1,0 +1,176 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { p256 } from "@noble/curves/nist.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { newBrowserKey, sign } from "../account.ts";
+import { text, toBase64url, toHex } from "../bytes.ts";
+import { checkDelivery, checkListing, plainJpeg, Refused } from "./forms.ts";
+import { proofOf } from "./proof.ts";
+import { Secrets } from "./secrets.ts";
+import { fileStore, redisStore } from "./store.ts";
+import { signedHere } from "./webauthn.ts";
+
+const ME = `C${"A".repeat(55)}`;
+const folder = mkdtempSync(join(tmpdir(), "ask-nine-"));
+after(() => rmSync(folder, { recursive: true }));
+
+test("a session token works for a month, and can't be changed", () => {
+  const secrets = new Secrets("one");
+  const { token, until } = secrets.session(ME, 1000);
+  assert.equal(secrets.whose(token, 1001), ME);
+  assert.equal(secrets.whose(token, until), null);
+  assert.equal(secrets.whose(token.replace("CA", "CB"), 1001), null);
+  assert.equal(secrets.whose(token.replace(`${until}`, `${until + 1}`), 1001), null);
+  assert.equal(new Secrets("two").whose(token, 1001), null);
+  assert.equal(secrets.whose("", 1001), null);
+});
+
+test("what's locked away opens only with the secret, in its own place", () => {
+  const secrets = new Secrets("one");
+  const value = { address: "1 Sample Street" };
+  const locked = secrets.lock(value, "here");
+  assert.deepEqual(secrets.unlock(locked, "here"), value);
+  assert.notEqual(secrets.lock(value, "here"), locked);
+  assert.ok(!Buffer.from(locked, "base64").includes("Sample"));
+  assert.throws(() => secrets.unlock(locked, "there"));
+  assert.throws(() => new Secrets("two").unlock(locked, "here"));
+});
+
+/** Signs the way a phone does, on a site. */
+function phone(origin: string, host: string, payload: Uint8Array, flags = 5, type = "webauthn.get") {
+  const secret = p256.utils.randomSecretKey();
+  const client_data = text(JSON.stringify({ type, challenge: toBase64url(payload), origin, crossOrigin: false }));
+  const authenticator_data = new Uint8Array([...sha256(text(host)), flags, 0, 0, 0, 1]);
+  const digest = sha256(new Uint8Array([...authenticator_data, ...sha256(client_data)]));
+  const signature = p256.sign(digest, secret, { prehash: false, lowS: true });
+  return { key: toHex(p256.getPublicKey(secret, false)), signed: { authenticator_data, client_data, signature } };
+}
+
+test("a fingerprint counts only on this site, for this message", () => {
+  const payload = proofOf(ME, 1000);
+  const sites = ["https://shop.example"];
+  const check = ({ key, signed }: ReturnType<typeof phone>, message = payload) => signedHere(key, message, signed, sites);
+  const good = phone("https://shop.example", "shop.example", payload);
+  assert.ok(check(good));
+  assert.ok(!check(good, proofOf(ME, 1001)));
+  assert.ok(!check({ ...good, key: phone("", "", payload).key }));
+  assert.ok(!check({ ...good, signed: { ...good.signed, signature: new Uint8Array(64) } }));
+  assert.ok(!check(phone("https://fake.example", "fake.example", payload)));
+  assert.ok(!check(phone("https://shop.example", "fake.example", payload)));
+  assert.ok(!check(phone("browser-key", "shop.example", payload)));
+  assert.ok(!check(phone("https://shop.example", "shop.example", payload, 1)));
+  assert.ok(!check(phone("https://shop.example", "shop.example", payload, 5, "webauthn.create")));
+});
+
+test("a key kept by the browser signs in too", async () => {
+  const key = newBrowserKey();
+  const payload = proofOf(ME, 1000);
+  assert.ok(signedHere(key.publicKey, payload, await sign(key, payload), []));
+});
+
+const part = (kind: number, ...body: number[]) => [0xff, kind, 0, body.length + 2, ...body];
+const FRAME = part(0xc0, 8, 0, 1, 0, 1, 1, 1, 0x11, 0);
+const PICTURE = [...part(0xda, 1, 1, 0, 0, 63, 0), 7, 7, 0xff, 0xd9];
+const jpeg = (...middle: number[]) => Uint8Array.from([0xff, 0xd8, ...middle, ...PICTURE]);
+
+test("photos have to be real, and lose where they were taken", () => {
+  const plain = jpeg(...FRAME);
+  assert.deepEqual(new Uint8Array(plainJpeg(plain)!), plain);
+  assert.deepEqual(new Uint8Array(plainJpeg(jpeg(...part(0xe1, ...text("Exif place")), ...FRAME))!), plain);
+  assert.deepEqual(new Uint8Array(plainJpeg(Uint8Array.from([...plain, ...text("<script>")]))!), plain);
+  assert.equal(plainJpeg(jpeg()), null);
+  assert.equal(plainJpeg(plain.subarray(0, 12)), null);
+  assert.equal(plainJpeg(text("<svg onload=alert(1)>")), null);
+  assert.equal(plainJpeg(new Uint8Array()), null);
+
+  const photo = (b: Uint8Array, kind = "jpeg") => ({ description: "", photo: `data:image/${kind};base64,${Buffer.from(b).toString("base64")}` });
+  assert.ok(checkListing(photo(plain)).photo);
+  for (const bad of [photo(plain, "svg+xml"), photo(text("hello")), photo(new Uint8Array(400_000)), { photo: 5 }]) {
+    assert.throws(() => checkListing(bad), Refused);
+  }
+});
+
+test("addresses are checked and tidied", () => {
+  const good = { name: " Ada  ", address: "1 Sample Street\r\nSampleton", phone: "+1 (555) 010-0000", email: "ada@mail.example" };
+  assert.deepEqual(checkDelivery({ ...good, admin: true }), { ...good, name: "Ada", address: "1 Sample Street\nSampleton" });
+  assert.equal(checkDelivery({ ...good, name: "A‮da\nB" }).name, "Ada B");
+  assert.equal(checkDelivery({ ...good, email: "", phone: "" }).email, undefined);
+  for (const bad of [
+    null,
+    [],
+    { ...good, name: "‎" },
+    { ...good, address: undefined },
+    { ...good, address: { toString: "x" } },
+    { ...good, address: "x".repeat(401) },
+    { ...good, phone: "call me" },
+    { ...good, email: "a@b" },
+    { ...good, email: "a@mail.example\nbcc: b@mail.example" },
+  ]) {
+    assert.throws(() => checkDelivery(bad), Refused);
+  }
+});
+
+test("files keep things until they're due to go", async () => {
+  let now = 100;
+  const store = fileStore(folder, () => now);
+  await store.set("a:b/../c", "1");
+  assert.equal(await store.get("a:b/../c"), "1");
+  assert.deepEqual(readdirSync(folder), ["a%3Ab%2F..%2Fc.json"]);
+  await store.remove("a:b/../c");
+  assert.equal(await store.get("a:b/../c"), null);
+
+  assert.equal(await store.claim("turn", "me", 10), true);
+  assert.equal(await store.claim("turn", "you", 10), false);
+  assert.equal(await store.count("visits", 10), 1);
+  assert.equal(await store.count("visits", 10), 2);
+
+  await store.setIn("people", "ada", "1", 150);
+  assert.equal(await store.claimIn("people", "ada", "2"), false);
+  assert.equal(await store.claimIn("people", "bob", "2"), true);
+  assert.deepEqual(await store.all("people"), { ada: "1", bob: "2" });
+  await store.removeIn("people", "ada");
+  assert.equal(await store.getIn("people", "ada"), null);
+
+  now = 110;
+  assert.equal(await store.claim("turn", "you", 10), true);
+  assert.equal(await store.count("visits", 10), 1);
+  assert.equal(await store.getIn("people", "bob"), "2");
+  await store.forgetAt("people", 115);
+  now = 115;
+  assert.deepEqual(await store.all("people"), {});
+});
+
+test("Redis is asked for the same things, and its errors don't repeat what was sent", async (t) => {
+  const asked: unknown[] = [];
+  let reply: { status: number; body: unknown } = { status: 200, body: [] };
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    asked.push(url, (init.headers as Record<string, string>).authorization, JSON.parse(init.body as string));
+    return Response.json(reply.body, { status: reply.status });
+  });
+  const store = redisStore("https://redis.example/", "token");
+  reply.body = [{ result: 1 }, { result: 1 }];
+  await store.setIn("people", "ada", "secret", 150);
+  assert.deepEqual(asked, [
+    "https://redis.example/multi-exec",
+    "Bearer token",
+    [["HSET", "people", "ada", "secret"], ["EXPIREAT", "people", 150]],
+  ]);
+  reply.body = [{ result: ["ada", "1", "bob", "2"] }];
+  assert.deepEqual(await store.all("people"), { ada: "1", bob: "2" });
+  reply.body = [{ result: null }];
+  assert.equal(await store.claim("turn", "me", 10), false);
+  reply.body = [{ result: null }, { result: 7 }];
+  assert.equal(await store.count("visits", 10), 7);
+  for (reply of [{ status: 400, body: { error: "HSET secret" } }, { status: 200, body: [{ error: "HSET secret" }] }]) {
+    await assert.rejects(store.get("a"), (e: Error) => !e.message.includes("secret"));
+  }
+});
+
+test("addresses on disk can't be read", async () => {
+  const secrets = new Secrets("one");
+  await fileStore(folder).setIn("locked", "ada", secrets.lock({ address: "1 Sample Street" }, "locked:ada"));
+  assert.ok(!readFileSync(join(folder, "locked.json"), "utf8").includes("Sample"));
+});

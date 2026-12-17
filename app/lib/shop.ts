@@ -2,14 +2,20 @@
 // delivery addresses and email. They go through this site's own server, which
 // checks on Stellar who's asking. Everything about money works without it.
 import { useQuery } from "@tanstack/react-query";
-import { sign } from "./account";
-import { text, toHex } from "./bytes";
-import type { Person } from "./chain";
-import { sha256 } from "@noble/hashes/sha2.js";
+import { sign } from "./account.ts";
+import { toHex } from "./bytes.ts";
+import type { Person } from "./chain.ts";
+import { proofOf } from "./server/proof.ts";
 
 /** What a seller says about an item. Anyone can read it, except the email. */
 export type Listing = { description: string; photo: boolean };
-export type NewListing = { description: string; /** A JPEG data URL, up to 300 KB. */ photo?: string; email?: string };
+export type NewListing = {
+  description: string;
+  /** A JPEG data URL, up to 300 KB. Leave it out to keep the one that's there. */
+  photo?: string;
+  /** Leave it out to keep the one that's there. Empty takes it away. */
+  email?: string;
+};
 /** Where to send it. Only that preorder's seller can read these. */
 export type Delivery = { name: string; address: string; phone?: string; email?: string };
 /** What the server has been set up to do. */
@@ -17,26 +23,41 @@ export type Ready = { store: boolean; email: boolean };
 
 export const photoUrl = (id: bigint) => `/api/preorders/${id}/photo`;
 
-/** What someone signs to prove who they are to the server, good for 5 minutes. */
-export const proofOf = (address: string, at: number) => sha256(text(`ask-nine:server|${address}|${at}`));
+export { proofOf };
 
 const KEY = "ask-nine:session";
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const answer = await fetch(`/api${path}`, init);
   const body = await answer.json().catch(() => null);
-  if (!answer.ok) throw Object.assign(new Error(body?.error ?? "That didn’t save. Try again."), { status: answer.status });
+  if (!answer.ok) throw Object.assign(new Error(body?.error ?? "That didn’t work. Try again."), { status: answer.status });
   return body as T;
 }
 
-/** One fingerprint, then a month without another. */
-async function session(me: Person) {
+const asking = new Map<string, Promise<string>>();
+/**
+ * One fingerprint, then a month without another. Two requests at once share it.
+ * Call it early to get the fingerprint out of the way.
+ */
+export async function session(me: Person) {
+  const already = kept(me) ?? asking.get(me.address);
+  if (already) return already;
+  const next = ask(me).finally(() => asking.delete(me.address));
+  asking.set(me.address, next);
+  return next;
+}
+
+function kept(me: Person) {
   try {
-    const kept = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (kept?.address === me.address && kept.until > Date.now() / 1000 + 60) return kept.token as string;
+    const last = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (last?.address === me.address && last.until > Date.now() / 1000 + 60) return last.token as string;
   } catch {
     // Ask for a new one.
   }
+  return null;
+}
+
+async function ask(me: Person) {
   const at = Math.floor(Date.now() / 1000);
   const signed = await sign(me.key, proofOf(me.address, at));
   const proof = Object.fromEntries(Object.entries(signed).map(([k, v]) => [k, toHex(v)]));
@@ -44,7 +65,11 @@ async function session(me: Person) {
     method: "POST",
     body: JSON.stringify({ address: me.address, at, ...proof }),
   });
-  localStorage.setItem(KEY, JSON.stringify({ address: me.address, ...made }));
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ address: me.address, ...made }));
+  } catch {
+    // A private window may refuse. It'll ask for a fingerprint each time.
+  }
   return made.token;
 }
 
@@ -78,4 +103,10 @@ export const nudge = (id: bigint) => call<{ ok: true }>(`/preorders/${id}/nudge`
 export const useReady = () =>
   useQuery({ queryKey: ["ready"], queryFn: ready, staleTime: Infinity, retry: false }).data ?? { store: false, email: false };
 export const useListing = (id: bigint) =>
-  useQuery({ queryKey: ["listing", String(id)], queryFn: () => getListing(id), staleTime: 60_000, retry: false }).data ?? null;
+  useQuery({
+    queryKey: ["listing", String(id)],
+    queryFn: () => getListing(id),
+    enabled: useReady().store,
+    staleTime: 60_000,
+    retry: false,
+  }).data ?? null;
