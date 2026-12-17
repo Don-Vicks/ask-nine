@@ -1,0 +1,138 @@
+// Dates, times and where a preorder has got to, in plain words and the reader's
+// own time zone.
+import { dollars, type Preorder } from "./market.ts";
+
+type Time = bigint | number;
+
+function parts(time: Time, zone?: string) {
+  const all = new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: zone,
+  }).formatToParts(new Date(Number(time) * 1000));
+  const get = (type: Intl.DateTimeFormatPartTypes) => all.find((p) => p.type === type)?.value ?? "";
+  return {
+    weekday: get("weekday"),
+    date: `${get("day")} ${get("month")}`,
+    year: get("year"),
+    clock: `${get("hour")}:${get("minute")}`,
+  };
+}
+
+const thisMoment = () => Date.now() / 1000;
+
+/** "Fri 19 Dec, 18:40", for when the time of day matters. */
+export function when(time: Time, zone?: string) {
+  const { weekday, date, clock } = parts(time, zone);
+  return `${weekday} ${date}, ${clock}`;
+}
+
+/** "18:40" today, "Fri 19 Dec, 18:40" about a day away, "20 Feb" after that. Reads well after "by". */
+export function day(time: Time, now = thisMoment(), zone?: string) {
+  const then = parts(time, zone);
+  const today = parts(Math.floor(now), zone);
+  if (then.date === today.date && then.year === today.year) return then.clock;
+  const away = Math.abs(Number(time) - now);
+  if (away < 36 * 3600) return when(time, zone);
+  // Nobody reads "20 Feb" as any but the nearest one.
+  return away < 300 * 86_400 ? then.date : `${then.date} ${then.year}`;
+}
+
+/** "18:40" today, "Fri 19 Dec, 18:40" any other day. For a deadline. */
+function deadline(time: Time, now: number, zone?: string) {
+  const clock = day(time, now, zone);
+  return clock.length === 5 && clock.includes(":") ? clock : when(time, zone);
+}
+
+const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+
+/** "43 seconds", "12 minutes", "5 hours", "2 days" */
+export function left(until: number, now: number) {
+  const s = Math.max(0, until - now);
+  if (s < 100) return count(s, "second");
+  if (s < 90 * 60) return count(Math.round(s / 60), "minute");
+  if (s < 47.5 * 3600) return count(Math.round(s / 3600), "hour");
+  return count(Math.round(s / 86_400), "day");
+}
+
+/** One line about a preorder. `act` if it's waiting for the person reading it. */
+export type Line = { text: string; act?: boolean };
+
+/** What only this buyer's own place can say. */
+export type Mine = { asked: boolean; answered: boolean; refunded: boolean };
+
+export function orderLine(p: Preorder, mine: Mine, now: number, zone?: string): Line {
+  const { terms: t } = p;
+  const locked = dollars(t.price - t.upfront);
+  const by = (time: Time) => day(time, now, zone);
+
+  if (p.status === "Open") {
+    if (p.orders < t.minimum) {
+      return now < Number(t.order_by)
+        ? { text: `You’re in. It goes ahead if ${t.minimum - p.orders} more order by ${by(t.order_by)}.` }
+        : { text: `Not enough people ordered. Open this to get your ${dollars(t.price)} back.`, act: true };
+    }
+    const last = t.deliver_by + t.grace;
+    if (now < Number(t.deliver_by)) return { text: `Being made. Arrives by ${by(t.deliver_by)}.` };
+    return now < Number(last)
+      ? { text: `Running late. If it isn’t delivered by ${by(last)}, you get ${locked} back.` }
+      : { text: `It wasn’t delivered in time. Open this to get your ${locked} back.`, act: true };
+  }
+  if (p.status === "Drawing" || p.status === "Asking") return checking(p, mine, now, zone);
+  if (p.status === "Paid") {
+    return { text: `Finished. ${p.yes} of ${p.yes + p.no} said it came, so the shop was paid.` };
+  }
+  return mine.refunded
+    ? { text: `Your ${dollars(p.refund)} is back with you.` }
+    : { text: `You’re getting ${dollars(p.refund)} back. Open this to collect it.`, act: true };
+}
+
+export function saleLine(p: Preorder, now: number, zone?: string): Line {
+  const { terms: t } = p;
+  const by = (time: Time) => day(time, now, zone);
+
+  if (p.status === "Open") {
+    const closed = p.orders === t.places || now >= Number(t.order_by);
+    const more = t.minimum - p.orders;
+    if (more > 0) {
+      if (closed) return { text: `Not enough orders, so it isn’t going ahead. Buyers get all their money back.` };
+      return p.orders
+        ? { text: `${count(p.orders, "order")}. It goes ahead with ${more} more by ${by(t.order_by)}.` }
+        : { text: `No orders yet. It needs ${more} by ${by(t.order_by)}.` };
+    }
+    if (!closed) return { text: `${count(p.orders, "order")}, so it’s going ahead. Open until ${by(t.order_by)}.` };
+    const last = t.deliver_by + t.grace;
+    if (now < Number(t.deliver_by)) {
+      return { text: `${p.orders} sold. Say when they’re delivered, by ${by(t.deliver_by)}.`, act: true };
+    }
+    return now < Number(last)
+      ? { text: `Running late. Deliver by ${by(last)}, or buyers get their locked money back.`, act: true }
+      : { text: "It wasn’t delivered in time. Buyers get their locked money back." };
+  }
+  if (p.status === "Drawing" || p.status === "Asking") return checking(p, null, now, zone);
+  if (p.status === "Paid") {
+    return { text: `${p.yes} of ${p.yes + p.no} said it came. You got the locked ${dollars((t.price - t.upfront) * BigInt(p.orders))}.` };
+  }
+  return p.yes + p.no
+    ? { text: `Only ${p.yes} of ${p.yes + p.no} said it came. Buyers get their locked money back.` }
+    : { text: "It didn’t go ahead. Buyers get their money back." };
+}
+
+/** From "it's delivered" to the result. */
+function checking(p: Preorder, mine: Mine | null, now: number, zone?: string): Line {
+  if (p.status === "Drawing") {
+    return { text: p.batches ? "More buyers are being picked to ask." : "Marked as delivered. Nine buyers are being picked to ask." };
+  }
+  if (now >= Number(p.closes)) return { text: "Time’s up for answers. Open this to see what they said." };
+  const by = deadline(p.closes, now, zone);
+  if (mine?.asked) {
+    return mine.answered
+      ? { text: `Thanks for answering. Results after ${by}.` }
+      : { text: `Did yours come? Answer by ${by}.`, act: true };
+  }
+  return { text: `${p.split ? "More" : "Nine"} buyers are being asked if it came. Results after ${by}.` };
+}

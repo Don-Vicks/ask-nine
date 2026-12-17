@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 import { dollars } from "@/lib/market";
+import { useSaved } from "@/lib/saved";
 import { Icon, Logo } from "./doors";
+
+export { day, left, when } from "@/lib/words";
 
 const LOOKS = {
   lit: "border-lit bg-lit text-ink",
@@ -93,7 +97,7 @@ export const Note = ({ children }: { children: ReactNode }) => (
 );
 
 export const Oops = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className="rounded-box bg-tom px-4 py-3 font-semibold text-ink">
+  <p role="alert" className="rounded-box border-2 border-tom bg-white px-4 py-3 font-semibold text-ink">
     {children}
   </p>
 );
@@ -154,21 +158,31 @@ export const Small = ({ children }: { children: ReactNode }) => (
   <p className="text-[15px] opacity-80">{children}</p>
 );
 
+const navLink = "flex min-h-11 items-center whitespace-nowrap font-semibold hover:underline";
+
 export function Nav({ light = false }: { light?: boolean }) {
+  const { me } = useSaved();
+  const path = usePathname();
+  const at = (href: string) => (path === href ? "page" : undefined);
   return (
-    <nav className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 py-4 sm:py-5">
+    <nav aria-label="Main" className="flex items-center justify-between gap-x-4 py-4 text-base sm:py-5 sm:text-lg">
       <Link href="/" className="flex min-h-11 items-center" aria-label="Ask Nine, home">
-        <Logo size={26} light={light} />
+        <span className="flex whitespace-nowrap sm:hidden">
+          <Logo size={20} light={light} />
+        </span>
+        <span className="hidden sm:flex">
+          <Logo size={26} light={light} />
+        </span>
       </Link>
-      <div className="hidden gap-x-7 sm:flex">
-        {[
-          ["/try", "Try buying"],
-          ["/sell", "Try selling"],
-        ].map(([href, text]) => (
-          <Link key={href} href={href} className="flex min-h-11 items-center font-semibold hover:underline">
-            {text}
-          </Link>
-        ))}
+      <div className="flex gap-x-4 sm:gap-x-7">
+        <Link href="/sell" aria-current={at("/sell")} className={navLink}>
+          <span>
+            Sell<span className="max-[359px]:sr-only"> something</span>
+          </span>
+        </Link>
+        <Link href="/me" aria-current={at("/me")} className={navLink}>
+          {me ? "My orders" : "Sign in"}
+        </Link>
       </div>
     </nav>
   );
@@ -188,20 +202,4 @@ export function useNow() {
     return () => clearInterval(t);
   }, []);
   return now;
-}
-
-/** "in 43 seconds", "by 18:40", "by 20 Feb" */
-export function day(time: bigint | number) {
-  const d = new Date(Number(time) * 1000);
-  const soon = Math.abs(d.getTime() - Date.now()) < 36 * 3600_000;
-  return soon
-    ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
-
-export function left(until: number, now: number) {
-  const s = Math.max(0, until - now);
-  if (s < 100) return `${s} second${s === 1 ? "" : "s"}`;
-  if (s < 5400) return `${Math.round(s / 60)} minutes`;
-  return `${Math.round(s / 3600)} hours`;
 }

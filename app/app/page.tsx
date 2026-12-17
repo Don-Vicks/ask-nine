@@ -11,99 +11,101 @@ const row = [12, 31, 47, 68, 90, 113, 134, 158, 186];
 export default function Landing() {
   return (
     <div className="bg-pale text-lg font-medium leading-[1.45]">
-      <header className="overflow-hidden bg-wall text-white">
-        <div className={wrap}>
-          <Nav light />
-          <div className="max-w-[860px] pb-12 pt-8 sm:pt-14">
-            <h1 className="text-[44px] sm:text-[76px]">Preorder. The shop gets paid when it comes.</h1>
-            <p className="mb-8 mt-6 max-w-[640px] text-xl sm:text-[22px]">
-              The shop gets a small part to make it. The rest stays locked, and you get it back if it never
-              comes.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/try" className="sm:w-auto">
-                Try buying
-              </ButtonLink>
-              <ButtonLink href="/sell" look="line" className="sm:w-auto">
-                Try selling
-              </ButtonLink>
+      <main>
+        <header className="overflow-hidden bg-wall text-white">
+          <div className={wrap}>
+            <Nav light />
+            <div className="max-w-[860px] pb-12 pt-8 sm:pt-14">
+              <h1 className="text-[44px] sm:text-[76px]">Preorder. The shop gets paid when it comes.</h1>
+              <p className="mb-8 mt-6 max-w-[640px] text-xl sm:text-[22px]">
+                The shop gets a small part to make it. The rest stays locked, and you get it back if it never
+                comes.
+              </p>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <ButtonLink href="/try" className="sm:w-auto">
+                  Try buying
+                </ButtonLink>
+                <ButtonLink href="/sell" look="line" className="sm:w-auto">
+                  Sell something
+                </ButtonLink>
+              </div>
+              <p className="mt-4 text-base">Practice money. Nothing to install.</p>
             </div>
-            <p className="mt-4 text-base">Practice money. Nothing to install.</p>
           </div>
-        </div>
-        <svg
-          role="img"
-          aria-label="Nine front doors in a row. Eight are open with a parcel inside"
-          viewBox="0 -10 1280 258"
-          className="block h-[150px] w-auto max-w-none sm:h-auto sm:w-full"
-        >
-          {row.map((n, i) => (
-            <g key={n} transform={`translate(${40 + i * 134} 0) scale(1.28)`}>
-              <Door n={n} state={n === 90 ? "shut" : "open"} />
-            </g>
-          ))}
-          <rect y={202} width={1280} height={46} fill="#12302C" />
-        </svg>
-      </header>
-
-      <section className={section}>
-        <h2 className="mb-8 text-[38px] sm:text-5xl">How it works</h2>
-        <ol className="grid gap-10 md:grid-cols-3">
-          <Step art={<Split upfront={15n * DOLLAR} locked={35n * DOLLAR} />} title="1. You pay">
-            A small part goes to the shop. The rest is locked.
-          </Step>
-          <Step
-            art={<Four doors={[[3, "shut"], [60, "asked"], [32, "shut"], [61, "asked"]]} />}
-            title="2. Nine buyers are asked"
+          <svg
+            role="img"
+            aria-label="Nine front doors in a row. Eight are open with a parcel inside"
+            viewBox="0 -10 1280 258"
+            className="block h-[150px] w-auto max-w-none sm:h-auto sm:w-full"
           >
-            When the shop says it’s delivered, nine random buyers are asked: did yours come?
-          </Step>
-          <Step
-            art={<Four doors={[[61, "open"], [60, "open"], [35, "open"], [64, "shut"]]} />}
-            title="3. Paid, or refunded"
-          >
-            If seven say yes, the shop gets the locked money. If most say no, buyers get it back.
-          </Step>
-        </ol>
-      </section>
+            {row.map((n, i) => (
+              <g key={n} transform={`translate(${40 + i * 134} 0) scale(1.28)`}>
+                <Door n={n} state={n === 90 ? "shut" : "open"} />
+              </g>
+            ))}
+            <rect y={202} width={1280} height={46} fill="#12302C" />
+          </svg>
+        </header>
 
-      <section className="bg-white">
-        <div className={`${section} max-w-[860px]!`}>
-          <h2 className="mb-6 text-[34px] sm:text-[40px]">Questions</h2>
-          <Question ask="Can the shop cheat?">
-            <p>
-              It would have to pay off most of the buyers, because nobody can know which nine will be asked.
-              If it delivers nothing and bribes 80 of 200 buyers, it gets paid 2.8% of the time.
-            </p>
-            <More href="/cheat">Try to cheat it</More>
-          </Question>
-          <Question ask="What if the nine don’t agree?">
-            <p>
-              If four, five or six say yes, it’s too close. Up to 12 more buyers are asked, and two in three
-              have to say yes.
-            </p>
-          </Question>
-          <Question ask="Who picks the nine?">
-            <p>
-              A public random number that doesn’t exist until after the shop says “delivered”. Anyone can
-              check it.
-            </p>
-            <More href="/draw">Check a draw</More>
-          </Question>
-          <Question ask="Who holds the money?">
-            <p>
-              Stellar does. It’s a public network that runs the rules by itself. The shop can’t reach the
-              locked money, and neither can we.
-            </p>
-          </Question>
-          <Question ask="What isn’t covered?">
-            <p>
-              The small part the shop gets at the start. Buyers are also only asked if it came, not if they
-              like it. And it needs at least 20 buyers.
-            </p>
-          </Question>
-        </div>
-      </section>
+        <section className={section}>
+          <h2 className="mb-8 text-[38px] sm:text-5xl">How it works</h2>
+          <ol className="grid gap-10 md:grid-cols-3">
+            <Step art={<Split upfront={15n * DOLLAR} locked={35n * DOLLAR} />} title="1. You pay">
+              A small part goes to the shop. The rest is locked.
+            </Step>
+            <Step
+              art={<Four doors={[[3, "shut"], [60, "asked"], [32, "shut"], [61, "asked"]]} />}
+              title="2. Nine buyers are asked"
+            >
+              When the shop says it’s delivered, nine random buyers are asked: did yours come?
+            </Step>
+            <Step
+              art={<Four doors={[[61, "open"], [60, "open"], [35, "open"], [64, "shut"]]} />}
+              title="3. Paid, or refunded"
+            >
+              If seven say yes, the shop gets the locked money. If most say no, buyers get it back.
+            </Step>
+          </ol>
+        </section>
+
+        <section className="bg-white">
+          <div className={`${section} max-w-[860px]!`}>
+            <h2 className="mb-6 text-[34px] sm:text-[40px]">Questions</h2>
+            <Question ask="Can the shop cheat?">
+              <p>
+                It would have to pay off most of the buyers, because nobody can know which nine will be asked.
+                If it delivers nothing and bribes 80 of 200 buyers, it gets paid 2.8% of the time.
+              </p>
+              <More href="/cheat">Try to cheat it</More>
+            </Question>
+            <Question ask="What if the nine don’t agree?">
+              <p>
+                If four, five or six say yes, it’s too close. Up to 12 more buyers are asked, and two in three
+                have to say yes.
+              </p>
+            </Question>
+            <Question ask="Who picks the nine?">
+              <p>
+                A public random number that doesn’t exist until after the shop says “delivered”. Anyone can
+                check it.
+              </p>
+              <More href="/draw">Check a draw</More>
+            </Question>
+            <Question ask="Who holds the money?">
+              <p>
+                Stellar does. It’s a public network that runs the rules by itself. The shop can’t reach the
+                locked money, and neither can we.
+              </p>
+            </Question>
+            <Question ask="What isn’t covered?">
+              <p>
+                The small part the shop gets at the start. Buyers are also only asked if it came, not if they
+                like it. And it needs at least 20 buyers.
+              </p>
+            </Question>
+          </div>
+        </section>
+      </main>
 
       <footer className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-8 text-base`}>
         <Logo size={24} />

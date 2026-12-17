@@ -90,7 +90,7 @@ export default function Cheat() {
               className={`mt-6 min-h-[132px] rounded-box px-6 py-5 ${!asked.length ? "bg-ink" : won ? "bg-lit text-ink" : "bg-tom text-ink"}`}
             >
               <p className="text-3xl font-extrabold leading-[1.05] tracking-[-0.04em]">{head}</p>
-              <p className="mt-2 text-[17px]">
+              <p className="mt-2 text-[19px] font-bold">
                 {!asked.length ? (
                   "You don’t know which nine will be asked."
                 ) : (

@@ -10,6 +10,7 @@ import { useSaved } from "@/lib/saved";
 export default function Find() {
   const router = useRouter();
   const [id, setId] = useState("");
+  const [wrong, setWrong] = useState(false);
   const { runs } = useSaved();
   const mine = Object.keys(runs).reverse().slice(0, 5);
   return (
@@ -26,7 +27,9 @@ export default function Find() {
             className="flex items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
-              if (/^\d+$/.test(id.trim())) router.push(`/p/${id.trim()}/draw`);
+              const ok = /^\d{1,18}$/.test(id.trim());
+              setWrong(!ok);
+              if (ok) router.push(`/p/${id.trim()}/draw`);
             }}
           >
             <label className="flex-1 text-base font-semibold">
@@ -35,6 +38,8 @@ export default function Find() {
                 value={id}
                 onChange={(e) => setId(e.target.value)}
                 inputMode="numeric"
+                aria-invalid={wrong}
+                aria-describedby={wrong ? "wrong" : undefined}
                 className="mt-1 h-[58px] w-full rounded-box border-2 border-ink bg-white px-4 text-xl font-semibold"
               />
             </label>
@@ -42,8 +47,13 @@ export default function Find() {
               Check it
             </Button>
           </form>
+          {wrong && (
+            <p id="wrong" role="alert" className="mt-3 text-base font-semibold">
+              Type just the number, like 12. It’s at the end of the preorder’s link.
+            </p>
+          )}
           {mine.length > 0 && (
-            <List title="Yours" items={mine.map((id) => ({ id, what: "One you tried" }))} />
+            <List title="Yours" items={mine.map((id) => ({ id, what: runs[id].practice ? "One you tried" : "A real one" }))} />
           )}
           <List title="Or try one of these" items={examples} />
         </main>
@@ -60,7 +70,7 @@ const List = ({ title, items }: { title: string; items: { id: string; what: stri
         <li key={id} className="border-t-2 border-rule">
           <Link href={`/p/${id}/draw`} className="flex min-h-14 items-center justify-between gap-4 hover:underline">
             <span className="font-semibold">{what}</span>
-            <span className="font-extrabold">Number {id}</span>
+            <span className="whitespace-nowrap font-extrabold">Number {id}</span>
           </Link>
         </li>
       ))}

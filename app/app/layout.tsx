@@ -14,8 +14,12 @@ const bricolage = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://asknine.vercel.app"),
   title: { default: "Ask Nine", template: "%s · Ask Nine" },
-  description: "Preorder together. The seller is paid when buyers say it came.",
+  description: "Preorder together. The shop gets paid when buyers say it came.",
+  // Each page's own title and description fill in the rest.
+  openGraph: { type: "website", siteName: "Ask Nine", locale: "en_GB" },
+  twitter: { card: "summary" },
 };
 export const viewport: Viewport = { themeColor: "#1b4b44" };
 

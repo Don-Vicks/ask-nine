@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DOLLAR, type Preorder, type Terms } from "./market.ts";
+import { day, left, orderLine, saleLine, when } from "./words.ts";
+
+const at = (iso: string) => Date.parse(iso) / 1000;
+const now = at("2026-12-17T12:00:00Z");
+
+test("time left is in whichever unit is easiest to read", () => {
+  const says: [number, string][] = [
+    [-5, "0 seconds"],
+    [1, "1 second"],
+    [99, "99 seconds"],
+    [100, "2 minutes"],
+    [89 * 60, "89 minutes"],
+    [90 * 60, "2 hours"],
+    [47 * 3600, "47 hours"],
+    [47.5 * 3600, "2 days"],
+    [3 * 86_400 - 1, "3 days"],
+  ];
+  for (const [secs, words] of says) assert.equal(left(now + secs, now), words);
+});
+
+test("a time of day comes with its date, in the reader's time zone", () => {
+  const time = at("2026-12-18T23:40:00Z");
+  assert.equal(when(time, "UTC"), "Fri 18 Dec, 23:40");
+  assert.equal(when(BigInt(time), "Africa/Lagos"), "Sat 19 Dec, 00:40");
+});
+
+test("a day says only as much as it needs to", () => {
+  const says: [string, string][] = [
+    ["2026-12-17T18:40:00Z", "18:40"],
+    ["2026-12-18T18:40:00Z", "Fri 18 Dec, 18:40"],
+    ["2026-12-20T18:40:00Z", "20 Dec"],
+    ["2027-02-20T18:40:00Z", "20 Feb"],
+    ["2027-12-17T18:40:00Z", "17 Dec 2027"],
+  ];
+  for (const [iso, words] of says) assert.equal(day(at(iso), now, "UTC"), words);
+});
+
+const DAY = 86_400;
+const soon = (days: number) => BigInt(now + days * DAY);
+
+function preorder(change: Partial<Preorder> = {}, terms: Partial<Terms> = {}): Preorder {
+  return {
+    id: 1n,
+    status: "Open",
+    orders: 20,
+    round: 0n,
+    batches: 0,
+    asked: [],
+    closes: 0n,
+    sealed: 0,
+    yes: 0,
+    no: 0,
+    split: false,
+    refund: 0n,
+    ...change,
+    terms: {
+      seller: "",
+      token: "",
+      item: "Jacket",
+      shop: "Shop",
+      price: 50n * DOLLAR,
+      upfront: 15n * DOLLAR,
+      places: 20,
+      minimum: 20,
+      order_by: soon(5),
+      deliver_by: soon(30),
+      grace: BigInt(14 * DAY),
+      answer_secs: BigInt(3 * DAY),
+      ...terms,
+    },
+  };
+}
+
+const asking = { status: "Asking", batches: 1, closes: BigInt(at("2026-12-19T18:40:00Z")) } as const;
+const late = { order_by: soon(-30), deliver_by: soon(-1) };
+const tooLate = { order_by: soon(-60), deliver_by: soon(-30) };
+const nothing = { asked: false, answered: false, refunded: false };
+
+test("a buyer hears what's next, and is called on only when it's their turn", () => {
+  const says: [Preorder, Partial<typeof nothing>, string, boolean][] = [
+    [preorder({ orders: 3 }), {}, "You’re in. It goes ahead if 17 more order by 22 Dec.", false],
+    [preorder({ orders: 3 }, late), {}, "Not enough people ordered. Open this to get your $50 back.", true],
+    [preorder(), {}, "Being made. Arrives by 16 Jan.", false],
+    [preorder({}, late), {}, "Running late. If it isn’t delivered by 30 Dec, you get $35 back.", false],
+    [preorder({}, tooLate), {}, "It wasn’t delivered in time. Open this to get your $35 back.", true],
+    [preorder({ status: "Drawing" }), {}, "Marked as delivered. Nine buyers are being picked to ask.", false],
+    [preorder({ status: "Drawing", batches: 1 }), {}, "More buyers are being picked to ask.", false],
+    [preorder(asking), { asked: true }, "Did yours come? Answer by Sat 19 Dec, 18:40.", true],
+    [preorder(asking), { asked: true, answered: true }, "Thanks for answering. Results after Sat 19 Dec, 18:40.", false],
+    [preorder(asking), {}, "Nine buyers are being asked if it came. Results after Sat 19 Dec, 18:40.", false],
+    [preorder({ ...asking, closes: soon(0) }), { asked: true }, "Time’s up for answers. Open this to see what they said.", false],
+    [preorder({ status: "Paid", yes: 8, no: 1 }), {}, "Finished. 8 of 9 said it came, so the shop was paid.", false],
+    [preorder({ status: "Refunded", refund: 35n * DOLLAR }), {}, "You’re getting $35 back. Open this to collect it.", true],
+    [preorder({ status: "Refunded", refund: 35n * DOLLAR }), { refunded: true }, "Your $35 is back with you.", false],
+  ];
+  for (const [p, mine, text, act] of says) {
+    const line = orderLine(p, { ...nothing, ...mine }, now, "UTC");
+    assert.deepEqual([line.text, !!line.act], [text, act]);
+  }
+});
+
+test("a seller hears how it's going, and is called on only to deliver", () => {
+  const says: [Preorder, string, boolean][] = [
+    [preorder({ orders: 0 }), "No orders yet. It needs 20 by 22 Dec.", false],
+    [preorder({ orders: 1 }), "1 order. It goes ahead with 19 more by 22 Dec.", false],
+    [preorder({ orders: 3 }, late), "Not enough orders, so it isn’t going ahead. Buyers get all their money back.", false],
+    [preorder({ orders: 23 }, { places: 40 }), "23 orders, so it’s going ahead. Open until 22 Dec.", false],
+    [preorder(), "20 sold. Say when they’re delivered, by 16 Jan.", true],
+    [preorder({}, late), "Running late. Deliver by 30 Dec, or buyers get their locked money back.", true],
+    [preorder({}, tooLate), "It wasn’t delivered in time. Buyers get their locked money back.", false],
+    [preorder({ ...asking, split: true }), "More buyers are being asked if it came. Results after Sat 19 Dec, 18:40.", false],
+    [preorder({ status: "Paid", yes: 8, no: 1 }), "8 of 9 said it came. You got the locked $700.", false],
+    [preorder({ status: "Refunded", yes: 1, no: 8 }), "Only 1 of 9 said it came. Buyers get their locked money back.", false],
+    [preorder({ status: "Refunded" }), "It didn’t go ahead. Buyers get their money back.", false],
+  ];
+  for (const [p, text, act] of says) {
+    const line = saleLine(p, now, "UTC");
+    assert.deepEqual([line.text, !!line.act], [text, act]);
+  }
+});

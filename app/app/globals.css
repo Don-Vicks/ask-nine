@@ -38,12 +38,16 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  /* Two rings, so one of them shows on any colour. */
   :focus-visible {
-    outline: 3px solid var(--color-tom);
+    outline: 3px solid var(--color-ink);
     outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--color-white);
   }
   @media (prefers-reduced-motion: reduce) {
-    * {
+    *,
+    ::before,
+    ::after {
       animation: none !important;
       transition: none !important;
     }
