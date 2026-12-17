@@ -7,9 +7,9 @@ import network from "./network.json";
 
 /** How much of a practice delivery turned up: the share of buyers who say yes. */
 export const STORIES = {
-  most: { share: 0.9, label: "Nearly all came" },
-  some: { share: 0.6, label: "Just over half came" },
-  few: { share: 0.15, label: "Hardly any came" },
+  most: { share: 0.9, label: "Nearly all" },
+  some: { share: 0.6, label: "About half" },
+  few: { share: 0.15, label: "Hardly any" },
 };
 export type Story = keyof typeof STORIES;
 

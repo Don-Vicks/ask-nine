@@ -65,10 +65,10 @@ export function Fingerprint({
         </>
       }
     >
-      <div className="mb-5 mt-12 flex size-[104px] items-center justify-center rounded-full bg-lit">
+      <div className="mb-5 mt-8 flex size-[104px] items-center justify-center rounded-full bg-lit">
         <Icon name="finger" size={58} weight={1.8} />
       </div>
-      <h1 className="text-[38px]">Your fingerprint is your key</h1>
+      <h1 className="text-[38px]">Use your fingerprint</h1>
       <p className="text-lg">{children}</p>
     </Screen>
   );

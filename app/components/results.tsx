@@ -11,7 +11,7 @@ import { left, Screen, useNow } from "./ui";
 export const answers = (p: Preorder) => p.yes + p.no;
 
 const inOrder = (asked: Asked[]) => [...asked].sort((a, b) => a.place - b.place);
-const asks = (n: number) => (n > 9 ? { columns: n > 12 ? 7 : 4, width: "w-[86%]" } : { columns: 3, width: "w-[70%]" });
+const asks = (n: number) => (n > 9 ? { columns: n > 12 ? 7 : 4, width: "w-[86%]" } : { columns: 3, width: "w-[54%]" });
 
 /** The doors that answered: open if it came, shut if it didn't. */
 export function Result({ p, onLight }: { p: Preorder; onLight?: boolean }) {
@@ -59,9 +59,9 @@ export function Drawing({ p, top }: { p: Preorder; top: [ReactNode, ReactNode?] 
   const now = useNow();
   const out = timeOf(Number(p.round));
   // Lights wander along the street. It's only a picture: the pick isn't made yet.
-  const doors = Array.from({ length: 20 }, (_, i) => {
-    const n = Math.floor((i * p.orders) / 20) + 1;
-    const state: DoorState = [7, 11, 13].some((k) => (now * k) % 20 === i) ? "asked" : "shut";
+  const doors = Array.from({ length: 10 }, (_, i) => {
+    const n = Math.floor((i * p.orders) / 10) + 1;
+    const state: DoorState = [3, 7].some((k) => (now * k) % 10 === i) ? "asked" : "shut";
     return { n, state };
   });
   return (
@@ -73,22 +73,15 @@ export function Drawing({ p, top }: { p: Preorder; top: [ReactNode, ReactNode?] 
           doors={doors}
         />
       }>
-      <h1 className="text-[38px]">
-        {now < out ? `Picking in ${left(out, now)}` : "Picking now"}
-      </h1>
-      {p.split ? (
-        <p>
-          {p.yes} of {answers(p)} said it came. That’s too close to call, so we’re asking more buyers.
-        </p>
-      ) : p.batches > 0 ? (
-        <p>Not everyone replied, so other buyers are being picked in their place.</p>
-      ) : (
-        <p>The seller says everyone has theirs. Nine buyers will be asked if that’s true.</p>
-      )}
-      <p>
-        They’re picked by a public random number that doesn’t exist yet. Nobody can know who it’ll be: not
-        the seller, and not us.
+      <h1 className="text-[38px]">Picking {p.split ? "more" : "nine"} buyers</h1>
+      <p className="text-lg">
+        {p.split
+          ? `${p.yes} of ${answers(p)} said it came. That’s too close, so more buyers will be asked.`
+          : p.batches > 0
+            ? "Not everyone replied, so others are being picked."
+            : "It’s been marked as delivered. Nine random buyers will be asked if it came."}
       </p>
+      <p className="font-bold">{now < out ? `Ready in ${left(out, now)}` : "Any second now"}</p>
     </Screen>
   );
 }
@@ -97,7 +90,7 @@ export function Counting({ p, top }: { p: Preorder; top: [ReactNode, ReactNode?]
   return (
     <Screen ground="wall" top={top} picture={<AskedNow p={p} />}>
       <h1 className="text-[38px]">Opening the answers</h1>
-      <p>Time’s up. Every answer was sealed until now, so they’re all being opened together.</p>
+      <p className="text-lg">A few seconds.</p>
     </Screen>
   );
 }

@@ -44,9 +44,9 @@ export default function Try() {
         }
         actions={problem && <Button onClick={start}>Try again</Button>}
       >
-        <h1 className="text-4xl">Setting up a preorder for you</h1>
+        <h1 className="text-4xl">Getting a jacket ready for you to buy</h1>
         <p>
-          It’s a real one, on Stellar’s test network, with practice money. It takes about 20 seconds.
+          About 20 seconds. You’ll use practice money.
         </p>
         {problem && <Oops>{problem}</Oops>}
       </Screen>

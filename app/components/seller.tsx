@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, sorry } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
-import { Door, LoneDoor, Terrace } from "./doors";
+import { Door, Terrace } from "./doors";
 import { answers, AskedNow, Counting, Drawing, Result } from "./results";
 import {
   Button,
@@ -40,14 +40,13 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         ground="wall"
         top={[t.item, `${all} locked`]}
         picture={<AskedNow p={p} />}
-        actions={<ButtonLink href={`/p/${p.id}/draw`}>See how they were picked</ButtonLink>}
+        actions={<Link href={`/p/${p.id}/draw`} className={quietLink}>See how they were picked</Link>}
       >
         <h1 className="text-[38px]">
-          {p.sealed} {p.sealed === 1 ? "buyer has" : "buyers have"} answered
+          {p.split ? "Asking more buyers: did it come?" : "Asking nine buyers: did it come?"}
         </h1>
-        <p>
-          You’ll see what they said once everyone’s in, in {left(Number(p.closes), now)}. If someone
-          doesn’t reply, another buyer is picked.
+        <p className="text-lg">
+          {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. Results in {left(Number(p.closes), now)}.
         </p>
       </Screen>
     );
@@ -62,17 +61,12 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           </div>
         }
         actions={
-          <>
-            <ButtonLink href="/sell" look="ink">
-              Start another preorder
-            </ButtonLink>
-            <Link href={`/p/${p.id}/draw`} className={quietLink}>
-              Check it yourself
-            </Link>
-          </>
+          <Link href={`/p/${p.id}/draw`} className={quietLink}>
+            Check it yourself
+          </Link>
         }
       >
-        <h1 className="text-[44px]">{all} is yours</h1>
+        <h1 className="text-[44px]">You’ve been paid {all}</h1>
         <p className="text-lg">
           {p.yes} of {answers(p)} buyers said it came.
         </p>
@@ -101,12 +95,12 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
       ground="pale"
       top={[t.item]}
       picture={<Result p={p} onLight />}
-      actions={<ButtonLink href={`/p/${p.id}/draw`}>See how they were picked</ButtonLink>}
+      actions={<Link href={`/p/${p.id}/draw`} className={quietLink}>See how they were picked</Link>}
     >
       <h1 className="text-[40px]">
         Only {p.yes} of {answers(p)} said it came
       </h1>
-      <p>It took {needed(answers(p))}, so the {all} is going back to your buyers. This can’t be undone.</p>
+      <p>You needed {needed(answers(p))}, so the locked {all} goes back to your buyers.</p>
       {t.upfront > 0n && <p>You still have the {first} from the start.</p>}
     </Screen>
   );
@@ -119,7 +113,7 @@ function Selling({ p }: { p: Preorder }) {
 
   async function share() {
     const url = `${location.origin}/p/${p.id}?buyer`;
-    const text = `${t.item}. Your money’s locked until buyers say it came.`;
+    const text = `${t.item}. Most of your money stays locked until it comes.`;
     if (navigator.share) return navigator.share({ title: t.item, text, url }).catch(() => {});
     await navigator.clipboard.writeText(url);
     setCopied(true);
@@ -131,15 +125,8 @@ function Selling({ p }: { p: Preorder }) {
       top={[t.item]}
       actions={
         <>
-          <div className="mb-4 flex items-center gap-3.5 rounded-box bg-white p-4 text-ink">
-            <LoneDoor n={61} state="open" className="w-[58px] shrink-0" />
-            <div>
-              <h2 className="text-[21px]">Share this with buyers</h2>
-              <p className="mt-1.5 text-base text-soft">“Your money’s locked until buyers say it came.”</p>
-            </div>
-          </div>
           <Button icon="share" onClick={share}>
-            {copied ? "Link copied" : "Share my preorder"}
+            {copied ? "Link copied" : "Share the link"}
           </Button>
           <Link href={`/p/${p.id}?buyer`} className={quietLink}>
             See what buyers see
@@ -199,41 +186,32 @@ function Making({ p, me }: { p: Preorder; me: Person }) {
       >
         <h1 className="pt-5 text-[42px]">Has everyone got theirs?</h1>
         <p className="text-lg">
-          Nine buyers will be picked at random and asked. You only get one go, so wait until the last one
-          lands.
+          Nine random buyers will be asked. You can only do this once, so wait until they’ve all landed.
         </p>
         <Note>
           <p>
-            <b>7 or more say yes:</b> you get {all}.
+            <b>7 or more say yes:</b> you get {all}
           </p>
           <p>
-            <b>3 or fewer:</b> buyers get it back.
+            <b>3 or fewer:</b> buyers get it back
           </p>
           <p>
-            <b>In between:</b> we ask {secondAsk(p.orders)} more.
+            <b>In between:</b> {secondAsk(p.orders)} more are asked
           </p>
         </Note>
-        <p className="text-base text-soft">
-          A few still in the post won’t sink you. If 9 in 10 buyers have theirs, you’ll almost always be
-          paid.
-        </p>
       </Screen>
     );
   }
-  const days = Math.max(0, Math.round((Number(t.deliver_by) - Date.now() / 1000) / 86_400));
   return (
     <Screen
       top={[t.item]}
       actions={<Button onClick={() => setSure(true)}>They’ve all been delivered</Button>}
     >
-      <h1 className="text-5xl">
-        {p.orders === t.places ? `All ${t.places} sold` : `${p.orders} sold`}
-      </h1>
-      <p className="text-lg">Every one is already paid for. Nobody can back out.</p>
+      <h1 className="text-[42px]">{p.orders} sold. Now make them.</h1>
       <dl>
-        <Row big label="In your account" value={dollars(t.upfront * BigInt(p.orders))} />
-        <Row label="Locked for you" value={all} note="Yours once buyers say it came" />
-        <Row label="Deliver by" value={day(t.deliver_by)} note={`${days} days to go`} />
+        <Row big label="Yours now" value={dollars(t.upfront * BigInt(p.orders))} />
+        <Row label="Locked" value={all} note="Yours when buyers say it came" />
+        <Row label="Deliver by" value={day(t.deliver_by)} />
       </dl>
       <svg aria-hidden viewBox="0 0 780 178" className="-mx-6 block w-[calc(100%+3rem)] max-w-none">
         <rect width={780} height={178} fill="#1B4B44" />

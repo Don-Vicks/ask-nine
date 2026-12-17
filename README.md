@@ -26,10 +26,10 @@ Then open http://localhost:3000.
 
 | Do this | See this |
 |---|---|
-| **Try it as a buyer** | Your own practice preorder. Order, skip ahead to delivery day, choose what really happened, and watch it end. About 5 minutes |
-| **Sell** | The seller's side. Practice buyers order and answer |
-| **Check a draw** | Your browser fetches the random number from drand, picks the buyers again and opens the answers, then compares them with what's on Stellar |
-| **Try to cheat** | Bribe some of the 200 buyers and see how often you get away with it |
+| **Try buying** | Your own practice preorder. Order, choose how many really arrive, and watch it end. About 5 minutes |
+| **Try selling** | The seller's side. Practice buyers order and answer |
+| **Questions > Who picks the nine? > Check a draw** | Your browser fetches the random number from drand, picks the buyers again and opens the answers, then compares them with what's on Stellar |
+| **Questions > Can the shop cheat? > Try to cheat it** | Bribe some of the 200 buyers and see how often you get away with it |
 
 Or play a whole preorder from the command line. It checks the draw and prints each transaction:
 

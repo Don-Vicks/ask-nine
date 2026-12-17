@@ -6,7 +6,7 @@ import { BuyerScreen } from "@/components/buyer";
 import { Doors } from "@/components/doors";
 import { PracticeControls } from "@/components/practice";
 import { SellerScreen } from "@/components/seller";
-import { Stage } from "@/components/stage";
+import { Stage, Steps } from "@/components/stage";
 import { Button, ButtonLink, Screen, useTop } from "@/components/ui";
 import { useAutopilot, usePlace, usePreorder } from "@/lib/live";
 import { useSaved } from "@/lib/saved";
@@ -51,7 +51,7 @@ function Live({ id }: { id: bigint }) {
   const selling = p.terms.seller === me?.address;
   const run = runs[String(id)];
   return (
-    <Stage side={run && <PracticeControls p={p} run={run} place={place ?? null} />}>
+    <Stage steps={<Steps p={p} />} side={run && <PracticeControls p={p} run={run} place={place ?? null} />}>
       {selling && !asBuyer ? (
         <SellerScreen p={p} me={me} />
       ) : (

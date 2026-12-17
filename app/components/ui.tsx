@@ -75,14 +75,14 @@ export function Split({ upfront, locked }: { upfront: bigint; locked: bigint }) 
         style={{ flex: share }}
       >
         <div className="text-[26px] font-extrabold tracking-[-0.03em]">{dollars(upfront)}</div>
-        <div className="text-[15px] font-semibold">to the seller</div>
+        <div className="text-[15px] font-semibold">to make it</div>
       </div>
       <div className="min-w-0 rounded-r-box bg-wall px-3.5 py-3 text-white" style={{ flex: 1 - share }}>
         <div className="flex items-center gap-1.5 text-[26px] font-extrabold tracking-[-0.03em]">
           <Icon name="lock" className="text-lit" />
           {dollars(locked)}
         </div>
-        <div className="text-[15px] font-semibold">locked until buyers say it came</div>
+        <div className="text-[15px] font-semibold">locked until it comes</div>
       </div>
     </div>
   );
@@ -101,7 +101,7 @@ export const Oops = ({ children }: { children: ReactNode }) => (
 const GROUNDS = {
   white: "bg-white text-ink",
   wall: "bg-wall text-white",
-  pale: "bg-pale text-ink sm:bg-[#f3f8f5]",
+  pale: "bg-[#f3f8f5] text-ink",
   lit: "bg-lit text-ink",
 };
 
@@ -123,7 +123,7 @@ export function Screen({
 }) {
   return (
     <main
-      className={`flex min-h-dvh w-full flex-col overflow-hidden text-[17px] max-sm:group-data-[side=true]/stage:min-h-[calc(100dvh-84px)] font-medium leading-[1.42] sm:min-h-[780px] sm:w-[410px] sm:rounded-[14px] ${GROUNDS[ground]}`}
+      className={`flex w-full flex-1 flex-col overflow-hidden text-[17px] font-medium leading-[1.42] ${GROUNDS[ground]}`}
     >
       {(top || back) && (
         <div className="flex min-h-[66px] items-center justify-between px-6 pb-2 pt-3.5 text-base font-semibold">
@@ -160,11 +160,10 @@ export function Nav({ light = false }: { light?: boolean }) {
       <Link href="/" className="flex min-h-11 items-center" aria-label="Ask Nine, home">
         <Logo size={26} light={light} />
       </Link>
-      <div className="flex flex-wrap gap-x-6 sm:gap-x-7">
+      <div className="hidden gap-x-7 sm:flex">
         {[
-          ["/sell", "Sell"],
-          ["/draw", "Check a draw"],
-          ["/cheat", "Try to cheat"],
+          ["/try", "Try buying"],
+          ["/sell", "Try selling"],
         ].map(([href, text]) => (
           <Link key={href} href={href} className="flex min-h-11 items-center font-semibold hover:underline">
             {text}

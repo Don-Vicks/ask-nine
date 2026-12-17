@@ -62,7 +62,7 @@ export default function Sell() {
     return (
       <Stage>
         <Fingerprint back={() => setStep("form")} done={() => setStep("check")}>
-          No password to remember. You’ll use it to open a preorder and to say when it’s delivered.
+          There’s no password. You’ll use it to open a preorder, and to say when it’s delivered.
         </Fingerprint>
       </Stage>
     );
@@ -83,20 +83,21 @@ export default function Sell() {
             </>
           }
         >
-          <h1 className="text-4xl">Check it. You can’t change it later.</h1>
+          <h1 className="text-4xl">Look right?</h1>
+          <p>You can’t change it later.</p>
           <dl>
             <Row big label={terms.item} value={dollars(price)} />
-            <Row label="Places" value={terms.places} note={`Goes ahead at ${terms.minimum}`} />
+            <Row label="How many" value={terms.places} note={`Goes ahead at ${terms.minimum}`} />
             <Row
-              label="You get first"
+              label="You get to make it"
               value={`${dollars(upfront)} each`}
               note={`Once ${terms.minimum} people order`}
             />
-            <Row label="You get after" value={`${dollars(locked)} each`} note="Once 7 of 9 say it came" />
+            <Row label="You get when it arrives" value={`${dollars(locked)} each`} note="Once buyers say it came" />
             <Row
               label="Deliver by"
               value={day(terms.deliver_by)}
-              note={`Buyers get ${dollars(locked)} back if nothing’s marked delivered by ${day(terms.deliver_by + terms.grace)}`}
+              note={`After ${day(terms.deliver_by + terms.grace)}, buyers get ${dollars(locked)} back`}
             />
           </dl>
         </Screen>
@@ -144,17 +145,24 @@ export default function Sell() {
         {field("shop", "Your shop", { text: true })}
         <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
           {field("price", "Price")}
-          {field("places", "Places")}
-          {field("orderDays", "Take orders for", { suffix: "days" })}
-          {field("deliverDays", "Deliver within", { suffix: "days" })}
-          {field("minimum", "Goes ahead at")}
-          {field("share", "You need now", { suffix: "%" })}
+          {field("places", "How many")}
         </div>
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">
+            More options
+          </summary>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-3.5 pt-2">
+            {field("orderDays", "Take orders for", { suffix: "days" })}
+            {field("deliverDays", "Deliver within", { suffix: "days" })}
+            {field("minimum", "Fewest orders")}
+            {field("share", "Paid up front", { suffix: "%" })}
+          </div>
+        </details>
         {!wrong && (
           <Note>
             <p>
-              <b>If all {form.places} sell,</b> you get {dollars(upfront * places)} to start and{" "}
-              {dollars((price - upfront) * places)} once buyers say it came.
+              Sell all {form.places} and you get <b>{dollars(upfront * places)} to make them</b>, then{" "}
+              <b>{dollars((price - upfront) * places)} when they arrive</b>.
             </p>
           </Note>
         )}

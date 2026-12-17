@@ -6,7 +6,8 @@ import type { Person } from "@/lib/chain";
 import { market, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { saveRun, useSaved } from "@/lib/saved";
-import { Doors, Icon, Jacket, LoneDoor, Logo, Street } from "./doors";
+import { Doors, Jacket, LoneDoor, Logo, Street } from "./doors";
+import Link from "next/link";
 import { Fingerprint } from "./fingerprint";
 import { answers, AskedNow, Counting, Drawing, Result, useGroup } from "./results";
 import {
@@ -63,7 +64,7 @@ function Order({ p, me, selling }: Props) {
   if (step === "sign") {
     return (
       <Fingerprint back={() => setStep("item")} done={() => setStep("pay")}>
-        No password to remember. You’ll use it to pay, to answer, and to get your money back.
+        There’s no password. You’ll use it to pay, and to say if it came.
       </Fingerprint>
     );
   }
@@ -71,23 +72,22 @@ function Order({ p, me, selling }: Props) {
   if (step === "whatif") {
     return (
       <Screen back={() => setStep("item")} actions={order}>
-        <h1 className="text-4xl">What if it never comes?</h1>
-        <p>When the seller says it’s delivered, we ask nine buyers at random.</p>
+        <h1 className="text-4xl">How is it decided?</h1>
+        <p>When the shop says it’s delivered, nine random buyers are asked if theirs came.</p>
         <div className="grid grid-cols-[60px_1fr] items-center gap-x-4.5 gap-y-2 pt-1">
           <LoneDoor n={61} state="open" />
           <Case title="7 or more say yes">
-            The seller gets the {dollars(locked)} each of you locked.
+            The shop gets the locked money.
           </Case>
           <LoneDoor n={64} state="shut" />
           <Case title="3 or fewer say yes">Everyone gets their {dollars(locked)} back.</Case>
           <LoneDoor n={32} state="asked" />
-          <Case title="In between">We ask {secondAsk(t.places)} more buyers, to be fair to both sides.</Case>
+          <Case title="In between">{secondAsk(t.places)} more buyers are asked.</Case>
         </div>
         {t.upfront > 0n && (
           <Note>
             <p>
-              <b>The {dollars(t.upfront)} isn’t covered.</b> It goes to the seller to get started, and you
-              won’t get it back if they let you down.
+              <b>You won’t get the {dollars(t.upfront)} back.</b> The shop spends it on making your order.
             </p>
           </Note>
         )}
@@ -114,7 +114,7 @@ function Order({ p, me, selling }: Props) {
         <>
           {order}
           <button type="button" className={quietLink} onClick={() => setStep("whatif")}>
-            What if it never comes?
+            How is it decided?
           </button>
         </>
       }
@@ -128,11 +128,7 @@ function Order({ p, me, selling }: Props) {
       </p>
       <Split upfront={t.upfront} locked={locked} />
       <Taken p={p} />
-      {t.upfront > 0n && (
-        <p className="text-base text-soft">
-          The {dollars(t.upfront)} pays for making it. You won’t get that part back if they let you down.
-        </p>
-      )}
+      <p className="text-lg font-bold">If it never comes, you get {dollars(locked)} back.</p>
     </Screen>
   );
 }
@@ -158,8 +154,7 @@ function Taken({ p }: { p: Preorder }) {
         <b>
           {p.orders} of {places}
         </b>{" "}
-        places taken.{" "}
-        {p.orders >= minimum ? "It’s going ahead." : `It goes ahead at ${minimum}.`}
+        ordered. {p.orders >= minimum ? "It’s going ahead." : `It goes ahead at ${minimum}.`}
       </p>
     </div>
   );
@@ -213,21 +208,17 @@ function Pay({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
         <Row big label={t.item} value={dollars(t.price)} />
         {t.upfront > 0n && (
           <Row
-            label={`To ${t.shop}`}
+            label="To the shop"
             value={dollars(t.upfront)}
-            note={`Once ${t.minimum} people order. Not covered after that.`}
+            note="To make it. You won’t get this part back."
           />
         )}
-        <Row label="Locked" value={dollars(locked)} note="Until buyers say it came, or back to you" />
-        <Row label="Last day to order" value={day(t.order_by)} />
+        <Row label="Locked" value={dollars(locked)} note="Back to you if it never comes" />
         <Row label="Arrives by" value={day(t.deliver_by)} />
       </dl>
       <Note>
         <p>
-          <b>
-            If fewer than {t.minimum} people order by {day(t.order_by)},
-          </b>{" "}
-          you get all {dollars(t.price)} back.
+          If fewer than {t.minimum} people order by {day(t.order_by)}, you get all {dollars(t.price)} back.
         </p>
       </Note>
     </Screen>
@@ -241,78 +232,28 @@ function Waiting({ p, place }: { p: Preorder; place: number }) {
   const locked = t.price - t.upfront;
   if (p.orders < t.minimum) {
     return (
-      <Screen picture={<Street n={place} state="shut" height={372} />}>
-        <h1 className="text-[42px]">You’re number {place}</h1>
-        <p className="text-lg">That’s your door. When your order turns up, it opens.</p>
+      <Screen picture={<Street n={place} state="shut" height={300} />}>
+        <h1 className="text-[42px]">You’re in</h1>
         <Taken p={p} />
-        <p className="flex items-start gap-2.5 text-base">
-          <Icon name="lock" size={24} />
-          <span>
-            Your {dollars(t.price)} is safe for now. If {t.minimum} people don’t order, it all comes back.
-          </span>
-        </p>
+        <p>If not enough people order, you get all {dollars(t.price)} back.</p>
       </Screen>
     );
   }
-  const full = p.orders === t.places;
   return (
     <Screen
       top={[`Order ${String(place).padStart(3, "0")}`, `${dollars(locked)} locked`]}
-      picture={<Street n={place} state="shut" height={214} />}
+      picture={<Street n={place} state="shut" height={270} />}
       actions={
         <Small>
-          If {t.shop} hasn’t said it’s delivered by {day(t.deliver_by + t.grace)}, your {dollars(locked)}{" "}
-          comes back.
+          If the shop hasn’t delivered by {day(t.deliver_by + t.grace)}, you get {dollars(locked)} back.
         </Small>
       }
     >
-      <h1 className="text-[34px]">It’s being made</h1>
-      <ol className="pt-1.5">
-        <Stop state="done" title="You paid" />
-        <Stop state="done" title={full ? `All ${t.places} places taken` : `${p.orders} people have ordered`}>
-          {t.shop} got {dollars(t.upfront * BigInt(p.orders))} to make them.
-        </Stop>
-        <Stop state="now" title="Being made">
-          Due at your door by {day(t.deliver_by)}
-        </Stop>
-        <Stop state="next" title="Nine buyers are asked">
-          It might be you
-        </Stop>
-        <Stop state="next" title="Paid, or your money back">
-          Happens by itself
-        </Stop>
-      </ol>
+      <h1 className="text-[42px]">It’s being made</h1>
+      <p className="text-lg">
+        It should arrive by {day(t.deliver_by)}. Then nine buyers are asked if it came. You might be one.
+      </p>
     </Screen>
-  );
-}
-
-function Stop({
-  state,
-  title,
-  children,
-}: {
-  state: "done" | "now" | "next";
-  title: string;
-  children?: ReactNode;
-}) {
-  const dot = {
-    done: "bg-lit",
-    now: "bg-tom",
-    next: "border-3 border-rule",
-  }[state];
-  return (
-    <li className="group flex gap-3.5">
-      <div className="flex flex-col items-center">
-        <span className={`flex size-[26px] items-center justify-center rounded-full ${dot}`}>
-          {state === "done" && <Icon name="tick" size={17} weight={3} />}
-        </span>
-        <span className="min-h-4 w-[3px] flex-1 bg-rule group-last:hidden" />
-      </div>
-      <div className="pb-4 group-last:pb-0">
-        <div className="text-lg font-bold leading-[26px]">{title}</div>
-        {children && <div className="text-[15px] text-soft">{children}</div>}
-      </div>
-    </li>
   );
 }
 
@@ -342,24 +283,19 @@ function Asking({
   }
   if (mine) {
     const change = (
-      <>
-        <Small>It stays hidden until everyone’s been asked. That’s in {time}.</Small>
-        <button type="button" className={quietLink} onClick={() => setChanging(true)}>
-          Change my answer
-        </button>
-      </>
+      <button type="button" className={quietLink} onClick={() => setChanging(true)}>
+        Change my answer
+      </button>
     );
     return said ? (
-      <Screen picture={<Street n={place} state="open" height={372} lamp />} actions={change}>
-        <h1 className="text-[42px]">Good. Enjoy it.</h1>
-        <p className="text-lg">Your answer is in. We’re waiting for the others.</p>
+      <Screen picture={<Street n={place} state="open" height={300} lamp />} actions={change}>
+        <h1 className="text-[42px]">Thanks. You said yes.</h1>
+        <p className="text-lg">Results in {time}.</p>
       </Screen>
     ) : (
-      <Screen picture={<Street n={place} state="shut" height={372} />} actions={change}>
-        <h1 className="text-[42px]">Sorry to hear that</h1>
-        <p className="text-lg">
-          Your answer is in. If enough of the others say the same, everyone gets their locked money back.
-        </p>
+      <Screen picture={<Street n={place} state="shut" height={300} />} actions={change}>
+        <h1 className="text-[42px]">Thanks. You said no.</h1>
+        <p className="text-lg">Results in {time}.</p>
       </Screen>
     );
   }
@@ -369,18 +305,16 @@ function Asking({
       top={top}
       picture={<AskedNow p={p} />}
       actions={
-        <ButtonLink href={`/p/${p.id}/draw`}>See how they were picked</ButtonLink>
+        <Link href={`/p/${p.id}/draw`} className={quietLink}>
+          See how they were picked
+        </Link>
       }
     >
       <h1 className="text-4xl">
-        {p.split ? "More buyers are being asked" : "Nine buyers are being asked"}
+        {p.split ? "Asking more buyers: did it come?" : "Asking nine buyers: did it come?"}
       </h1>
-      <p>
-        {place && !p.asked.includes(place) ? "You weren’t picked this time. " : ""}They were drawn at random, and nobody could know who
-        beforehand.
-      </p>
-      <p className="font-bold">
-        {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. We’ll all see what they said in {time}.
+      <p className="text-lg">
+        {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. Results in {time}.
       </p>
     </Screen>
   );
@@ -403,7 +337,6 @@ function DidItCome({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   useTop(place);
-  const locked = (p.terms.price - p.terms.upfront) * BigInt(p.orders);
 
   async function say(came: boolean) {
     setBusy(true);
@@ -421,7 +354,7 @@ function DidItCome({
 
   return (
     <Screen
-      picture={<Street n={place} state="shut" height={330} lamp />}
+      picture={<Street n={place} state="shut" height={270} lamp />}
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
@@ -435,14 +368,13 @@ function DidItCome({
               </Button>
             </>
           )}
-          <Small>You have {time}. Your answer stays hidden until everyone’s been asked.</Small>
+          <Small>You have {time}. Nobody sees your answer until the end.</Small>
         </>
       }
     >
       <h1 className="text-[44px]">Did yours come?</h1>
       <p>
-        You’ve been picked from {p.orders} buyers. Your answer helps decide if {p.terms.shop} gets the{" "}
-        {dollars(locked)}.
+        {p.terms.shop} says it’s delivered. You’re one of the buyers picked to check.
       </p>
     </Screen>
   );
@@ -461,7 +393,11 @@ function Ended({
 }) {
   const { terms: t } = p;
   const locked = t.price - t.upfront;
-  const check = <ButtonLink href={`/p/${p.id}/draw`}>Check it yourself</ButtonLink>;
+  const check = (
+    <Link href={`/p/${p.id}/draw`} className={quietLink}>
+      Check it yourself
+    </Link>
+  );
   const landed = useRefunded(p, place);
 
   if (p.status === "Paid") {
@@ -471,17 +407,15 @@ function Ended({
         top={top}
         picture={<Result p={p} />}
         actions={
-          <>
-            {check}
-            <Small>The money was held on Stellar. Not by {t.shop}, and not by us.</Small>
-          </>
+          check
         }
       >
         <h1 className="text-[38px]">
-          {p.yes} of {answers(p)} said it came
+          The shop’s been paid
         </h1>
-        <p>
-          {t.shop} has been paid the {dollars(locked * BigInt(p.orders))} that was locked. All done.
+        <p className="text-lg">
+          {p.yes} of {answers(p)} buyers said it came, so {t.shop} got the locked{" "}
+          {dollars(locked * BigInt(p.orders))}.
         </p>
       </Screen>
     );
@@ -511,7 +445,7 @@ function Ended({
         </h1>
         <p>
           {p.orders < t.minimum
-            ? `${p.orders} people ordered and ${t.shop} needed ${t.minimum}, so it isn’t going ahead. Nobody lost anything.`
+            ? `${p.orders} people ordered and ${t.shop} needed ${t.minimum}, so it isn’t going ahead.`
             : `${t.shop} isn’t going ahead with it, so everyone has their ${whole ? "" : "locked "}money back.`}
         </p>
       </Screen>
@@ -521,17 +455,16 @@ function Ended({
     <Screen ground="pale" top={top} picture={<Result p={p} onLight />} actions={check}>
       <h1 className="text-[42px]">{place ? `Your ${back} is ${landed ? "back" : "on its way back"}` : "Buyers got their money back"}</h1>
       <p>
-        Only {p.yes} of {answers(p)} said it came, and it took {needed(answers(p))}, so {t.shop} wasn’t paid. All {p.orders} buyers are
-        getting their locked money back.
+        Only {p.yes} of {answers(p)} buyers said it came. The shop needed {needed(answers(p))}, so it wasn’t paid.
       </p>
       {place && (
         <dl>
           <Row big label={landed ? "Back with you" : "Coming back to you"} value={back} />
           {t.upfront > 0n && (
             <Row
-              label={`Went to ${t.shop} at the start`}
+              label="Spent by the shop"
               value={dollars(t.upfront)}
-              note="This part wasn’t covered"
+              note="You don’t get this part back"
             />
           )}
         </dl>
