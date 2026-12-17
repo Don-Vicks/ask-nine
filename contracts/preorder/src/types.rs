@@ -10,9 +10,11 @@ pub const FIRST_PAID: u32 = 7;
 pub const FIRST_REFUNDED: u32 = 3;
 /// Answers needed when the first nine are split: 12 more, 14 of 21 decides.
 pub const FULL_ASK: u32 = 21;
-/// Draws before the answers so far have to do, and the fewest that can.
+/// Draws before the answers so far have to do.
 pub const MAX_BATCHES: u32 = 8;
-pub const MIN_ANSWERS: u32 = 3;
+/// The seller is never paid on fewer answers than this. Otherwise a few fake
+/// buyers could win when real ones stay silent.
+pub const MIN_ANSWERS: u32 = 7;
 /// The random number comes out this long after it's asked for. Longer than a
 /// ledger's clock can be off, so nobody can have seen it.
 pub const DRAW_DELAY: u64 = 60;

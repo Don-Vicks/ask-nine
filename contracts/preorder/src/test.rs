@@ -523,9 +523,10 @@ fn silent_buyers_are_replaced_by_new_ones() {
 #[test]
 fn when_everyone_has_been_asked_two_in_three_answers_decides() {
     for (yes, no, end) in [
-        (2, 1, Status::Paid),
-        (1, 2, Status::Refunded),
-        (2, 0, Status::Refunded), // too few answers to pay on
+        (5, 2, Status::Paid),
+        (4, 3, Status::Refunded),
+        (7, 0, Status::Paid),
+        (6, 0, Status::Refunded), // too few answers to pay on
         (0, 0, Status::Refunded),
     ] {
         let w = World::asking(20);
@@ -545,7 +546,7 @@ fn when_everyone_has_been_asked_two_in_three_answers_decides() {
 #[test]
 fn asking_stops_after_eight_groups() {
     let w = World::asking(200);
-    assert_eq!(w.reply(3, 0), Status::Drawing);
+    assert_eq!(w.reply(7, 0), Status::Drawing);
     for _ in 2..MAX_BATCHES {
         w.draw();
         assert_eq!(w.reply(0, 0), Status::Drawing);
@@ -553,6 +554,21 @@ fn asking_stops_after_eight_groups() {
     w.draw();
     assert_eq!(w.reply(0, 0), Status::Paid);
     assert_eq!(w.get().batches, MAX_BATCHES);
+}
+
+#[test]
+fn a_few_yes_answers_and_silence_refunds_every_buyer() {
+    let w = World::asking(200);
+    // One yes from each of the first six groups, and nobody else answers.
+    for group in 1..MAX_BATCHES {
+        assert_eq!(w.reply((group <= 6) as u32, 0), Status::Drawing);
+        w.draw();
+    }
+    assert_eq!(w.reply(0, 0), Status::Refunded);
+    assert_eq!((w.get().yes, w.get().no), (MIN_ANSWERS - 1, 0));
+    w.refund_all();
+    assert!(w.buyers.iter().all(|b| w.balance(b) == LOCKED));
+    assert_eq!(w.held(), 0);
 }
 
 // --- Answers ---

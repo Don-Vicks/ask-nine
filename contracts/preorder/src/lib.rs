@@ -427,7 +427,7 @@ fn verdict(p: &mut Preorder) -> Option<bool> {
     }
     let nobody_left = p.asked.len() >= p.orders || p.batches >= MAX_BATCHES;
     if answers == target(p) || nobody_left {
-        // Two in three. With all 21 answers, that's 14.
+        // Two in three, if enough people answered. With all 21, that's 14.
         return Some(answers >= MIN_ANSWERS && p.yes * 3 >= answers * 2);
     }
     None
