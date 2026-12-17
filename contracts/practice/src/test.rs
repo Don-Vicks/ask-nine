@@ -59,8 +59,9 @@ fn practice_buyers_order_with_practice_money() {
     env.set_auths(&[]);
 
     let person = Address::generate(&env);
-    client.money(&person);
-    assert_eq!(TokenClient::new(&env, &token).balance(&person), ALLOWANCE);
+    client.money(&person, &MOST_MONEY);
+    assert_eq!(TokenClient::new(&env, &token).balance(&person), MOST_MONEY);
+    assert!(client.try_money(&person, &(MOST_MONEY + 1)).is_err());
 
     for _ in 0..4 {
         client.fill(&id, &PRICE, &5);

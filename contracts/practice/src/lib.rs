@@ -13,8 +13,8 @@ use soroban_sdk::{
     token::StellarAssetClient, Address, Bytes, BytesN, Env, Vec,
 };
 
-/// What one person gets to practise with: $120.
-pub const ALLOWANCE: i128 = 120 * 10_000_000;
+/// The most practice money anyone can ask for at once: $10,000.
+pub const MOST_MONEY: i128 = 10_000 * 10_000_000;
 pub const MAX_BOTS_PER_CALL: u32 = 5;
 
 #[contractclient(name = "BotClient")]
@@ -66,8 +66,11 @@ impl Practice {
     }
 
     /// Anyone: get practice money.
-    pub fn money(env: Env, to: Address) {
-        StellarAssetClient::new(&env, &setup(&env).token).mint(&to, &ALLOWANCE);
+    pub fn money(env: Env, to: Address, amount: i128) {
+        if amount > MOST_MONEY {
+            panic_with_error!(&env, Error::TooMany);
+        }
+        StellarAssetClient::new(&env, &setup(&env).token).mint(&to, &amount);
     }
 
     /// Anyone: add practice buyers to a preorder.
