@@ -153,6 +153,14 @@ export function keepDraft(id: bigint, draft: Draft | null) {
 
 /** Whether the shop has an address, and we have an email, as far as this browser knows. */
 export type Told = "nothing" | "address" | "email" | null;
+const TOLD = "ask-nine:told";
+
+/** Keeps `set` up to date when this browser saves or loses an address. */
+export function onTold(set: () => void) {
+  window.addEventListener(TOLD, set);
+  return () => window.removeEventListener(TOLD, set);
+}
+
 const toldKey = (id: bigint, person: string) => `ask-nine:told:${id}:${person}`;
 
 export function readTold(id: bigint, person: string): Told {
@@ -166,6 +174,8 @@ export function readTold(id: bigint, person: string): Told {
 export function keepTold(id: bigint, person: string, told: "nothing" | "address" | "email") {
   try {
     localStorage.setItem(toldKey(id, person), told);
+    // The order screen can be showing already, while the address is still on its way.
+    window.dispatchEvent(new Event(TOLD));
   } catch {
     // They can still open their details and look.
   }

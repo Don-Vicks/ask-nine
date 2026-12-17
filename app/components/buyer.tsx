@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
@@ -15,6 +15,7 @@ import {
   type Draft,
   keepDraft,
   keepTold,
+  onTold,
   readDraft,
   readTold,
   type Told,
@@ -422,6 +423,7 @@ function Waiting({
   const locked = t.price - t.upfront;
   const asks = ready.store && !practice;
   const [told, setTold] = useState(() => readTold(p.id, me.address));
+  useEffect(() => onTold(() => setTold(readTold(p.id, me.address))), [p.id, me.address]);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
