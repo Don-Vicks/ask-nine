@@ -14,7 +14,9 @@ The seller can't choose who's asked, because the pick uses a public random numbe
 
 ## Try it
 
-You need Node 22 or later. The contracts are already on Stellar's test network, and the app talks to them directly. There's no server and nothing to set up.
+Open **https://ask-nine-blue.vercel.app**. It's all practice money, and you don't need a wallet or an account.
+
+To run it yourself, you need Node 22 or later. The contracts are already on Stellar's test network, and the app talks to them directly. There's no server and nothing to set up.
 
 ```bash
 cd app && npm install && npm run dev
