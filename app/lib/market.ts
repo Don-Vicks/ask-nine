@@ -258,9 +258,6 @@ export class Market {
           { type },
         ),
       );
-    while (answers.length) {
-      const some = answers.splice(0, PRACTICE_PER_CALL);
-      await this.chain.send(this.#practice, "answer", [u64(p.id), list(some)]);
-    }
+    return this.chain.send(this.#practice, "answer", [u64(p.id), list(answers)]);
   }
 }
