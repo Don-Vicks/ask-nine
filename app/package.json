@@ -10,7 +10,8 @@
     "test": "node --test --experimental-strip-types \"lib/**/*.test.ts\"",
     "types": "tsc --noEmit",
     "deploy": "node --experimental-strip-types scripts/deploy.ts",
-    "play": "node --experimental-strip-types scripts/play.ts"
+    "play": "node --experimental-strip-types scripts/play.ts",
+    "fakes": "node --experimental-strip-types scripts/fakes.ts"
   },
   "dependencies": {
     "@noble/curves": "2.2.0",
