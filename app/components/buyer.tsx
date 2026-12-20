@@ -24,7 +24,7 @@ import {
 import { Doors, LoneDoor, Logo, Street } from "./doors";
 import { Fingerprint } from "./fingerprint";
 import { ItemPicture } from "./item";
-import { answers, AskedNow, Counting, Drawing, isSoon, Result, useGroup, usePart } from "./results";
+import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule, useGroup, usePart } from "./results";
 import {
   Button,
   ButtonLink,
@@ -78,7 +78,7 @@ export function BuyerScreen(props: Props) {
   const locked = p.terms.price - p.terms.upfront;
   const over = p.status === "Paid" || p.status === "Refunded";
   const top: Top = place
-    ? [`Order ${String(place).padStart(3, "0")}`, over ? null : `${dollars(locked)} locked`]
+    ? [p.terms.item, over ? null : `${dollars(locked)} held`]
     : [p.terms.item];
 
   if (signing) {
@@ -186,7 +186,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   if (step === "whatif") {
     return (
       <Screen back={() => setStep("item")} actions={order}>
-        <h1 className="text-4xl">How is it decided?</h1>
+        <h1 className="text-[32px]">How is it decided?</h1>
         <p>
           When the shop says it’s delivered, nine random buyers are asked if theirs came.
           {!practice && ` You’d get ${left(Number(t.answer_secs), 0)} to answer.`}
@@ -194,7 +194,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         <div className="grid grid-cols-[60px_1fr] items-center gap-x-4.5 gap-y-2 pt-1">
           <LoneDoor n={61} state="open" />
           <Case title="7 or more say yes">The shop gets the locked money.</Case>
-          <LoneDoor n={64} state="shut" />
+          <LoneDoor n={64} state="no" />
           <Case title="3 or fewer say yes">Everyone gets their {dollars(locked)} back.</Case>
           <LoneDoor n={32} state="asked" />
           <Case title="In between">{secondAsk(t.places)} more buyers are asked.</Case>
@@ -234,7 +234,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
           : undefined
       }
       picture={
-        <div className="h-[220px] shrink-0">
+        <div className="mx-6 mt-1 h-[220px] shrink-0 overflow-hidden rounded-[18px]">
           <ItemPicture id={p.id} item={t.item} />
         </div>
       }
@@ -249,18 +249,18 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         </>
       }
     >
-      <div className="flex items-start justify-between gap-3 text-[32px] font-extrabold leading-none">
-        <h1 className="min-w-0 break-words">{t.item}</h1>
-        <span className="tracking-[-0.03em]">{dollars(t.price)}</span>
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="min-w-0 break-words text-[26px]">{t.item}</h1>
+        <span className="font-mono text-[24px] font-semibold">{dollars(t.price)}</span>
       </div>
       <p className="break-words text-soft">
         {t.shop}. Arrives by {day(t.deliver_by)}.
       </p>
       {listing?.description && <p className="whitespace-pre-line break-words">{listing.description}</p>}
       {t.upfront > 0n ? (
-        <Split upfront={t.upfront} locked={locked} />
+        <Split upfront={t.upfront} locked={locked} bond={t.bond} />
       ) : (
-        <p>All {dollars(locked)} stays locked until it comes.</p>
+        <p>All {dollars(locked)} is held until buyers confirm it came.</p>
       )}
       {unsafe && (
         <Oops>
@@ -269,11 +269,13 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         </Oops>
       )}
       <Taken p={p} closed={!!stop} />
-      <p className="text-lg font-bold">
-        If most people’s never come, everyone gets {dollars(locked + t.bond)} back
-        {t.upfront > t.bond && `, but not ${t.bond > 0n ? "all of" : ""} the ${dollars(t.upfront)}`}.
-        {t.bond > 0n && t.bond >= t.upfront && " The shop’s bond covers the part it was paid up front."}
-      </p>
+      <Note>
+        <p>
+          <b>How you’re protected.</b> When the shop says it’s delivered, 9 random buyers are asked if theirs
+          came. <b>7 yes</b> and the shop is paid. Otherwise you get <b>{dollars(locked + t.bond)} back</b>
+          {t.upfront > t.bond && `, but not ${t.bond > 0n ? "all of" : ""} the ${dollars(t.upfront)} it was paid to make it`}.
+        </p>
+      </Note>
     </Screen>
   );
 }
@@ -295,9 +297,9 @@ function Taken({ p, closed }: { p: Preorder; closed?: boolean }) {
   const { places, minimum, order_by } = p.terms;
   return (
     <div className="space-y-2">
-      <div className="h-3 overflow-hidden rounded-full bg-fog">
+      <div className="h-2 overflow-hidden rounded-full bg-dim">
         <div
-          className="h-full bg-tom transition-[width] duration-500"
+          className="h-full bg-ink transition-[width] duration-500"
           style={{ width: `${(p.orders / places) * 100}%` }}
         />
       </div>
@@ -377,7 +379,7 @@ function Pay({
         </>
       }
     >
-      <h1 className="text-4xl">Check and pay</h1>
+      <h1 className="text-[32px]">Check and pay</h1>
       <dl>
         <Row big label={<span className="break-words">{t.item}</span>} value={dollars(t.price)} />
         {t.upfront > 0n && (
@@ -391,7 +393,7 @@ function Pay({
             }
           />
         )}
-        <Row label="Locked" value={dollars(locked)} note="Back to everyone if most never come" />
+        <Row label="Held until buyers confirm" value={dollars(locked)} note="Yours back if buyers say it didn’t come" />
         <Row label="Arrives by" value={day(t.deliver_by)} />
         {!practice && (
           <Row label="Time to answer" value={left(Number(t.answer_secs), 0)} note="If you’re asked whether it came" />
@@ -505,14 +507,14 @@ function Waiting({
   if (p.orders < t.minimum) {
     return late ? (
       <Screen top={[t.item]} picture={<Street n={place} state="shut" height={270} />} actions={foot}>
-        <h1 className="text-[38px]">Not enough people ordered</h1>
-        <p className="text-lg">
+        <h1 className="text-[32px]">Not enough people ordered</h1>
+        <p>
           {t.shop} needed {t.minimum} and got {p.orders}. All {dollars(t.price)} is being sent back to you now.
         </p>
       </Screen>
     ) : (
       <Screen picture={<Street n={place} state="shut" height={missing ? 210 : 300} />} actions={actions}>
-        <h1 className="text-[42px]">You’re in</h1>
+        <h1 className="text-[34px]">You’re in</h1>
         <Taken p={p} closed={practice} />
         <p>If not enough people order, you get all {dollars(t.price)} back.</p>
         {!practice && <Remind p={p} told={told} email={ready.email} now={now} />}
@@ -521,12 +523,12 @@ function Waiting({
   }
 
   const last = t.deliver_by + t.grace;
-  const top: Top = [`Order ${String(place).padStart(3, "0")}`, `${dollars(locked)} locked`];
+  const top: Top = [t.item, `${dollars(locked)} held`];
   if (now > Number(last)) {
     return (
       <Screen top={top} picture={<Street n={place} state="shut" height={270} />} actions={foot}>
-        <h1 className="text-[38px]">It wasn’t delivered in time</h1>
-        <p className="text-lg">Your {dollars(locked)} is being sent back to you now.</p>
+        <h1 className="text-[32px]">It wasn’t delivered in time</h1>
+        <p>Your {dollars(locked)} is being sent back to you now.</p>
       </Screen>
     );
   }
@@ -539,19 +541,19 @@ function Waiting({
         <>
           {!overdue && (
             <Small>
-              If the shop hasn’t said it’s delivered by {day(last)}, you get {dollars(locked)} back.
+              If the shop hasn’t said it’s delivered by {day(last)}, you get {dollars(locked + t.bond)} back.
             </Small>
           )}
           {actions}
         </>
       }
     >
-      <h1 className="text-[42px]">
+      <h1 className="text-[34px]">
         {overdue ? "It’s running late" : late || p.orders === t.places ? "It’s being made" : "It’s going ahead"}
       </h1>
-      <p className="text-lg">
+      <p>
         {overdue
-          ? `It should have arrived by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, you get ${dollars(locked)} back.`
+          ? `It should have arrived by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, you get ${dollars(locked + t.bond)} back.`
           : `It should arrive by ${day(t.deliver_by)}. Then nine buyers are asked if it came. You might be one.`}
       </p>
       {!practice && <Remind p={p} told={told} email={ready.email} now={now} />}
@@ -663,11 +665,11 @@ function Asking({
           </>
         }
       >
-        <h1 className="text-[42px]">
+        <h1 className="text-[34px]">
           {said === undefined ? "You’ve answered" : `Thanks. You said ${said ? "yes" : "no"}.`}
         </h1>
         {said === undefined && <p>Your answer is sealed until the end, so we can’t show you what you said.</p>}
-        <p className="text-lg">{results}</p>
+        <p>{results}</p>
       </Screen>
     );
   }
@@ -686,12 +688,13 @@ function Asking({
         </>
       }
     >
-      <h1 className="text-4xl">
+      <h1 className="text-[32px]">
         {p.batches > 1 ? "Asking more buyers: did it come?" : "Asking nine buyers: did it come?"}
       </h1>
-      <p className="text-lg">
+      <p>
         {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. {results}
       </p>
+      <Rule p={p} />
       {signIn && <p>If you ordered this, you could be one of them.</p>}
       {!practice && part && PART[part] && <p>{PART[part]}</p>}
     </Screen>
@@ -762,10 +765,11 @@ function DidItCome({
         </>
       }
     >
-      <h1 className="text-[44px]">Did yours come?</h1>
+      <h1 className="text-[34px]">Did your {p.terms.item} arrive?</h1>
       <p>
         {p.terms.shop} says it’s delivered. You’re one of the buyers picked to check.
       </p>
+      <Rule p={p} />
     </Screen>
   );
 }
@@ -804,10 +808,10 @@ function Ended({
   if (p.status === "Paid") {
     return (
       <Screen ground="wall" top={top} picture={<Result p={p} />} actions={check}>
-        <h1 className="text-[38px]">The shop’s been paid</h1>
-        <p className="text-lg">
-          {p.yes} of {answers(p)} buyers said it came, so {t.shop} got the locked{" "}
-          {dollars(locked * BigInt(p.orders))}.
+        <h1 className="text-[32px]">The shop’s been paid</h1>
+        <p>
+          {p.yes} of {answers(p)} buyers said it came. {needed(answers(p), p.split)} were needed, so {t.shop} got
+          the held {dollars(locked * BigInt(p.orders))}.
         </p>
         {own && <p>{own}</p>}
         {!practice && place && part !== "yes" && <p>Didn’t get yours? Ask {t.shop} about it. This can’t be undone.</p>}
@@ -834,7 +838,7 @@ function Ended({
         }
         actions={practice ? <ButtonLink href="/">Done</ButtonLink> : foot}
       >
-        <h1 className="text-[40px]">
+        <h1 className="text-[34px]">
           {place
             ? `${p.refund === t.price ? "All" : "Your"} ${back} is ${landed ? "back with you" : "on its way back"}`
             : `Buyers get ${back} back`}
@@ -846,7 +850,7 @@ function Ended({
   }
   return (
     <Screen ground="pale" top={top} picture={<Result p={p} onLight />} actions={check}>
-      <h1 className="text-[42px]">
+      <h1 className="text-[34px]">
         {place ? `Your ${back} is ${landed ? "back" : "on its way back"}` : "Buyers got their money back"}
       </h1>
       <p>

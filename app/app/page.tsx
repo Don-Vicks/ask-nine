@@ -1,54 +1,43 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Door, type DoorState, FRAME_ON_LIGHT, Logo } from "@/components/doors";
+import { Door, type DoorState, Logo } from "@/components/doors";
 import { ButtonLink, Nav, Split } from "@/components/ui";
 import { DOLLAR } from "@/lib/market";
 
 const wrap = "mx-auto max-w-[1120px] px-5 sm:px-8";
 const section = `${wrap} py-14 sm:py-20`;
-const row = [12, 31, 47, 68, 90, 113, 134, 158, 186];
 
 export default function Landing() {
   return (
-    <div className="bg-pale text-lg font-medium leading-[1.45]">
+    <div className="bg-pale text-lg leading-[1.5]">
       <main>
-        <header className="overflow-hidden bg-wall text-white">
+        <header className="overflow-hidden bg-white">
           <div className={wrap}>
-            <Nav light />
-            <div className="max-w-[860px] pb-12 pt-8 sm:pt-14">
-              <h1 className="text-[44px] sm:text-[76px]">Preorder. Nine random buyers decide if the shop is paid.</h1>
-              <p className="mb-8 mt-6 max-w-[640px] text-xl sm:text-[22px]">
-                The shop gets a small part to make it. The rest stays locked until nine buyers, picked at
-                random, say whether theirs came. Nobody sees an answer until all are in.
-              </p>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <ButtonLink href="/try" className="sm:w-auto">
-                  Try buying
-                </ButtonLink>
-                <ButtonLink href="/sell" look="line" className="sm:w-auto">
-                  Sell something
-                </ButtonLink>
+            <Nav />
+            <div className="grid items-center gap-10 pb-14 pt-6 sm:pt-12 lg:grid-cols-[1fr_400px] lg:gap-16">
+              <div>
+                <h1 className="text-[34px] sm:text-[64px]">Preorder. Nine random buyers decide if the shop is paid.</h1>
+                <p className="mb-8 mt-5 max-w-[600px] text-lg text-soft sm:text-xl">
+                  The shop gets a small part to make it. The rest is held until nine buyers, picked at random, say
+                  whether theirs came. Nobody sees an answer until all are in.
+                </p>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <ButtonLink href="/try" className="sm:w-[200px]">
+                    Try buying
+                  </ButtonLink>
+                  <ButtonLink href="/sell" look="line" className="sm:w-[200px]">
+                    Sell something
+                  </ButtonLink>
+                </div>
+                <p className="mt-4 text-[15px] text-soft">Practice money. Nothing to install.</p>
               </div>
-              <p className="mt-4 text-base">Practice money. Nothing to install.</p>
+              <Receipt />
             </div>
           </div>
-          <svg
-            role="img"
-            aria-label="Nine front doors in a row. Eight are open with a parcel inside"
-            viewBox="0 -10 1280 258"
-            className="block h-[150px] w-auto max-w-none sm:h-auto sm:w-full"
-          >
-            {row.map((n, i) => (
-              <g key={n} transform={`translate(${40 + i * 134} 0) scale(1.28)`}>
-                <Door n={n} state={n === 90 ? "shut" : "open"} />
-              </g>
-            ))}
-            <rect y={202} width={1280} height={46} fill="#12302C" />
-          </svg>
         </header>
 
         <section className={section}>
-          <h2 className="mb-8 text-[38px] sm:text-5xl">How it works</h2>
+          <h2 className="mb-8 text-[34px] sm:text-[44px]">How it works</h2>
           <ol className="grid gap-10 md:grid-cols-3">
             <Step art={<Split upfront={15n * DOLLAR} locked={35n * DOLLAR} />} title="1. You pay">
               A small part goes to the shop. The rest is locked.
@@ -60,7 +49,7 @@ export default function Landing() {
               When the shop says it’s delivered, nine random buyers are asked: did yours come?
             </Step>
             <Step
-              art={<Four doors={[[61, "open"], [60, "open"], [35, "open"], [64, "shut"]]} />}
+              art={<Four doors={[[61, "open"], [60, "open"], [35, "open"], [64, "no"]]} />}
               title="3. Paid, or refunded"
             >
               If seven say yes, the shop gets the locked money. If most say no, buyers get it back.
@@ -123,7 +112,7 @@ function Step({ art, title, children }: { art: ReactNode; title: string; childre
   return (
     <li>
       <div className="flex h-[130px] items-center sm:h-[170px]">{art}</div>
-      <h3 className="mb-2 mt-4 text-[26px]">{title}</h3>
+      <h3 className="mb-2 mt-4 text-[22px]">{title}</h3>
       <p className="text-soft">{children}</p>
     </li>
   );
@@ -131,8 +120,8 @@ function Step({ art, title, children }: { art: ReactNode; title: string; childre
 
 function Question({ ask, children }: { ask: string; children: ReactNode }) {
   return (
-    <details className="group border-t-2 border-fog last:border-b-2">
-      <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-xl font-bold [&::-webkit-details-marker]:hidden">
+    <details className="group border-t border-rule last:border-b">
+      <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
         {ask}
         <span aria-hidden className="text-3xl leading-none transition-transform group-open:rotate-45">
           +
@@ -151,12 +140,54 @@ const More = ({ href, children }: { href: string; children: ReactNode }) => (
 
 function Four({ doors }: { doors: [number, DoorState][] }) {
   return (
-    <svg aria-hidden viewBox="0 -34 460 194" className="h-full w-full">
+    <svg aria-hidden viewBox="0 30 460 124" className="h-[90px] w-full">
       {doors.map(([n, state], i) => (
         <g key={n} transform={`translate(${i * 120} 0)`}>
-          <Door n={n} state={state} frame={FRAME_ON_LIGHT} />
+          <Door n={n} state={state} />
         </g>
       ))}
     </svg>
+  );
+}
+
+/** The whole idea on one receipt: what you pay, who decides, what happened. */
+function Receipt() {
+  const said = [1, 1, 1, 0, 1, 1, 1, 1, 0];
+  return (
+    <div
+      role="img"
+      aria-label="An example: a $50 jacket. $15 to the shop, $35 held. 7 of 9 buyers said it came, so the shop was paid."
+      className="rounded-[22px] border border-rule bg-white p-6 shadow-[0_8px_30px_rgba(17,17,16,0.06)]"
+    >
+      <div className="flex items-baseline justify-between">
+        <span className="font-semibold">Harbour rain jacket</span>
+        <span className="font-mono text-xl font-semibold">$50</span>
+      </div>
+      <div className="mt-4 border-t border-dashed border-[#bdbdb8] pt-3 text-[15px]">
+        <div className="flex justify-between py-1">
+          <span>To the shop now</span>
+          <span className="font-mono">$15</span>
+        </div>
+        <div className="flex justify-between py-1 font-semibold">
+          <span>Held until buyers confirm</span>
+          <span className="font-mono">$35</span>
+        </div>
+      </div>
+      <div className="mt-4 border-t border-dashed border-[#bdbdb8] pt-4">
+        <div className="font-mono text-[12px] tracking-[0.08em] text-soft">9 RANDOM BUYERS</div>
+        <div className="mt-2.5 grid grid-cols-9 gap-1.5">
+          {said.map((yes, i) => (
+            <span
+              key={i}
+              className={`h-8 rounded-[7px] ${yes ? "bg-ink" : "border-[1.5px] border-tom bg-white"}`}
+            />
+          ))}
+        </div>
+        <div className="mt-3 flex justify-between text-[15px]">
+          <span>7 said it came</span>
+          <span className="font-semibold">Shop paid $35</span>
+        </div>
+      </div>
+    </div>
   );
 }

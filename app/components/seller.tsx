@@ -11,7 +11,7 @@ import { useSaved } from "@/lib/saved";
 import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing, useReady } from "@/lib/shop";
 import { Door, Terrace } from "./doors";
 import { DescriptionInput, PhotoInput } from "./photo-input";
-import { answers, AskedNow, Counting, Drawing, isSoon, Result } from "./results";
+import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule } from "./results";
 import { Button, ButtonLink, day, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
 
 export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
@@ -29,13 +29,13 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
     if (p.orders < t.minimum || now > Number(t.deliver_by + t.grace)) return <NotGoingAhead p={p} practice={practice} />;
     return <Making p={p} me={me} practice={practice} />;
   }
-  if (p.status === "Drawing") return <Drawing p={p} top={[t.item, `${all} locked`]} />;
+  if (p.status === "Drawing") return <Drawing p={p} top={[t.item, `${all} held`]} />;
   if (p.status === "Asking") {
-    if (now > Number(p.closes)) return <Counting p={p} top={[t.item, `${all} locked`]} />;
+    if (now > Number(p.closes)) return <Counting p={p} top={[t.item, `${all} held`]} />;
     return (
       <Screen
         ground="wall"
-        top={[t.item, `${all} locked`]}
+        top={[t.item, `${all} held`]}
         picture={<AskedNow p={p} />}
         actions={
           <>
@@ -46,13 +46,14 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           </>
         }
       >
-        <h1 className="text-[38px]">
+        <h1 className="text-[32px]">
           {p.batches > 1 ? "Asking more buyers: did it come?" : "Asking nine buyers: did it come?"}
         </h1>
-        <p className="text-lg">
+        <p>
           {p.sealed} {p.sealed === 1 ? "has" : "have"} answered.{" "}
           {isSoon(p.closes, now) ? `Results in ${left(Number(p.closes), now)}.` : `They have until ${when(p.closes)}.`}
         </p>
+        <Rule p={p} />
         {!practice && <p>You’re only paid if at least {FEWEST_ANSWERS} answer. A reminder helps.</p>}
       </Screen>
     );
@@ -62,7 +63,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
       <Screen
         ground="lit"
         picture={
-          <div className="bg-wall pb-5 pt-5 text-white">
+          <div className="bg-wall pb-5 pt-5 text-ink">
             <Result p={p} />
           </div>
         }
@@ -72,8 +73,8 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           </Link>
         }
       >
-        <h1 className="text-[44px]">You’ve been paid {all}</h1>
-        <p className="text-lg">
+        <h1 className="text-[34px]">You’ve been paid {all}</h1>
+        <p>
           {p.yes} of {answers(p)} buyers said it came.
         </p>
         <dl>
@@ -92,7 +93,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
       picture={<Result p={p} onLight />}
       actions={<Link href={`/p/${p.id}/draw`} className={quietLink}>See how they were picked</Link>}
     >
-      <h1 className="text-[40px]">
+      <h1 className="text-[34px]">
         {answers(p) < FEWEST_ANSWERS ? "Too few buyers answered" : `Only ${p.yes} of ${answers(p)} said it came`}
       </h1>
       <p>
@@ -120,7 +121,7 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
       top={[t.item]}
       actions={<ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>}
     >
-      <h1 className="text-[40px]">
+      <h1 className="text-[34px]">
         {late ? "Time ran out" : p.status === "Open" && now > Number(t.order_by) ? "Not enough people ordered" : "It isn’t going ahead"}
       </h1>
       {late && <p>You had until {when(t.deliver_by + t.grace)} to say they’d been delivered.</p>}
@@ -129,7 +130,7 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
           It needed {t.minimum} orders and got {p.orders}.
         </p>
       )}
-      <p className="text-lg">
+      <p>
         {p.orders === 0
           ? "Nobody had ordered, so there’s no money to give back."
           : ahead
@@ -182,10 +183,10 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
         </>
       }
     >
-      <h1 className="text-[56px]">
+      <h1 className="text-[34px]">
         {p.orders} order{p.orders === 1 ? "" : "s"}
       </h1>
-      <p className="text-lg">
+      <p>
         {more > 0
           ? `${more} more by ${day(t.order_by)} and it goes ahead. If not, buyers get all their money back.`
           : `It’s going ahead. ${places} ${places === 1 ? "place" : "places"} left.`}
@@ -280,8 +281,8 @@ function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => void })
         </>
       }
     >
-      <h1 className="text-[42px]">Call it off?</h1>
-      <p className="text-lg">
+      <h1 className="text-[34px]">Call it off?</h1>
+      <p>
         {p.orders === 0
           ? "Nobody has ordered yet, so there’s no money to give back."
           : ahead
@@ -340,7 +341,7 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
         </>
       }
     >
-      <h1 className="text-4xl">What buyers see</h1>
+      <h1 className="text-[32px]">What buyers see</h1>
       <PhotoInput value={photo ?? before} saved={before} onChange={(next) => setPhoto(next || undefined)} />
       <DescriptionInput value={words ?? listing?.description ?? ""} onChange={setWords} />
       <Small>Once someone orders, these can’t change. The price and dates already can’t.</Small>
@@ -406,8 +407,8 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
           </>
         }
       >
-        <h1 className="pt-5 text-[42px]">Has everyone got theirs?</h1>
-        <p className="text-lg">
+        <h1 className="pt-5 text-[34px]">Has everyone got theirs?</h1>
+        <p>
           Nine random buyers will be asked. You can only do this once, so wait until they’ve all landed.
         </p>
         <Note>
@@ -444,7 +445,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
         </>
       }
     >
-      <h1 className="text-[42px]">{late ? "Have they been delivered?" : `${p.orders} sold. Now make them.`}</h1>
+      <h1 className="text-[34px]">{late ? "Have they been delivered?" : `${p.orders} sold. Now make them.`}</h1>
       {late && (
         <p>
           They were due by {day(t.deliver_by)}. If you don’t say they’re delivered by <b>{when(last)}</b>, buyers get{" "}
@@ -453,7 +454,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
       )}
       <dl>
         {t.upfront > 0n && <Row big label="Yours now" value={dollars(t.upfront * BigInt(p.orders))} />}
-        <Row label="Locked" value={all} note="Yours when buyers say it came" />
+        <Row label="Held until buyers confirm" value={all} note="Yours when buyers say it came" />
         {!late && (
           <Row
             label="Deliver by"
@@ -514,7 +515,7 @@ function Addresses({ p, list, back }: { p: Preorder; list: Delivery[]; back: () 
         )
       }
     >
-      <h1 className="text-4xl">Where to send them</h1>
+      <h1 className="text-[32px]">Where to send them</h1>
       {missing > 0 && (
         <Note>
           <p>
