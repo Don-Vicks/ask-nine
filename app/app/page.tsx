@@ -16,10 +16,10 @@ export default function Landing() {
           <div className={wrap}>
             <Nav light />
             <div className="max-w-[860px] pb-12 pt-8 sm:pt-14">
-              <h1 className="text-[44px] sm:text-[76px]">Preorder. The shop gets paid when it comes.</h1>
+              <h1 className="text-[44px] sm:text-[76px]">Preorder. Nine random buyers decide if the shop is paid.</h1>
               <p className="mb-8 mt-6 max-w-[640px] text-xl sm:text-[22px]">
-                The shop gets a small part to make it. The rest stays locked. If most people’s never come,
-                everyone gets it back.
+                The shop gets a small part to make it. The rest stays locked until nine buyers, picked at
+                random, say whether theirs came. Nobody sees an answer until all are in.
               </p>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/try" className="sm:w-auto">
