@@ -90,7 +90,7 @@ function Checked({ id }: { id: bigint }) {
 
   return (
     <main className="grid gap-10 pb-16 pt-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14 md:pt-8">
-      <div className="self-start rounded-box bg-wall px-6 pb-7 pt-8 text-white">
+      <div className="self-start rounded-box bg-wall px-6 pb-7 pt-8 text-ink">
         {over ? <Result p={p} /> : p.status === "Asking" ? <AskedNow p={p} /> : null}
         <p className="mt-5 text-center text-base font-semibold">
           <Link href={`/p/${p.id}`} className="underline">
@@ -175,7 +175,7 @@ function Check({ ok, title, children }: { ok: boolean | null; title: string; chi
   return (
     <li className="flex gap-3.5 border-t-2 border-rule py-4.5">
       <span
-        className={`flex size-[30px] shrink-0 items-center justify-center rounded-full ${ok === null ? "border-2 border-rule" : ok ? "bg-lit" : "bg-tom"}`}
+        className={`flex size-[30px] shrink-0 items-center justify-center rounded-full ${ok === null ? "border-2 border-rule" : ok ? "bg-lit text-white" : "bg-tom text-white"}`}
       >
         {ok !== null && <Icon name={ok ? "tick" : "cross"} size={19} weight={3} />}
       </span>

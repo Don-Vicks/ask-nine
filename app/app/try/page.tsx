@@ -44,7 +44,7 @@ export default function Try() {
         }
         actions={problem && <Button onClick={start}>Try again</Button>}
       >
-        <h1 className="text-4xl">Getting a jacket ready for you to buy</h1>
+        <h1 className="text-[32px]">Getting a jacket ready for you to buy</h1>
         <p>Usually under a minute. You’ll use practice money.</p>
         {problem && <Oops>{problem}</Oops>}
       </Screen>

@@ -23,7 +23,7 @@ export default function Broke({ reset }: { reset: () => void }) {
           </>
         }
       >
-        <h1 className="text-4xl">This page stopped working</h1>
+        <h1 className="text-[32px]">This page stopped working</h1>
         <p>Your money and orders aren’t kept on this page, so they’re safe.</p>
       </Screen>
     </Stage>

@@ -47,7 +47,7 @@ function Live({ id }: { id: bigint }) {
             />
           }
         >
-          <h1 className="text-4xl">{isError ? "The connection dropped" : "One moment"}</h1>
+          <h1 className="text-[32px]">{isError ? "The connection dropped" : "One moment"}</h1>
         </Screen>
       </Stage>
     );
@@ -97,7 +97,7 @@ const Missing = () => (
         />
       }
     >
-      <h1 className="text-4xl">There’s no preorder with that number</h1>
+      <h1 className="text-[32px]">There’s no preorder with that number</h1>
       <p>Check the link you were sent.</p>
     </Screen>
   </Stage>

@@ -17,7 +17,7 @@ export default function NotFound() {
         }
         actions={<ButtonLink href="/">Go to the start</ButtonLink>}
       >
-        <h1 className="text-4xl">There’s nothing here</h1>
+        <h1 className="text-[32px]">There’s nothing here</h1>
         <p>Check the link you were sent.</p>
       </Screen>
     </Stage>

@@ -92,7 +92,7 @@ export function List({
             <li key={String(id)}>
               <Link
                 href={`/p/${id}`}
-                className={`block rounded-box px-5 py-4 hover:opacity-90 ${line.act ? "bg-lit" : "bg-white"}`}
+                className={`block rounded-box px-5 py-4 hover:opacity-90 ${line.act ? "bg-lit text-white" : "bg-white"}`}
               >
                 <span className="flex items-baseline justify-between gap-3">
                   <b className="min-w-0 break-words text-xl leading-tight">{terms?.item ?? `Preorder ${id}`}</b>

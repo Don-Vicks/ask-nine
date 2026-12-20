@@ -3,19 +3,20 @@
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ink: #12302c; /* Night: words */
-  --color-wall: #1b4b44; /* Street: the picture, the locked money */
-  --color-dim: #2c655c;
-  --color-lit: #ffd35c; /* Porch light: the one thing to press, and yes */
-  --color-tom: #e8492e; /* Front door: no, and where things are now */
-  --color-pale: #e6f0ea; /* Morning: the ground */
-  --color-fog: #cfe3da; /* Notes */
-  --color-soft: #45645d;
-  --color-rule: #bfd2c8;
+  --color-ink: #111110; /* Ink: words */
+  --color-wall: #f3f2ee; /* Paper: pictures and panels */
+  --color-dim: #dcdbd5;
+  --color-lit: #111110; /* The one thing to press, and yes */
+  --color-tom: #b93c12; /* No, and where things are now */
+  --color-pale: #ededea; /* The ground */
+  --color-fog: #f3f2ee; /* Notes */
+  --color-soft: #5e5e58;
+  --color-rule: #dcdbd5;
   --color-transparent: transparent;
   --color-current: currentColor;
-  --font-sans: var(--font-bricolage), Verdana, sans-serif;
-  --radius-box: 6px;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
+  --radius-box: 14px;
 }
 
 @layer base {
@@ -27,9 +28,9 @@
   h1,
   h2,
   h3 {
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
     text-wrap: balance;
   }
   a {

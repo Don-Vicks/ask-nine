@@ -81,13 +81,13 @@ export function Fingerprint({
         </>
       }
     >
-      <div className="mb-5 mt-8 flex size-[104px] items-center justify-center rounded-full bg-lit">
+      <div className="mb-5 mt-8 flex size-[104px] items-center justify-center rounded-full bg-lit text-white">
         <Icon name="finger" size={58} weight={1.8} />
       </div>
-      <h1 className="text-[38px]">
+      <h1 className="text-[32px]">
         {works === false ? "No fingerprint here" : returning ? "Welcome back" : "Make your account"}
       </h1>
-      <p className="text-lg">
+      <p>
         {works === false ? "This browser can’t check your fingerprint or your face." : children}
       </p>
       {works !== false && <Small>Use your face instead, if that’s how you unlock this device.</Small>}

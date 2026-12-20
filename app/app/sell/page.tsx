@@ -161,7 +161,7 @@ function Sell({ practice }: { practice: boolean }) {
             </>
           }
         >
-          <h1 className="pt-5 text-4xl">Your preorder is open</h1>
+          <h1 className="pt-5 text-[32px]">Your preorder is open</h1>
           <p>
             {busy
               ? "Now adding your details to it."
@@ -202,7 +202,7 @@ function Sell({ practice }: { practice: boolean }) {
             </>
           }
         >
-          <h1 className="text-4xl">Look right?</h1>
+          <h1 className="text-[32px]">Look right?</h1>
           <p>You can’t change these later.</p>
           <dl>
             <Row big label={<span className="break-words">{terms.item}</span>} value={dollars(terms.price)} />
@@ -303,7 +303,7 @@ function Sell({ practice }: { practice: boolean }) {
           </>
         }
       >
-        <h1 className="text-4xl">What are you selling?</h1>
+        <h1 className="text-[32px]">What are you selling?</h1>
         {practice && <p>This is practice. We’ve filled it in, and pretend buyers will order.</p>}
         {field("item", "Item", { inputMode: "text", hint: "Wool scarf" })}
         {field("shop", "Your shop", { inputMode: "text", hint: "The name buyers know" })}

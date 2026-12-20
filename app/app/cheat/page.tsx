@@ -53,12 +53,12 @@ export default function Cheat() {
       : "Caught. The $7,000 went back.";
 
   return (
-    <div className="min-h-dvh bg-wall text-lg font-medium leading-[1.45] text-white">
+    <div className="min-h-dvh bg-white text-lg leading-[1.45] text-ink">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
-        <Nav light />
+        <Nav />
         <main className="grid gap-10 pb-16 pt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
           <div>
-            <h1 className="text-[44px] sm:text-[56px]">You’re the crook</h1>
+            <h1 className="text-[34px] sm:text-[56px]">You’re the crook</h1>
             <p className="mb-7 mt-4 text-[19px]">
               You sold 200 jackets and sent none of them. You already have $3,000, and $7,000 is
               locked. Pay some buyers to say it came, then see if you get the rest.
@@ -76,7 +76,7 @@ export default function Cheat() {
                     setBribed(n);
                     startOver();
                   }}
-                  className={`min-h-[54px] rounded-box border-2 border-lit text-[19px] font-bold ${n === bribed ? "bg-lit text-ink" : ""}`}
+                  className={`min-h-[54px] rounded-box border-2 border-lit text-[19px] font-bold ${n === bribed ? "bg-lit text-white" : ""}`}
                 >
                   {n}
                 </button>
@@ -95,7 +95,7 @@ export default function Cheat() {
                     setReplies(share);
                     startOver();
                   }}
-                  className={`min-h-[54px] rounded-box border-2 border-lit text-[19px] font-bold ${share === replies ? "bg-lit text-ink" : ""}`}
+                  className={`min-h-[54px] rounded-box border-2 border-lit text-[19px] font-bold ${share === replies ? "bg-lit text-white" : ""}`}
                 >
                   {name}
                 </button>
@@ -104,15 +104,15 @@ export default function Cheat() {
             <button
               type="button"
               onClick={() => run(1)}
-              className="mt-3.5 min-h-[62px] w-full rounded-box bg-lit text-xl font-extrabold text-ink"
+              className="mt-3.5 min-h-[62px] w-full rounded-box bg-lit text-xl font-bold text-white"
             >
               Say “delivered” and ask nine
             </button>
             <div
               aria-live="polite"
-              className={`mt-6 min-h-[132px] rounded-box px-6 py-5 ${!round ? "bg-ink" : round.paid ? "bg-lit text-ink" : "bg-tom text-ink"}`}
+              className={`mt-6 min-h-[132px] rounded-box px-6 py-5 ${!round ? "bg-ink text-white" : round.paid ? "bg-lit text-white" : "bg-tom text-white"}`}
             >
-              <p className="text-3xl font-extrabold leading-[1.05] tracking-[-0.04em]">{head}</p>
+              <p className="text-3xl font-bold leading-[1.05] tracking-[-0.04em]">{head}</p>
               <p className="mt-2 text-[19px] font-bold">
                 {!round ? (
                   "You don’t know which nine will be asked."
@@ -145,25 +145,25 @@ export default function Cheat() {
                 const said = round?.asked.get(i + 1);
                 const isBribed = pocket.has(i + 1);
                 const fill =
-                  said === "yes" ? "bg-lit" : said === "no" ? "bg-tom" : isBribed ? "bg-[#f49bb4]" : "bg-dim";
+                  said === "yes" ? "bg-lit" : said === "no" ? "bg-tom" : isBribed ? "bg-[#e8b48c]" : "bg-dim";
                 return (
                   <span
                     key={i}
-                    className={`block aspect-[5/8] rounded-b-[2px] rounded-t-full ${fill} ${said ? "ring-[3px] ring-white" : ""}`}
+                    className={`block aspect-square rounded-[4px] ${fill} ${said ? "ring-2 ring-ink ring-offset-1" : ""}`}
                   />
                 );
               })}
             </div>
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-base font-semibold">
               {[
-                ["bg-[#f49bb4]", "Bribed"],
+                ["bg-[#e8b48c]", "Bribed"],
                 ["bg-dim", "Not bribed"],
                 ["bg-lit", "Asked, said yes"],
                 ["bg-tom", "Asked, said no"],
-                ["bg-dim ring-2 ring-white", "Asked, didn’t answer"],
+                ["bg-dim ring-2 ring-ink ring-offset-1", "Asked, didn’t answer"],
               ].map(([fill, what]) => (
                 <li key={what} className="flex items-center gap-2">
-                  <span className={`h-6 w-[15px] rounded-b-[2px] rounded-t-full ${fill}`} />
+                  <span className={`size-4 rounded-[4px] ${fill}`} />
                   {what}
                 </li>
               ))}

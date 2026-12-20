@@ -104,7 +104,7 @@ export function DeliveryForm({
         </>
       }
     >
-      <h1 className="text-4xl">Where should it go?</h1>
+      <h1 className="text-[32px]">Where should it go?</h1>
       {children}
       <p>Only the shop can see this.</p>
       <form

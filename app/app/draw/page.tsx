@@ -18,7 +18,7 @@ export default function Find() {
       <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
         <Nav />
         <main className="max-w-[640px] pb-20 pt-8">
-          <h1 className="text-[44px] sm:text-[56px]">Check a draw</h1>
+          <h1 className="text-[34px] sm:text-[56px]">Check a draw</h1>
           <p className="mb-8 mt-5 text-xl">
             Your browser will fetch the random number itself, pick the nine again, and open the answers. It
             doesn’t take our word for anything.
@@ -70,7 +70,7 @@ const List = ({ title, items }: { title: string; items: { id: string; what: stri
         <li key={id} className="border-t-2 border-rule">
           <Link href={`/p/${id}/draw`} className="flex min-h-14 items-center justify-between gap-4 hover:underline">
             <span className="font-semibold">{what}</span>
-            <span className="whitespace-nowrap font-extrabold">Number {id}</span>
+            <span className="whitespace-nowrap font-bold">Number {id}</span>
           </Link>
         </li>
       ))}

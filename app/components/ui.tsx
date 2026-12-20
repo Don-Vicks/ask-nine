@@ -11,12 +11,12 @@ import { Icon, Logo } from "./doors";
 export { day, left, when } from "@/lib/words";
 
 const LOOKS = {
-  lit: "border-lit bg-lit text-ink",
+  lit: "border-lit bg-lit text-white",
   ink: "border-ink bg-ink text-white",
   line: "border-current bg-transparent",
 };
 const button = (look: keyof typeof LOOKS, extra = "") =>
-  `flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-box border-2 px-5 py-3 text-center text-lg font-bold leading-tight transition-opacity hover:opacity-90 disabled:opacity-60 ${LOOKS[look]} ${extra}`;
+  `flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-box border-[1.5px] px-5 py-3 text-center text-base font-semibold leading-tight transition-opacity hover:opacity-85 disabled:opacity-50 ${LOOKS[look]} ${extra}`;
 
 export function Button({
   look = "lit",
@@ -42,7 +42,7 @@ export function ButtonLink({
 }
 
 export const quietLink =
-  "flex min-h-11 w-full items-center justify-center text-center font-semibold underline";
+  "flex min-h-11 w-full items-center justify-center text-center text-[15px] font-medium underline decoration-rule";
 
 export function Row({
   label,
@@ -56,45 +56,45 @@ export function Row({
   big?: boolean;
 }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-current/20 py-3 last:border-0">
-      <dt className={big ? "font-bold" : "font-semibold"}>
+    <div className="flex justify-between gap-4 border-b border-dashed border-rule py-3 last:border-0">
+      <dt className={big ? "font-semibold" : "font-medium"}>
         {label}
-        {note && <span className="mt-0.5 block text-[15px] font-medium opacity-75">{note}</span>}
+        {note && <span className="mt-0.5 block text-[14px] font-normal text-soft">{note}</span>}
       </dt>
-      <dd
-        className={`whitespace-nowrap tracking-[-0.02em] ${big ? "text-[22px] font-extrabold" : "text-lg font-bold"}`}
-      >
+      <dd className={`whitespace-nowrap font-mono ${big ? "text-[22px] font-semibold" : "text-base font-medium"}`}>
         {value}
       </dd>
     </div>
   );
 }
 
-/** What goes to the seller first and what's locked, drawn to size. */
-export function Split({ upfront, locked }: { upfront: bigint; locked: bigint }) {
-  const share = Number(upfront) / Number(upfront + locked);
+/** What goes to the seller first and what's held, laid out like a receipt. */
+export function Split({ upfront, locked, bond = 0n }: { upfront: bigint; locked: bigint; bond?: bigint }) {
   return (
-    <div className="flex w-full gap-1 leading-tight">
-      <div
-        className="min-w-[106px] rounded-l-box bg-fog px-3.5 py-3 text-ink"
-        style={{ flex: share }}
-      >
-        <div className="text-[26px] font-extrabold tracking-[-0.03em]">{dollars(upfront)}</div>
-        <div className="text-[15px] font-semibold">to make it</div>
+    <dl className="w-full border-t border-dashed border-[#bdbdb8] pt-1 text-[15px]">
+      <div className="flex justify-between gap-4 py-1.5">
+        <dt>To the shop now, to make it</dt>
+        <dd className="font-mono">{dollars(upfront)}</dd>
       </div>
-      <div className="min-w-0 rounded-r-box bg-wall px-3.5 py-3 text-white" style={{ flex: 1 - share }}>
-        <div className="flex items-center gap-1.5 text-[26px] font-extrabold tracking-[-0.03em]">
-          <Icon name="lock" className="text-lit" />
-          {dollars(locked)}
+      <div className="flex justify-between gap-4 py-1.5">
+        <dt className="flex items-center gap-1.5 font-semibold">
+          <Icon name="lock" size={16} />
+          Held until buyers confirm
+        </dt>
+        <dd className="font-mono font-semibold">{dollars(locked)}</dd>
+      </div>
+      {bond > 0n && (
+        <div className="flex justify-between gap-4 py-1.5 text-soft">
+          <dt>Shop’s bond, yours if it fails you</dt>
+          <dd className="font-mono">+{dollars(bond)}</dd>
         </div>
-        <div className="text-[15px] font-semibold">locked until it comes</div>
-      </div>
-    </div>
+      )}
+    </dl>
   );
 }
 
 export const Note = ({ children }: { children: ReactNode }) => (
-  <div className="space-y-1.5 rounded-box bg-fog px-4 py-4 text-ink">{children}</div>
+  <div className="space-y-1.5 rounded-box bg-fog px-4 py-3.5 text-[15px] text-ink">{children}</div>
 );
 
 export const Oops = ({ children }: { children: ReactNode }) => (
@@ -105,9 +105,9 @@ export const Oops = ({ children }: { children: ReactNode }) => (
 
 const GROUNDS = {
   white: "bg-white text-ink",
-  wall: "bg-wall text-white",
-  pale: "bg-[#f3f8f5] text-ink",
-  lit: "bg-lit text-ink",
+  wall: "bg-white text-ink",
+  pale: "bg-white text-ink",
+  lit: "bg-white text-ink",
 };
 
 /** One phone screen: picture, words, then what to do at the bottom. */
@@ -128,7 +128,7 @@ export function Screen({
 }) {
   return (
     <main
-      className={`flex w-full flex-1 flex-col overflow-hidden text-[17px] font-medium leading-[1.42] ${GROUNDS[ground]}`}
+      className={`flex w-full flex-1 flex-col overflow-hidden text-[16px] leading-[1.5] ${GROUNDS[ground]}`}
     >
       {(top || back) && (
         <div className="flex min-h-[66px] items-center justify-between px-6 pb-2 pt-3.5 text-base font-semibold">
@@ -156,10 +156,10 @@ export function Screen({
 }
 
 export const Small = ({ children }: { children: ReactNode }) => (
-  <p className="text-[15px] opacity-80">{children}</p>
+  <p className="text-[14px] text-soft">{children}</p>
 );
 
-const navLink = "flex min-h-11 items-center whitespace-nowrap font-semibold hover:underline";
+const navLink = "flex min-h-11 items-center whitespace-nowrap font-medium hover:underline";
 
 export function Nav({ light = false }: { light?: boolean }) {
   const { me } = useSaved();
