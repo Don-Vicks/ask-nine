@@ -42,8 +42,14 @@ pub struct Terms {
     pub shop: String,
     /// What each buyer pays.
     pub price: i128,
-    /// The part of `price` the seller gets once it goes ahead. Not covered.
+    /// The part of `price` the seller gets once it goes ahead. Not covered,
+    /// unless the seller puts up a bond.
     pub upfront: i128,
+    /// What the seller puts up for each place when opening the preorder. If
+    /// buyers are refunded after it went ahead, each one also gets this. It
+    /// comes back to the seller if they're paid, if it never goes ahead, and
+    /// for places nobody ordered. Zero for no bond.
+    pub bond: i128,
     pub places: u32,
     /// Orders needed for it to go ahead.
     pub minimum: u32,
@@ -257,6 +263,14 @@ pub struct BuyersRefunded {
     pub yes: u32,
     pub no: u32,
     pub each: i128,
+}
+
+/// The seller's bond, or what's left of it, went back to them.
+#[contractevent]
+pub struct BondBack {
+    #[topic]
+    pub preorder: u64,
+    pub amount: i128,
 }
 
 /// A payment couldn't be delivered and is waiting to be claimed.

@@ -135,6 +135,7 @@ impl World {
             shop: String::from_str(&self.env, "Northgate Goods"),
             price: PRICE,
             upfront: UPFRONT,
+            bond: 0,
             places,
             minimum,
             order_by: first_draw() - 20 * DAY,
@@ -142,6 +143,16 @@ impl World {
             grace: 14 * DAY,
             answer_secs: ANSWER_SECS,
         }
+    }
+
+    /// A second preorder from the same seller, with a bond for each place.
+    fn bonded(places: u32, minimum: u32, bond: i128) -> World {
+        let mut w = World::new(places, minimum);
+        StellarAssetClient::new(&w.env, &w.token).mint(&w.seller, &(bond * places as i128));
+        let mut t = w.terms(places, minimum);
+        t.bond = bond;
+        w.p = w.client().create(&t);
+        w
     }
 
     /// Everyone has ordered.
@@ -444,6 +455,8 @@ fn bad_offers_are_refused() {
     check(&|t| t.price = i128::MAX, Error::BadTerms);
     check(&|t| t.upfront = -1, Error::BadTerms);
     check(&|t| t.upfront = PRICE / 2 + 1, Error::BadTerms);
+    check(&|t| t.bond = -1, Error::BadTerms);
+    check(&|t| t.bond = PRICE + 1, Error::BadTerms);
     check(&|t| t.places = 19, Error::BadTerms);
     check(&|t| t.places = 201, Error::BadTerms);
     check(&|t| t.minimum = 19, Error::BadTerms);
@@ -1005,4 +1018,85 @@ fn each_preorder_and_group_gets_its_own_draw() {
     assert_eq!(seed_of(1, 0), seed_of(1, 0));
     assert_ne!(seed_of(1, 0), seed_of(1, 1));
     assert_ne!(seed_of(1, 0), seed_of(2, 0));
+}
+
+// --- The seller's bond ---
+
+const BOND: i128 = UPFRONT;
+
+#[test]
+fn the_bond_is_locked_when_the_preorder_opens() {
+    let w = World::bonded(40, 20, BOND);
+    assert_eq!(w.balance(&w.seller), 0);
+    assert_eq!(w.held(), 40 * BOND);
+    // A seller without the money can't open one.
+    let mut t = w.terms(40, 20);
+    t.bond = BOND;
+    assert!(w.client().try_create(&t).is_err());
+}
+
+#[test]
+fn a_paid_seller_gets_the_whole_bond_back() {
+    let mut w = World::bonded(40, 20, BOND);
+    w.order_many(40);
+    w.deliver();
+    w.draw();
+    assert_eq!(w.reply(9, 0), Status::Paid);
+    assert_eq!(w.balance(&w.seller), 40 * PRICE + 40 * BOND);
+    assert_eq!(w.held(), 0);
+}
+
+#[test]
+fn refunded_buyers_share_the_bond_and_unsold_places_go_back() {
+    let mut w = World::bonded(40, 20, BOND);
+    w.order_many(30);
+    w.deliver();
+    w.draw();
+    assert_eq!(w.reply(0, 9), Status::Refunded);
+    assert_eq!(w.get().refund, LOCKED + BOND);
+    w.refund_all();
+    // With the bond as big as the upfront part, buyers lose nothing.
+    assert!(w.buyers.iter().all(|b| w.balance(b) == PRICE));
+    assert_eq!(w.balance(&w.seller), 30 * UPFRONT + 10 * BOND);
+    assert_eq!(w.held(), 0);
+}
+
+#[test]
+fn not_delivering_or_giving_up_after_going_ahead_costs_the_bond() {
+    let w = World::bonded(20, 20, BOND);
+    let mut w = w;
+    w.order_many(20);
+    let t = w.get().terms;
+    w.at(t.deliver_by + t.grace);
+    w.client().call_off(&w.p);
+    assert_eq!(w.get().refund, LOCKED + BOND);
+    w.refund_all();
+    assert_eq!(w.held(), 0);
+
+    let mut w = World::bonded(20, 20, BOND);
+    w.order_many(20);
+    w.client().cancel(&w.p);
+    assert_eq!(w.get().refund, LOCKED + BOND);
+}
+
+#[test]
+fn the_seller_keeps_the_bond_when_it_is_not_their_doing() {
+    // Too few orders: buyers get everything back, the seller the whole bond.
+    let mut w = World::bonded(40, 25, BOND);
+    w.order_many(24);
+    w.at(w.get().terms.order_by);
+    w.client().call_off(&w.p);
+    assert_eq!(w.get().refund, PRICE);
+    assert_eq!(w.balance(&w.seller), 40 * BOND);
+    w.refund_all();
+    assert_eq!(w.held(), 0);
+
+    // No random number for two weeks.
+    let mut w = World::bonded(20, 20, BOND);
+    w.order_many(20);
+    w.deliver();
+    w.at(drand::time_of(w.get().round) + DRAW_STUCK);
+    w.client().call_off(&w.p);
+    assert_eq!(w.get().refund, LOCKED);
+    assert_eq!(w.balance(&w.seller), 20 * UPFRONT + 20 * BOND);
 }

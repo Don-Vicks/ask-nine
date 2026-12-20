@@ -48,6 +48,7 @@ fn practice_buyers_order_with_practice_money() {
         shop: String::from_str(&env, "Northgate"),
         price: PRICE,
         upfront: 15 * 10_000_000,
+        bond: 0,
         places: 20,
         minimum: 20,
         order_by: 1_800_086_400,

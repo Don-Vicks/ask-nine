@@ -7,6 +7,9 @@
 //! paid. If three or fewer do, every buyer gets their locked money back. In
 //! between, 12 more are asked.
 //!
+//! A seller can also put up a bond. If buyers are refunded after it went
+//! ahead, they share it, so failing them costs the seller real money.
+//!
 //! There is no admin and no upgrade function. Nobody can change an offer once
 //! it's made, or move locked money any other way.
 
@@ -32,6 +35,9 @@ impl PreorderContract {
     pub fn create(env: Env, terms: Terms) -> u64 {
         terms.seller.require_auth();
         check_terms(&env, &terms);
+        if terms.bond > 0 {
+            take(&env, &terms.token, &terms.seller, bond_total(&terms));
+        }
         let id: u64 = env.storage().instance().get(&Key::NextId).unwrap_or(1);
         env.storage().instance().set(&Key::NextId, &(id + 1));
         let seller = terms.seller.clone();
@@ -284,8 +290,9 @@ impl PreorderContract {
                 }
                 .publish(&env);
                 pay(&env, &p.terms.token, &p.terms.seller, amount);
+                bond_back(&env, id, &p.terms, bond_total(&p.terms));
             }
-            Some(false) => give_back(&env, id, &mut p),
+            Some(false) => give_back(&env, id, &mut p, true),
             None => {
                 set_draw(&env, id, &mut p);
                 save(&env, id, &p);
@@ -299,16 +306,18 @@ impl PreorderContract {
     /// number for two weeks.
     pub fn call_off(env: Env, id: u64) {
         let mut p = load(&env, id);
-        let due = match p.status {
-            Status::Open if goes_ahead(&p) => p.terms.deliver_by + p.terms.grace,
-            Status::Open => p.terms.order_by,
-            Status::Drawing => drand::time_of(p.round) + DRAW_STUCK,
+        // Not delivering in time is the seller's doing. A missing random
+        // number isn't, so they keep their bond then.
+        let (due, seller_failed) = match p.status {
+            Status::Open if goes_ahead(&p) => (p.terms.deliver_by + p.terms.grace, true),
+            Status::Open => (p.terms.order_by, false),
+            Status::Drawing => (drand::time_of(p.round) + DRAW_STUCK, false),
             _ => panic_with_error!(&env, Error::WrongStatus),
         };
         if now(&env) < due {
             panic_with_error!(&env, Error::CannotCallOffYet);
         }
-        give_back(&env, id, &mut p);
+        give_back(&env, id, &mut p, seller_failed);
     }
 
     /// Seller: give up, and let buyers have their money back now.
@@ -316,7 +325,7 @@ impl PreorderContract {
         let mut p = load(&env, id);
         p.terms.seller.require_auth();
         need_status(&env, &p, Status::Open);
-        give_back(&env, id, &mut p);
+        give_back(&env, id, &mut p, true);
     }
 
     /// Anyone: send refunds to these places. The money only goes to the buyer.
@@ -392,6 +401,8 @@ fn check_terms(env: &Env, t: &Terms) {
         || t.price.checked_mul(MAX_PLACES as i128).is_none()
         || t.upfront < 0
         || t.upfront > t.price / 2
+        || t.bond < 0
+        || t.bond > t.price
         || !(MIN_PLACES..=MAX_PLACES).contains(&t.places)
         || !(MIN_PLACES..=t.places).contains(&t.minimum)
         || !(MIN_ANSWER_SECS..=MAX_ANSWER_SECS).contains(&t.answer_secs)
@@ -407,6 +418,11 @@ fn check_terms(env: &Env, t: &Terms) {
     {
         panic_with_error!(env, Error::BadDates);
     }
+}
+
+/// The bond for every place. Can't overflow: `bond` is at most `price`.
+fn bond_total(t: &Terms) -> i128 {
+    t.bond * t.places as i128
 }
 
 fn locked(t: &Terms) -> i128 {
@@ -527,15 +543,27 @@ fn take(env: &Env, token: &Address, from: &Address, amount: i128) {
 }
 
 /// Ends the preorder. Each buyer is owed the locked part, or everything if the
-/// seller was never given the upfront part.
-fn give_back(env: &Env, id: u64, p: &mut Preorder) {
+/// seller was never given the upfront part. If it went ahead and the seller
+/// let buyers down, each buyer also gets the bond for their place.
+fn give_back(env: &Env, id: u64, p: &mut Preorder, seller_failed: bool) {
     p.status = Status::Refunded;
-    p.refund = if goes_ahead(p) {
+    let ahead = goes_ahead(p);
+    let shared = ahead && seller_failed;
+    p.refund = if ahead {
         locked(&p.terms)
     } else {
         p.terms.price
     };
+    if shared {
+        p.refund += p.terms.bond;
+    }
     save(env, id, p);
+    let kept = if shared {
+        p.terms.bond * p.orders as i128
+    } else {
+        0
+    };
+    bond_back(env, id, &p.terms, bond_total(&p.terms) - kept);
     BuyersRefunded {
         preorder: id,
         yes: p.yes,
@@ -543,6 +571,18 @@ fn give_back(env: &Env, id: u64, p: &mut Preorder) {
         each: p.refund,
     }
     .publish(env);
+}
+
+fn bond_back(env: &Env, id: u64, t: &Terms, amount: i128) {
+    if amount == 0 {
+        return;
+    }
+    BondBack {
+        preorder: id,
+        amount,
+    }
+    .publish(env);
+    pay(env, &t.token, &t.seller, amount);
 }
 
 /// Pays someone, or sets the money aside for them if it can't be delivered.
