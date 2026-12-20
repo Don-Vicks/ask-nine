@@ -62,7 +62,7 @@ stellar contract build && cargo test
 
 | Part | State |
 |---|---|
-| Contracts | On the test network since 17 December 2026. 56 tests |
+| Contracts | On the test network since 20 December 2026. 56 tests |
 | App | Every screen works against the test network. 35 tests |
 | All three endings | Played on the test network, below |
 | Photos, descriptions and delivery addresses | Built, and tested against the test network. They need a database, and are hidden without one |
@@ -72,8 +72,8 @@ stellar contract build && cargo test
 
 | On the test network | |
 |---|---|
-| Preorder contract | [`CAJAZMXZG2OWME7OX3D3EDAIWD7CKJ2UCT55VAK36C2WDADMUWTTU3VN`](https://stellar.expert/explorer/testnet/contract/CAJAZMXZG2OWME7OX3D3EDAIWD7CKJ2UCT55VAK36C2WDADMUWTTU3VN) |
-| Practice contract | [`CDKHM6EJLKTTQV2LAZ2TBFOEYENH32EABTPJ5PTGBCLPAMYKS5TAN7G6`](https://stellar.expert/explorer/testnet/contract/CDKHM6EJLKTTQV2LAZ2TBFOEYENH32EABTPJ5PTGBCLPAMYKS5TAN7G6) |
+| Preorder contract | [`CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR`](https://stellar.expert/explorer/testnet/contract/CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR) |
+| Practice contract | [`CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4`](https://stellar.expert/explorer/testnet/contract/CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4) |
 
 ### Every step of the three examples, on Stellar
 
@@ -81,17 +81,17 @@ Each link is one transaction. The buyers here are practice buyers run by one con
 
 | Step | 1: all came | 2: nothing came | 3: split |
 |---|---|---|---|
-| Opened | [tx](https://stellar.expert/explorer/testnet/tx/a75e5ddd8040378a245fdd0672eb8dba5b6a90c3f435c82f126266b73cdc4603) | [tx](https://stellar.expert/explorer/testnet/tx/884a528899c12a7926f19acab50b677c2da43394cb7250b6d469b58d96360c86) | [tx](https://stellar.expert/explorer/testnet/tx/04dd28e065e5a9ef0937221c422ff4bff19205d1ed50fb62bc830ca06da45e4e) |
-| 20th order: minimum reached | [tx](https://stellar.expert/explorer/testnet/tx/4a0480243b174d554984f73fdac167891dbd86046e2f16196e80bc514674b733) | [tx](https://stellar.expert/explorer/testnet/tx/3ec8f9644e26ca9c6bedc2cac5ae991bed1fa4453d8339be020236952476ad54) | [tx](https://stellar.expert/explorer/testnet/tx/063744d6db3c46925e6243e92735c31d02121e09f9853363bdfc18d7cc256603) |
-| Seller says delivered; the draw is fixed to a future drand round | [tx](https://stellar.expert/explorer/testnet/tx/ee2fc636b9c1a2435f28f01572d7e4040edcc283cad700fbd1f9fac880dbca08) | [tx](https://stellar.expert/explorer/testnet/tx/0571e8a345558820e338431f6bbdbf396ab0fe0905952303ad4481d4a059a34b) | [tx](https://stellar.expert/explorer/testnet/tx/da3aa9da9fa1eee840d0d4d3756b1c8171ee1511dd1eeb391df4edd686d13a47) |
-| Nine drawn, drand signature checked by the contract | [tx](https://stellar.expert/explorer/testnet/tx/081c857b93be4ef50c381c25cd4671ddc44624923fd2c3c5e773f381f762962f) | [tx](https://stellar.expert/explorer/testnet/tx/ed218ad3b8d880a46cbeab2fc8b7bbad20da5a199003567477b3b9e17f79fcde) | [tx](https://stellar.expert/explorer/testnet/tx/523c2255d0a83d666b85012ae787e01d0a4d77f646812061fb8f1b2fe83ee654) |
-| Answers sent, sealed | [tx](https://stellar.expert/explorer/testnet/tx/ec88be90e3dce82a18e06a3f0125d68c4c3bae9fecf698421c29bc00392b382d) | [tx](https://stellar.expert/explorer/testnet/tx/8a3ca5155277f92d0becb6d993f9a1d5c2da836b52791f4abde6f520f42c884b) | [tx](https://stellar.expert/explorer/testnet/tx/9003a7a09c517319198422ba7a205fc918be1319dde856ab019be464918e8a27) |
-| Answers opened and matched to their hashes | [tx](https://stellar.expert/explorer/testnet/tx/af8b402ae592b5a934230808fe9b6024edb961851933f2adbc1b19bde093daf3) | [tx](https://stellar.expert/explorer/testnet/tx/76c327c64c9baf74838aeb769b0ae6831913920459de0c1808ff0f493b17f0e5) | [tx](https://stellar.expert/explorer/testnet/tx/a10c3f902ef6b6fc09843310dd3f0863897c73c536273835811778b2a874181d) |
-| Four to six said yes: 12 more to be drawn | — | — | [tx](https://stellar.expert/explorer/testnet/tx/9b17c34302ed5b6d925b16bda80b60c0827a6fbe1b47b20c6f59a01ae21878ef) |
-| 12 more drawn, signature checked | — | — | [tx](https://stellar.expert/explorer/testnet/tx/4e69e939a5d2939ecd626f5e227ca98d0636e37b4aa7290eb55f8918ecd6975e) |
-| 12 more answers sent, sealed | — | — | [tx](https://stellar.expert/explorer/testnet/tx/9ee50c2824e83af4d7d6cfa529cff708491502c9fd9bfae6fc49d01fd0d550b5) |
-| 12 more opened | — | — | [tx](https://stellar.expert/explorer/testnet/tx/c1739297318786794be18eeb9a921cf05da7d8ca3fb8e17a811f6cac32168d28) |
-| Ended | [paid](https://stellar.expert/explorer/testnet/tx/74394e40761d5d01fbacb09a129e1e7af6ae2b533ad3e2149e696d796ef4bebb) | [refunded](https://stellar.expert/explorer/testnet/tx/feeca3433f5caed71b5807676898e08225d001205e0ae3ba09e9e52b04f7d269) | [paid](https://stellar.expert/explorer/testnet/tx/f8f8412458c2a33ff1d088ea1bcaafaa93f4fb1f8789fd27b126b9d56df3c3da) |
+| Opened, seller locks a $15 bond a place | [tx](https://stellar.expert/explorer/testnet/tx/84e49dc073d8045c046d1a36245d534228f1282db89775dc32c32a86605f3119) | [tx](https://stellar.expert/explorer/testnet/tx/1a488af0a99bcce272de08bdbb574686c49646ead4f7ff78b3ab6453618874b0) | [tx](https://stellar.expert/explorer/testnet/tx/52505db2d164d96859f351a5adcf0511c2168003d84040c2c37e803c574f996a) |
+| 20th order: minimum reached | [tx](https://stellar.expert/explorer/testnet/tx/28f12711c9ce0807e7230ad6a86fdde70109b62135f2878a1aefef05f1ded644) | [tx](https://stellar.expert/explorer/testnet/tx/c13fbcd8a0a165b0ea187eb66a38f30879a3705f48c9f12ceb361a15a845431d) | [tx](https://stellar.expert/explorer/testnet/tx/ce3e9c7ef9dfe62f5367ce84add5b4f4cda4f7f36578ce21a6c82d4d22ae71f5) |
+| Seller says delivered; the draw is fixed to a future drand round | [tx](https://stellar.expert/explorer/testnet/tx/82dc91fba7acf4188f8f173703143eba52f93dcdabf7a39e219d44a4cff290d7) | [tx](https://stellar.expert/explorer/testnet/tx/e7e25b48d3560267ec5d419c6543d03a7216616a48b0fb49d1b3161ed037a572) | [tx](https://stellar.expert/explorer/testnet/tx/67a8b93cfcaeeba0cd92283cab454988c8ef430409d0737f5fcf911401b8d846) |
+| Nine drawn, drand signature checked by the contract | [tx](https://stellar.expert/explorer/testnet/tx/effdaa9477e7a43f858f7a05286cf82dc05b2690bb55ed8a53c2beafb6b54393) | [tx](https://stellar.expert/explorer/testnet/tx/07595a1bda1f5f7492f8e63e9bf17642b732af715a0a9771c8ccd41490f7ba98) | [tx](https://stellar.expert/explorer/testnet/tx/534f13e689cd096064e5f20f53ed001e40fa5b840e22401e19fca9c352be112a) |
+| Answers sent, sealed | [tx](https://stellar.expert/explorer/testnet/tx/b4664b4aed263a0aac89f1df5bece28b2f919fc0d09c34393ac601f632e6c5da) | [tx](https://stellar.expert/explorer/testnet/tx/d9c85021b40f63af1766f46ee4a0c34c0d2e0434b7bdbb78d3ff4dae0bb21253) | [tx](https://stellar.expert/explorer/testnet/tx/8659d150764adb7cb97b471c6d322d8969584def09de0f4cb8ce03c2632da5c1) |
+| Answers opened and matched to their hashes | [tx](https://stellar.expert/explorer/testnet/tx/2975367e76cf4ee0f287a46a5904da9b2a8ba44270ba48d54f692aadea88547a) | [tx](https://stellar.expert/explorer/testnet/tx/8f01db0e1eb853ca24b22f122e3763fb5ca4118d9b8385d80647b12a30e9bee4) | [tx](https://stellar.expert/explorer/testnet/tx/47f1f7015d435c9aabec698c327e293fa982eef0b799a5393526e805f631db80) |
+| Four to six said yes: 12 more to be drawn | — | — | [tx](https://stellar.expert/explorer/testnet/tx/c38f9f7a63dcb1446b5a13ee6512a3156f0508438082bf259dc3dfee77ae78b1) |
+| 12 more drawn, signature checked | — | — | [tx](https://stellar.expert/explorer/testnet/tx/03f3dba298a6bb273f3527fc6ab1f0d44f41c613b850c7d0302bcd30e98fb379) |
+| 12 more answers sent, sealed | — | — | [tx](https://stellar.expert/explorer/testnet/tx/22a2d06125f19006d4133add825462109908a7e7037ea7aefd8565d4bcca56bc) |
+| 12 more opened | — | — | [tx](https://stellar.expert/explorer/testnet/tx/8b99b9bd3895b36ce7c8274b970af3fa0d98c09dbc712556c0a15bc9e2fdefc9) |
+| Ended | [paid, bond back](https://stellar.expert/explorer/testnet/tx/5874d8ad52eca8efb32096d2b0998fafd1bfd09b3b4662b62d56fe4753601642) | [refunded, $50 each: $35 locked + $15 bond](https://stellar.expert/explorer/testnet/tx/3e542e00189938e4e2279f4c8accd3850d88cafab82f1ae7c3d08e90377dcdae) | [paid, bond back](https://stellar.expert/explorer/testnet/tx/82c1ac69ce2cd0be4ddc2ce066665100dd0def963c7151a13cce43102044a80e) |
 
 ## What's where
 
