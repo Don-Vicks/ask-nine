@@ -62,7 +62,7 @@ stellar contract build && cargo test
 
 | Part | State |
 |---|---|
-| Contracts | On the test network since 17 December 2026. 51 tests |
+| Contracts | On the test network since 17 December 2026. 56 tests |
 | App | Every screen works against the test network. 35 tests |
 | All three endings | Played on the test network, below |
 | Photos, descriptions and delivery addresses | Built, and tested against the test network. They need a database, and are hidden without one |
@@ -131,6 +131,19 @@ Small preorders are easier to cheat: 7 fakes of 20 win 7% of the time when half 
 
 Silence hurts honest sellers too. If everything came but only 3 in 10 of the people asked reply, a seller with 20 buyers is paid 39% of the time, with 30 buyers 84%, and with 40 buyers 97%. So real preorders give people days to answer, and the app gives the seller a reminder to send to everyone.
 
+## The seller's bond
+
+A seller can lock a bond for every place when they open a preorder. The app offers one the same size as the upfront part, and ticks it by default, so a buyer who's refunded loses nothing.
+
+| What happens | The bond |
+|---|---|
+| The seller is paid | All of it goes back to the seller |
+| Buyers are refunded after it went ahead: most said no, too few answered, it wasn't delivered in time, or the seller gave up | Each buyer gets their place's share on top of the locked part |
+| It never went ahead (too few orders), or no random number came for two weeks | All of it goes back to the seller |
+| Places nobody ordered | Back to the seller |
+
+It costs honest sellers something too: if everything came but too few buyers answer, the bond still goes to buyers. Every preorder shows buyers whether it has a bond and what it covers. The rules are `give_back` and `bond_back` in [lib.rs](contracts/preorder/src/lib.rs), with 5 tests of their own.
+
 ## Fake buyers
 
 This is the weak point, so here it is plainly. A seller can order from themselves with other accounts. It costs almost nothing, because if the cheat works the locked money comes back to them, and the fakes can also fill the minimum.
@@ -138,22 +151,24 @@ This is the weak point, so here it is plainly. A seller can order from themselve
 What limits it:
 - **Fakes have to be a big share.** The nine are drawn from every buyer, so a few fakes rarely land on the jury. To be paid for nothing, a seller with 200 real buyers needs about 40 fakes *and* most real buyers staying silent (table above).
 - **One "no" round isn't the end.** Four to six yes votes brings in 12 more jurors, and seven answers is the least that can ever pay a seller.
+- **Losing costs the seller.** With a bond, a seller who tries fakes and is refunded anyway pays every real buyer their share of it.
 - **Silence is the real risk, so the app fights it.** Real preorders give buyers 1 to 7 days, the app puts the question in front of each picked buyer, and the seller gets a reminder to send to all buyers.
 
 What doesn't stop it, and what we'd add next:
 - Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
-- Next: a seller bond that buyers keep if they're refunded, so cheating and failing costs the seller real money. Also, a warning on the preorder when many orders are paid from money that came from the seller's own account, which anyone can see on Stellar.
+- A bond doesn't stop a cheat that wins. Fakes still cost almost nothing when it works.
+- Next: a warning on the preorder when many orders are paid from money that came from the seller's own account, which anyone can see on Stellar.
 
 ## What it doesn't do
 
-- **It doesn't cover the upfront part.** Once enough people order, that money is the seller's.
+- **Without a bond, it doesn't cover the upfront part.** Once enough people order, that money is the seller's.
 - **It doesn't judge quality.** Buyers are asked if it came, not if it's good.
 - **It doesn't cover one lost parcel.** If yours is one of a few that never came, the seller is still paid.
 - **It can't spot fake buyers.** See below.
 - **Who was picked is public, by place number.** The app must never show the seller which number belongs to whom, or they could pressure the people being asked.
 - **Somebody has to start each step.** Any browser with the preorder open does the next one when it's due. With the database set up, our server does it too, for preorders with a photo, description or address saved. If nobody does, the money stays locked until someone looks.
 - **Buyers can lie.** Saying "no" gets a buyer their locked money back even if it came, if enough others do the same. One lie rarely changes the result, but if 4 in 10 of 25 buyers lie, an honest seller is paid about 41% of the time.
-- **The seller can stop after it goes ahead.** Buyers get the locked part back, and the seller keeps the upfront part.
+- **The seller can stop after it goes ahead.** Buyers get the locked part back plus any bond, and the seller keeps the upfront part.
 - **An account is one fingerprint key.** It moves to your other devices if your phone syncs its keys. Lose the key and the account is gone, because there's no second one to add.
 
 There's no admin and no way to upgrade the contract. Nobody can change an offer, or move locked money, outside these rules.
