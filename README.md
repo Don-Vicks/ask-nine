@@ -60,6 +60,8 @@ stellar contract build && cargo test
 
 ## Status
 
+Each claim, with the command that checks it, is in [AGENTS.md](AGENTS.md).
+
 | Part | State |
 |---|---|
 | Contracts | On the test network since 20 December 2026. 56 tests |
@@ -68,6 +70,8 @@ stellar contract build && cargo test
 | Photos, descriptions and delivery addresses | Built, and tested against the test network. They need a database, and are hidden without one |
 | Email when you're picked, paid or refunded | Built, but no real email has been sent yet |
 | Real phones | Fingerprint sign-in is tested with Chrome's simulated reader, not on a phone yet |
+| The live site | No database there yet, so no photos, delivery addresses or emails, and only browsers move a preorder on. Everything else works |
+| Warning when a seller pays for their own orders | Not built |
 | Real money | No. Not audited |
 
 | On the test network | |
