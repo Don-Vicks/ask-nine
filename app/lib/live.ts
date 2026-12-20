@@ -13,6 +13,7 @@ import { now as clock } from "./clock";
 import network from "./network.json";
 import { type Opening, save, saved, saveRun, STORIES, useSaved } from "./saved";
 import { nudge } from "./shop";
+import { traceSeller } from "./trail";
 
 let one: Market | null = null;
 export const market = () => (one ??= new Market(new Chain(network, saved().payer)));
@@ -285,3 +286,30 @@ export function sorry(e: unknown) {
   if (e instanceof Error && !("isAxiosError" in e)) return e.message;
   return "The connection dropped. Try again.";
 }
+
+/** Who bought each place, read straight from the contract. */
+async function buyersOf(p: Preorder) {
+  const buyers = new Map<string, number>();
+  const places = Array.from({ length: p.orders }, (_, i) => i + 1);
+  for (let i = 0; i < places.length; i += 10) {
+    const got = await Promise.all(places.slice(i, i + 10).map((n) => market().place(p.id, n)));
+    got.forEach((place, j) => place && buyers.set(place.buyer, places[i + j]));
+  }
+  return buyers;
+}
+
+/** Whether the shop's own money paid for any orders. See lib/trail.ts. */
+export const useTrail = (p: Preorder | null | undefined) =>
+  useQuery({
+    queryKey: ["trail", String(p?.id), p?.orders],
+    queryFn: async () =>
+      traceSeller(
+        { url: network.rpc, token: network.token },
+        p!.terms.seller,
+        await buyersOf(p!),
+        new Set([network.market, network.practice]),
+      ),
+    enabled: !!p && p.orders > 0,
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });

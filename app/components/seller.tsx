@@ -11,6 +11,7 @@ import { useSaved } from "@/lib/saved";
 import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing, useReady } from "@/lib/shop";
 import { Door, Terrace } from "./doors";
 import { DescriptionInput, PhotoInput } from "./photo-input";
+import { ShopMoney } from "./trail";
 import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule } from "./results";
 import { Button, ButtonLink, day, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
 
@@ -54,6 +55,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           {isSoon(p.closes, now) ? `Results in ${left(Number(p.closes), now)}.` : `They have until ${when(p.closes)}.`}
         </p>
         <Rule p={p} />
+        <ShopMoney p={p} seller />
         {!practice && <p>You’re only paid if at least {FEWEST_ANSWERS} answer. A reminder helps.</p>}
       </Screen>
     );
@@ -199,6 +201,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
           {store && !practice && " You’ll get the addresses when orders close."}
         </p>
       )}
+      <ShopMoney p={p} seller />
     </Screen>
   );
 }

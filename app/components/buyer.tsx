@@ -24,6 +24,7 @@ import {
 import { Doors, LoneDoor, Logo, Street } from "./doors";
 import { Fingerprint } from "./fingerprint";
 import { ItemPicture } from "./item";
+import { ShopMoney } from "./trail";
 import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule, useGroup, usePart } from "./results";
 import {
   Button,
@@ -269,6 +270,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         </Oops>
       )}
       <Taken p={p} closed={!!stop} />
+      <ShopMoney p={p} />
       <Note>
         <p>
           <b>How you’re protected.</b> When the shop says it’s delivered, 9 random buyers are asked if theirs
@@ -695,6 +697,7 @@ function Asking({
         {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. {results}
       </p>
       <Rule p={p} />
+      <ShopMoney p={p} />
       {signIn && <p>If you ordered this, you could be one of them.</p>}
       {!practice && part && PART[part] && <p>{PART[part]}</p>}
     </Screen>
@@ -815,6 +818,7 @@ function Ended({
         </p>
         {own && <p>{own}</p>}
         {!practice && place && part !== "yes" && <p>Didn’t get yours? Ask {t.shop} about it. This can’t be undone.</p>}
+        <ShopMoney p={p} />
       </Screen>
     );
   }
