@@ -65,9 +65,24 @@ stellar contract build && cargo test
 |---|---|
 | Preorder contract | [`CAJAZMXZG2OWME7OX3D3EDAIWD7CKJ2UCT55VAK36C2WDADMUWTTU3VN`](https://stellar.expert/explorer/testnet/contract/CAJAZMXZG2OWME7OX3D3EDAIWD7CKJ2UCT55VAK36C2WDADMUWTTU3VN) |
 | Practice contract | [`CDKHM6EJLKTTQV2LAZ2TBFOEYENH32EABTPJ5PTGBCLPAMYKS5TAN7G6`](https://stellar.expert/explorer/testnet/contract/CDKHM6EJLKTTQV2LAZ2TBFOEYENH32EABTPJ5PTGBCLPAMYKS5TAN7G6) |
-| Number 1: all came, seller paid | [opened](https://stellar.expert/explorer/testnet/tx/a75e5ddd8040378a245fdd0672eb8dba5b6a90c3f435c82f126266b73cdc4603), [delivered](https://stellar.expert/explorer/testnet/tx/ee2fc636b9c1a2435f28f01572d7e4040edcc283cad700fbd1f9fac880dbca08) |
-| Number 2: nothing came, buyers refunded | [opened](https://stellar.expert/explorer/testnet/tx/884a528899c12a7926f19acab50b677c2da43394cb7250b6d469b58d96360c86), [delivered](https://stellar.expert/explorer/testnet/tx/0571e8a345558820e338431f6bbdbf396ab0fe0905952303ad4481d4a059a34b) |
-| Number 3: split, 12 more asked, seller paid | [opened](https://stellar.expert/explorer/testnet/tx/04dd28e065e5a9ef0937221c422ff4bff19205d1ed50fb62bc830ca06da45e4e), [delivered](https://stellar.expert/explorer/testnet/tx/da3aa9da9fa1eee840d0d4d3756b1c8171ee1511dd1eeb391df4edd686d13a47) |
+
+### Every step of the three examples, on Stellar
+
+Each link is one transaction. The buyers here are practice buyers run by one contract, so each group's answers land in a single transaction. `npm run play` makes a new set like this, and **Questions > Who picks the nine? > Check a draw** checks any of them in the browser.
+
+| Step | 1: all came | 2: nothing came | 3: split |
+|---|---|---|---|
+| Opened | [tx](https://stellar.expert/explorer/testnet/tx/a75e5ddd8040378a245fdd0672eb8dba5b6a90c3f435c82f126266b73cdc4603) | [tx](https://stellar.expert/explorer/testnet/tx/884a528899c12a7926f19acab50b677c2da43394cb7250b6d469b58d96360c86) | [tx](https://stellar.expert/explorer/testnet/tx/04dd28e065e5a9ef0937221c422ff4bff19205d1ed50fb62bc830ca06da45e4e) |
+| 20th order: minimum reached | [tx](https://stellar.expert/explorer/testnet/tx/4a0480243b174d554984f73fdac167891dbd86046e2f16196e80bc514674b733) | [tx](https://stellar.expert/explorer/testnet/tx/3ec8f9644e26ca9c6bedc2cac5ae991bed1fa4453d8339be020236952476ad54) | [tx](https://stellar.expert/explorer/testnet/tx/063744d6db3c46925e6243e92735c31d02121e09f9853363bdfc18d7cc256603) |
+| Seller says delivered; the draw is fixed to a future drand round | [tx](https://stellar.expert/explorer/testnet/tx/ee2fc636b9c1a2435f28f01572d7e4040edcc283cad700fbd1f9fac880dbca08) | [tx](https://stellar.expert/explorer/testnet/tx/0571e8a345558820e338431f6bbdbf396ab0fe0905952303ad4481d4a059a34b) | [tx](https://stellar.expert/explorer/testnet/tx/da3aa9da9fa1eee840d0d4d3756b1c8171ee1511dd1eeb391df4edd686d13a47) |
+| Nine drawn, drand signature checked by the contract | [tx](https://stellar.expert/explorer/testnet/tx/081c857b93be4ef50c381c25cd4671ddc44624923fd2c3c5e773f381f762962f) | [tx](https://stellar.expert/explorer/testnet/tx/ed218ad3b8d880a46cbeab2fc8b7bbad20da5a199003567477b3b9e17f79fcde) | [tx](https://stellar.expert/explorer/testnet/tx/523c2255d0a83d666b85012ae787e01d0a4d77f646812061fb8f1b2fe83ee654) |
+| Answers sent, sealed | [tx](https://stellar.expert/explorer/testnet/tx/ec88be90e3dce82a18e06a3f0125d68c4c3bae9fecf698421c29bc00392b382d) | [tx](https://stellar.expert/explorer/testnet/tx/8a3ca5155277f92d0becb6d993f9a1d5c2da836b52791f4abde6f520f42c884b) | [tx](https://stellar.expert/explorer/testnet/tx/9003a7a09c517319198422ba7a205fc918be1319dde856ab019be464918e8a27) |
+| Answers opened and matched to their hashes | [tx](https://stellar.expert/explorer/testnet/tx/af8b402ae592b5a934230808fe9b6024edb961851933f2adbc1b19bde093daf3) | [tx](https://stellar.expert/explorer/testnet/tx/76c327c64c9baf74838aeb769b0ae6831913920459de0c1808ff0f493b17f0e5) | [tx](https://stellar.expert/explorer/testnet/tx/a10c3f902ef6b6fc09843310dd3f0863897c73c536273835811778b2a874181d) |
+| Four to six said yes: 12 more to be drawn | — | — | [tx](https://stellar.expert/explorer/testnet/tx/9b17c34302ed5b6d925b16bda80b60c0827a6fbe1b47b20c6f59a01ae21878ef) |
+| 12 more drawn, signature checked | — | — | [tx](https://stellar.expert/explorer/testnet/tx/4e69e939a5d2939ecd626f5e227ca98d0636e37b4aa7290eb55f8918ecd6975e) |
+| 12 more answers sent, sealed | — | — | [tx](https://stellar.expert/explorer/testnet/tx/9ee50c2824e83af4d7d6cfa529cff708491502c9fd9bfae6fc49d01fd0d550b5) |
+| 12 more opened | — | — | [tx](https://stellar.expert/explorer/testnet/tx/c1739297318786794be18eeb9a921cf05da7d8ca3fb8e17a811f6cac32168d28) |
+| Ended | [paid](https://stellar.expert/explorer/testnet/tx/74394e40761d5d01fbacb09a129e1e7af6ae2b533ad3e2149e696d796ef4bebb) | [refunded](https://stellar.expert/explorer/testnet/tx/feeca3433f5caed71b5807676898e08225d001205e0ae3ba09e9e52b04f7d269) | [paid](https://stellar.expert/explorer/testnet/tx/f8f8412458c2a33ff1d088ea1bcaafaa93f4fb1f8789fd27b126b9d56df3c3da) |
 
 ## What's where
 
