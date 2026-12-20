@@ -1,8 +1,8 @@
 # Ask Nine
 
-**Preorder together. The seller is paid when buyers say it came.**
+**A random jury of nine buyers decides whether a preorder's seller is paid.**
 
-When you preorder from a small shop, you pay first and hope. With Ask Nine, the seller gets a small part up front to make it, and the rest stays locked on Stellar. Once the seller says it's delivered, nine buyers picked at random are asked one question: did yours come?
+When you preorder from a small shop, you pay first and hope. With Ask Nine, the seller gets a small part up front to make it, and the rest stays locked in a Stellar contract. Once the seller says it's delivered, the contract draws nine buyers with a public random number it checks itself, and asks them one question: did yours come? Their answers stay sealed until asking closes, so nobody can follow the crowd or be pressured by what others said.
 
 | Of the nine | What happens |
 |---|---|
@@ -13,6 +13,15 @@ When you preorder from a small shop, you pay first and hope. With Ask Nine, the 
 Someone who doesn't answer is replaced by another buyer picked at random. If everyone's been asked, or eight groups have, two in three of the answers decides. With fewer than seven answers, buyers are always refunded.
 
 The seller can't choose who's asked, because the pick uses a public random number that doesn't exist until after they say "delivered".
+
+## Who it's for first
+
+Small shops in Lagos that sell on Instagram and WhatsApp and take preorders: custom furniture, tailored clothes, hair, imported phones. Both ways of paying fail them today:
+
+- **Pay first, and buyers get burned.** Fact-checkers at Dubawa found vendors who take full payment, then block the buyer. Nigeria had the most posts on X about such marketplace scams, and Instagram was the main channel ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)).
+- **Pay on delivery, and sellers get burned.** At a Lagos Business School forum, Konga's COO said pay-on-delivery doesn't work in Nigeria, because buyers may not have the money on the day ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)).
+
+Ask Nine is the middle: every order is paid for before the seller makes anything, and the buyers as a group decide whether the seller gets the rest. We haven't run it with a real shop yet.
 
 ## How to run
 
