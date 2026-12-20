@@ -10,7 +10,7 @@ import { FEWEST_ANSWERS } from "@/lib/rules";
 import { PhoneBar, Stage } from "@/components/stage";
 import { Button, day, Note, Oops, quietLink, Row, Screen, Small, useTop } from "@/components/ui";
 import { text } from "@/lib/bytes";
-import { dates, market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
+import { dates, market, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
 import { DOLLAR, dollars } from "@/lib/market";
 import { saveRun, useSaved } from "@/lib/saved";
 import { saveListing, session, useReady } from "@/lib/shop";
@@ -24,6 +24,7 @@ const EMPTY = {
   orderDays: "14",
   deliverDays: "56",
   share: "30",
+  bonded: "yes",
   answerDays: "2",
   email: "",
   description: "",
@@ -31,7 +32,7 @@ const EMPTY = {
 };
 const PRACTICE = { ...EMPTY, item: "Harbour rain jacket", shop: "Northgate Goods" };
 type Form = typeof EMPTY;
-type Field = Exclude<keyof Form, "description" | "photo">;
+type Field = Exclude<keyof Form, "description" | "photo" | "bonded">;
 
 const DAY = 86_400;
 const DRAFT = "ask-nine:draft";
@@ -81,6 +82,7 @@ function Sell({ practice }: { practice: boolean }) {
     shop: form.shop.trim(),
     price: price * (DOLLAR / 100n),
     upfront: upfront * (DOLLAR / 100n),
+    bond: form.bonded === "yes" ? upfront * (DOLLAR / 100n) : 0n,
     places: Number(form.places),
     minimum: Number(form.minimum),
     ...dates(
@@ -113,6 +115,8 @@ function Sell({ practice }: { practice: boolean }) {
       // Phones only ask for a fingerprint soon after a tap, so this one can't wait
       // until after. If it doesn't work, the preorder still can.
       if (extras) await session(me!).catch(() => {});
+      // The bond is practice money too, while Ask Nine is on the test network.
+      if (terms.bond > 0n) await topUp(me!, terms.bond * BigInt(terms.places));
       const { id } = await market().create(me!, terms);
       saveRun(id, { practice, seller: "me", fillTo: 0 });
       if (!practice) draft.clear();
@@ -215,6 +219,13 @@ function Sell({ practice }: { practice: boolean }) {
               />
             )}
             <Row label="You get when it arrives" value={`${dollars(locked)} each`} note="Once buyers say it came" />
+            {terms.bond > 0n && (
+              <Row
+                label="Your bond"
+                value={dollars(terms.bond * BigInt(terms.places))}
+                note={`${dollars(terms.bond)} a place, locked now. Back to you when you’re paid. If buyers are refunded after it goes ahead, each gets ${dollars(terms.bond)} of it.`}
+              />
+            )}
             <Row
               label="Deliver by"
               value={day(terms.deliver_by)}
@@ -315,6 +326,20 @@ function Sell({ practice }: { practice: boolean }) {
             {field("deliverDays", "Deliver within", { suffix: "days" })}
             {field("minimum", "Fewest orders")}
             {field("share", "Paid up front", { suffix: "%" })}
+            {form.share !== "0" && (
+              <label className="col-span-2 flex min-h-11 items-start gap-3 text-base">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-5 accent-ink"
+                  checked={form.bonded === "yes"}
+                  onChange={(e) => change({ bonded: e.target.checked ? "yes" : "no" })}
+                />
+                <span>
+                  <b>Back it with a bond.</b> You lock the same amount now. If buyers end up refunded, it pays back
+                  what they paid up front, so buyers trust you more. You get it back when you’re paid.
+                </span>
+              </label>
+            )}
             {!practice && field("answerDays", "Buyers answer in", { suffix: "days" })}
             {!practice && ready.store && ready.email && (
               <div className="col-span-2">
@@ -385,6 +410,8 @@ function check(form: Form): Partial<Record<Field, string>> {
   else if (!whole("minimum", 20, Number(form.places)))
     wrong.minimum = form.places === "20" ? "It has to be 20." : `From 20 to ${form.places}.`;
   if (!whole("share", 0, 50)) wrong.share = "From 0 to 50%.";
+  else if (form.bonded === "yes" && (price * Number(form.share) * Number(form.places)) / 100 > 10_000)
+    wrong.share = "With a bond, the up-front part for every place can be $10,000 at most for now. Lower it, or turn the bond off.";
   // The contract stops at 90 days, by its own clock. This leaves room for a fast one.
   if (!whole("orderDays", 1, 89)) wrong.orderDays = "From 1 to 89 days.";
   else {

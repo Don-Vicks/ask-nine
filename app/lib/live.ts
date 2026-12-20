@@ -197,11 +197,13 @@ export function dates(orderDays: number, deliverDays: number, answerSecs: number
 /** A preorder for someone to try buying from. This browser plays the shop. */
 export async function practicePreorder() {
   const shop = await openShop();
+  await topUp(shop, 20n * 15n * DOLLAR);
   const { id } = await market().create(shop, {
     item: "Harbour rain jacket",
     shop: "Northgate Goods",
     price: 50n * DOLLAR,
     upfront: 15n * DOLLAR,
+    bond: 15n * DOLLAR,
     places: 20,
     minimum: 20,
     ...dates(14, 56, PRACTICE_ANSWER_SECS),

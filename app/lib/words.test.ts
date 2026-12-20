@@ -63,6 +63,7 @@ function preorder(change: Partial<Preorder> = {}, terms: Partial<Terms> = {}): P
       shop: "Shop",
       price: 50n * DOLLAR,
       upfront: 15n * DOLLAR,
+      bond: 0n,
       places: 20,
       minimum: 20,
       order_by: soon(5),

@@ -27,6 +27,7 @@ async function setUp(change: Partial<Preorder> = {}) {
       shop: "http://bad.example",
       price: 50n * DOLLAR,
       upfront: 15n * DOLLAR,
+      bond: 0n,
       places: 20,
       minimum: 20,
       order_by: BigInt(START + 1000),

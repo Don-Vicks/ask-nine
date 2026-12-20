@@ -22,6 +22,8 @@ export type Terms = {
   shop: string;
   price: bigint;
   upfront: bigint;
+  /** Put up by the seller for each place. Refunded buyers share it if the seller let them down. */
+  bond: bigint;
   places: number;
   minimum: number;
   order_by: bigint;
@@ -75,6 +77,7 @@ const TERMS = {
   shop: field("string"),
   price: field("i128"),
   upfront: field("i128"),
+  bond: field("i128"),
   places: field("u32"),
   minimum: field("u32"),
   order_by: field("u64"),

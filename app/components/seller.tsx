@@ -111,7 +111,7 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
   const now = useNow();
   const { terms: t } = p;
   const ahead = p.orders >= t.minimum;
-  const each = dollars(ahead ? t.price - t.upfront : t.price);
+  const each = dollars(p.status === "Refunded" ? p.refund : ahead ? t.price - t.upfront + t.bond : t.price);
   const buyers = p.orders === 1 ? "Your one buyer gets" : `Your ${p.orders} buyers each get`;
   const late = p.status === "Open" && ahead;
   return (
@@ -133,10 +133,10 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
         {p.orders === 0
           ? "Nobody had ordered, so there’s no money to give back."
           : ahead
-            ? `${buyers} the locked ${each} back.`
+            ? `${buyers} ${each} back${t.bond > 0n ? ": the locked part and your bond" : ", the locked part"}.`
             : `${buyers} all ${each} back.`}
       </p>
-      {ahead && t.upfront > 0n && (
+      {ahead && t.upfront > t.bond && (
         <p>The {dollars(t.upfront * BigInt(p.orders))} you got at the start isn’t part of that. Ask Nine can’t take it back from you.</p>
       )}
     </Screen>
@@ -285,15 +285,15 @@ function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => void })
         {p.orders === 0
           ? "Nobody has ordered yet, so there’s no money to give back."
           : ahead
-            ? `Buyers each get the locked ${dollars(t.price - t.upfront)} back.`
+            ? `Buyers each get ${dollars(t.price - t.upfront + t.bond)} back${t.bond > 0n ? ", the locked part and your bond" : ", the locked part"}.`
             : `Buyers each get all ${dollars(t.price)} back.`}{" "}
         You can’t undo this.
       </p>
-      {ahead && t.upfront > 0n && (
+      {ahead && t.upfront > t.bond && (
         <Note>
           <p>
             <b>You’ve already been paid {dollars(t.upfront * BigInt(p.orders))} to make them.</b> Ask Nine can’t take that
-            back, so each buyer is still {dollars(t.upfront)} short. Returning it is up to you.
+            back, so each buyer is still {dollars(t.upfront - t.bond)} short. Returning it is up to you.
           </p>
         </Note>
       )}

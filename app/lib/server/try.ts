@@ -72,6 +72,7 @@ const { id } = await market.create(seller, {
   shop: "Northgate Goods",
   price: 50n * DOLLAR,
   upfront: 15n * DOLLAR,
+  bond: 0n,
   places: 20,
   minimum: 20,
   order_by: BigInt(now() + 3600),

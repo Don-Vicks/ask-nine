@@ -202,11 +202,20 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         <p>
           If only yours goes missing, the shop is still paid. You’d have to sort it out with {t.shop}.
         </p>
-        {t.upfront > 0n && (
+        {t.upfront > 0n && t.bond >= t.upfront && (
           <Note>
             <p>
-              <b>You won’t get the {dollars(t.upfront)} back.</b> The shop spends it on making your order, and
-              keeps it even if it cancels after going ahead.
+              <b>The {dollars(t.upfront)} is covered.</b> The shop spends it on making your order, but it locked a
+              bond of {dollars(t.bond)} a place. If buyers are refunded after it goes ahead, you get that too.
+            </p>
+          </Note>
+        )}
+        {t.upfront > t.bond && (
+          <Note>
+            <p>
+              <b>You won’t get {t.bond > 0n ? `all of the ${dollars(t.upfront)}` : `the ${dollars(t.upfront)}`} back.</b>{" "}
+              The shop spends it on making your order, and keeps it even if it cancels after going ahead.
+              {t.bond > 0n && ` Its bond pays back ${dollars(t.bond)} of it if buyers are refunded.`}
             </p>
           </Note>
         )}
@@ -261,8 +270,9 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       )}
       <Taken p={p} closed={!!stop} />
       <p className="text-lg font-bold">
-        If most people’s never come, everyone gets {dollars(locked)} back
-        {t.upfront > 0n && `, but not the ${dollars(t.upfront)}`}.
+        If most people’s never come, everyone gets {dollars(locked + t.bond)} back
+        {t.upfront > t.bond && `, but not ${t.bond > 0n ? "all of" : ""} the ${dollars(t.upfront)}`}.
+        {t.bond > 0n && t.bond >= t.upfront && " The shop’s bond covers the part it was paid up front."}
       </p>
     </Screen>
   );
@@ -374,7 +384,11 @@ function Pay({
           <Row
             label="To the shop"
             value={dollars(t.upfront)}
-            note="You won’t get this back once it goes ahead, even if the shop cancels."
+            note={
+              t.bond >= t.upfront
+                ? "The shop’s bond pays this back if buyers are refunded."
+                : "You won’t get this back once it goes ahead, even if the shop cancels."
+            }
           />
         )}
         <Row label="Locked" value={dollars(locked)} note="Back to everyone if most never come" />
@@ -803,7 +817,7 @@ function Ended({
 
   const back = dollars(p.refund);
   const spent = p.refund < t.price && (
-    <Row label="Kept by the shop" value={dollars(t.upfront)} note="You don’t get this part back" />
+    <Row label="Kept by the shop" value={dollars(t.price - p.refund)} note="You don’t get this part back" />
   );
   if (!p.batches) {
     return (

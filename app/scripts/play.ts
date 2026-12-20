@@ -26,11 +26,14 @@ await market.money(buyer.address);
 say(`seller and buyer have accounts. The buyer has ${dollars(await market.balance(buyer.address))}`);
 
 const places = story === "split" ? 40 : 20;
+const bond = 15n * DOLLAR;
+await market.money(seller.address, bond * BigInt(places));
 const { id, hash } = await market.create(seller, {
   item: "Harbour rain jacket",
   shop: "Northgate Goods",
   price: 50n * DOLLAR,
   upfront: 15n * DOLLAR,
+  bond,
   places,
   minimum: 20,
   order_by: BigInt(now() + 3600),
@@ -38,7 +41,7 @@ const { id, hash } = await market.create(seller, {
   grace: 3600n,
   answer_secs: 60n,
 });
-say(`preorder ${id} is open  ${tx(hash)}`);
+say(`preorder ${id} is open, with a ${dollars(bond)} bond for each place  ${tx(hash)}`);
 const paid = await market.order(id, buyer);
 say(`the buyer is number ${paid.place}  ${tx(paid.hash)}`);
 const [bought] = await market.orders(buyer.address);
