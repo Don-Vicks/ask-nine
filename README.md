@@ -131,12 +131,25 @@ Small preorders are easier to cheat: 7 fakes of 20 win 7% of the time when half 
 
 Silence hurts honest sellers too. If everything came but only 3 in 10 of the people asked reply, a seller with 20 buyers is paid 39% of the time, with 30 buyers 84%, and with 40 buyers 97%. So real preorders give people days to answer, and the app gives the seller a reminder to send to everyone.
 
+## Fake buyers
+
+This is the weak point, so here it is plainly. A seller can order from themselves with other accounts. It costs almost nothing, because if the cheat works the locked money comes back to them, and the fakes can also fill the minimum.
+
+What limits it:
+- **Fakes have to be a big share.** The nine are drawn from every buyer, so a few fakes rarely land on the jury. To be paid for nothing, a seller with 200 real buyers needs about 40 fakes *and* most real buyers staying silent (table above).
+- **One "no" round isn't the end.** Four to six yes votes brings in 12 more jurors, and seven answers is the least that can ever pay a seller.
+- **Silence is the real risk, so the app fights it.** Real preorders give buyers 1 to 7 days, the app puts the question in front of each picked buyer, and the seller gets a reminder to send to all buyers.
+
+What doesn't stop it, and what we'd add next:
+- Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
+- Next: a seller bond that buyers keep if they're refunded, so cheating and failing costs the seller real money. Also, a warning on the preorder when many orders are paid from money that came from the seller's own account, which anyone can see on Stellar.
+
 ## What it doesn't do
 
 - **It doesn't cover the upfront part.** Once enough people order, that money is the seller's.
 - **It doesn't judge quality.** Buyers are asked if it came, not if it's good.
 - **It doesn't cover one lost parcel.** If yours is one of a few that never came, the seller is still paid.
-- **It can't spot fake buyers.** A seller can order from themselves with other accounts, and it costs them almost nothing: the money comes back either way. Fakes can also fill the minimum. The table above is what that buys them.
+- **It can't spot fake buyers.** See below.
 - **Who was picked is public, by place number.** The app must never show the seller which number belongs to whom, or they could pressure the people being asked.
 - **Somebody has to start each step.** Any browser with the preorder open does the next one when it's due. With the database set up, our server does it too, for preorders with a photo, description or address saved. If nobody does, the money stays locked until someone looks.
 - **Buyers can lie.** Saying "no" gets a buyer their locked money back even if it came, if enough others do the same. One lie rarely changes the result, but if 4 in 10 of 25 buyers lie, an honest seller is paid about 41% of the time.
