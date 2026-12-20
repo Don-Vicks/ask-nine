@@ -65,13 +65,13 @@ Each claim, with the command that checks it, is in [AGENTS.md](AGENTS.md).
 | Part | State |
 |---|---|
 | Contracts | On the test network since 20 December 2026. 56 tests |
-| App | Every screen works against the test network. 35 tests |
+| App | Every screen works against the test network. 41 tests |
 | All three endings | Played on the test network, below |
 | Photos, descriptions and delivery addresses | Built, and tested against the test network. They need a database, and are hidden without one |
 | Email when you're picked, paid or refunded | Built, but no real email has been sent yet |
 | Real phones | Fingerprint sign-in is tested with Chrome's simulated reader, not on a phone yet |
 | The live site | No database there yet, so no photos, delivery addresses or emails, and only browsers move a preorder on. Everything else works |
-| Warning when a seller pays for their own orders | Not built |
+| Warning when a seller pays for their own orders | Built. Follows the seller's money two steps, over the 7 days of payments the network keeps. `npm run fakes` plays it on the test network |
 | Real money | No. Not audited |
 
 | On the test network | |
@@ -157,6 +157,10 @@ What limits it:
 - **One "no" round isn't the end.** Four to six yes votes brings in 12 more jurors, and seven answers is the least that can ever pay a seller.
 - **Losing costs the seller.** With a bond, a seller who tries fakes and is refunded anyway pays every real buyer their share of it.
 - **Silence is the real risk, so the app fights it.** Real preorders give buyers 1 to 7 days, the app puts the question in front of each picked buyer, and the seller gets a reminder to send to all buyers.
+
+**The app warns buyers when the shop's money paid for orders.** Fake buyers need money, and the easy place to get it is the seller. On every preorder page the app reads each payment the seller made, then each payment those people made, and flags any buyer that money reached. Buyers see "3 of 9 orders were paid for with money from the shop's own account" and the places, before they order and while the nine answer. `cd app && npm run fakes` plays it on the test network: the seller pays two accounts directly and one through an account in between, all three order, and the check flags exactly those three. The code is `app/lib/trail.ts`, with tests in `trail.test.ts`.
+
+What it can't see: the network only keeps about 7 days of payments, so money sent earlier isn't checked, and money passed through an exchange or three accounts in a row isn't followed. A clean result means nothing was found, not that there are no fakes.
 
 What doesn't stop it, and what we'd add next:
 - Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
