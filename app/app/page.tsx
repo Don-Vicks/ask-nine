@@ -38,7 +38,7 @@ export default function Landing() {
         <section className={section}>
           <h2 className="mb-8 text-[34px] sm:text-[44px]">How it works</h2>
           <ol className="grid gap-10 md:grid-cols-3">
-            <Step art={<Four doors={[[3, "shut"], [32, "shut"], [60, "shut"], [61, "shut"]]} />} title="1. You preorder">
+            <Step art={<Money />} title="1. You preorder">
               A small part goes to the shop to make it. The rest is held until buyers say it came.
             </Step>
             <Step
@@ -97,11 +97,36 @@ export default function Landing() {
             </Question>
           </div>
         </section>
+        <section className="bg-ink text-white">
+          <div className={`${section} max-w-[860px]!`}>
+            <h2 className="text-[32px] sm:text-[44px]">See it work in three minutes</h2>
+            <p className="mt-3 text-white/70">
+              Play it with practice money. We play everyone else, so you see a whole preorder from order to payout.
+            </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <ButtonLink href="/try" look="line" className="border-white! bg-white! text-ink! sm:w-[200px]">
+                Try buying
+              </ButtonLink>
+              <ButtonLink href="/sell?practice" look="line" className="border-white! bg-transparent! text-white! sm:w-[200px]">
+                Try selling
+              </ButtonLink>
+            </div>
+            <p className="mt-8 font-mono text-[12px] tracking-[0.08em] text-white/60">DON’T TAKE OUR WORD FOR IT</p>
+            <div className="mt-1 flex flex-wrap gap-x-6">
+              <Link href="/cheat" className="inline-flex min-h-11 items-center font-semibold underline">
+                Try to cheat it
+              </Link>
+              <Link href="/draw" className="inline-flex min-h-11 items-center font-semibold underline">
+                Check who was picked
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-8 text-base`}>
         <Logo size={24} />
-        <p>Runs on Stellar’s test network with practice money.</p>
+        <p className="text-soft">Runs on Stellar’s test network with practice money.</p>
       </footer>
     </div>
   );
@@ -184,8 +209,24 @@ function Receipt() {
         </div>
         <div className="mt-3 flex justify-between text-[15px]">
           <span>7 said it came</span>
-          <span className="font-semibold">Shop paid $35</span>
+          <span className="font-semibold">Shop gets the $35</span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Step one's picture: where the $50 goes. */
+function Money() {
+  return (
+    <div aria-hidden className="flex w-full gap-2 font-mono">
+      <div className="flex-[3] rounded-[12px] border border-rule bg-white p-3">
+        <div className="text-[11px] tracking-[0.08em] text-soft">TO THE SHOP</div>
+        <div className="mt-1 text-[26px] font-semibold">$15</div>
+      </div>
+      <div className="flex-[7] rounded-[12px] bg-ink p-3 text-white">
+        <div className="text-[11px] tracking-[0.08em] text-white/60">HELD</div>
+        <div className="mt-1 text-[26px] font-semibold">$35</div>
       </div>
     </div>
   );
