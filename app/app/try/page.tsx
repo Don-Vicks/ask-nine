@@ -50,7 +50,7 @@ export default function Try() {
           {[
             ["Preorder a jacket", "with practice money. Most of it is held, not paid."],
             ["Skip to delivery day", "and choose how many jackets really arrived."],
-            ["Watch nine buyers vote", "7 yes pays the shop. Otherwise you get your money back."],
+            ["Watch nine buyers vote", "7 yes pays the shop. 3 or fewer and you get the held part back. In between, 12 more are asked."],
           ].map(([what, more], i) => (
             <li key={what} className="flex gap-3">
               <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-[13px] text-white">

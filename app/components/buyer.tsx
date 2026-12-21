@@ -277,8 +277,9 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       <Note>
         <p>
           <b>How you’re protected.</b> When the shop says it’s delivered, 9 random buyers are asked if theirs
-          came. <b>7 yes</b> and the shop is paid. Otherwise you get <b>{dollars(locked + t.bond)} back</b>
-          {t.upfront > t.bond && `, but not ${t.bond > 0n ? "all of" : ""} the ${dollars(t.upfront)} it was paid to make it`}.
+          came. <b>7 yes</b> and the shop is paid. <b>3 or fewer</b> and you get <b>{dollars(locked + t.bond)} back</b>
+          {t.upfront > t.bond && `, but not ${t.bond > 0n ? "all of " : ""}the ${dollars(t.upfront)} it was paid to make it`}. In
+          between, 12 more buyers are asked.
         </p>
       </Note>
     </Screen>
