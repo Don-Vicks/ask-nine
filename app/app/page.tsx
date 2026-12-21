@@ -15,10 +15,13 @@ export default function Landing() {
             <Nav />
             <div className="grid items-center gap-10 pb-14 pt-6 sm:pt-12 lg:grid-cols-[1fr_400px] lg:gap-16">
               <div>
-                <h1 className="text-[34px] sm:text-[64px]">Preorder. Nine random buyers decide if the shop is paid.</h1>
+                <h1 className="text-[34px] sm:text-[64px]">
+                  Preorder. Nine random buyers decide if the shop is paid.
+                </h1>
                 <p className="mb-8 mt-5 max-w-[600px] text-lg text-soft sm:text-xl">
-                  The shop gets a small part to make it. The rest is held until nine buyers, picked at random, say
-                  whether theirs came. Nobody sees an answer until all are in.
+                  The shop gets a small part to make it. The rest is held until
+                  nine buyers, picked at random, say whether theirs came. Nobody
+                  sees an answer until all are in.
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <ButtonLink href="/try" className="sm:w-[200px]">
@@ -28,7 +31,9 @@ export default function Landing() {
                     Sell something
                   </ButtonLink>
                 </div>
-                <p className="mt-4 text-[15px] text-soft">Practice money. Nothing to install.</p>
+                <p className="mt-4 text-[15px] text-soft">
+                  Practice money. Nothing to install.
+                </p>
               </div>
               <Receipt />
             </div>
@@ -39,84 +44,131 @@ export default function Landing() {
           <h2 className="mb-8 text-[34px] sm:text-[44px]">How it works</h2>
           <ol className="grid gap-10 md:grid-cols-3">
             <Step art={<Money />} title="1. You preorder">
-              A small part goes to the shop to make it. The rest is held until buyers say it came.
+              A small part goes to the shop to make it. The rest is held until
+              buyers say it came.
             </Step>
             <Step
-              art={<Four doors={[[3, "shut"], [60, "asked"], [32, "shut"], [61, "asked"]]} />}
+              art={
+                <Four
+                  doors={[
+                    [3, "shut"],
+                    [60, "asked"],
+                    [32, "shut"],
+                    [61, "asked"],
+                  ]}
+                />
+              }
               title="2. Nine buyers are asked"
             >
-              When the shop says it’s delivered, nine random buyers are asked: did yours come?
+              When the shop says it’s delivered, nine random buyers are asked:
+              did yours come?
             </Step>
             <Step
-              art={<Four doors={[[61, "open"], [60, "open"], [35, "open"], [64, "no"]]} />}
+              art={
+                <Four
+                  doors={[
+                    [61, "open"],
+                    [60, "open"],
+                    [35, "open"],
+                    [64, "no"],
+                  ]}
+                />
+              }
               title="3. Paid, or refunded"
             >
-              If seven say yes, the shop gets the held money. If not, buyers get it back.
+              If seven say yes, the shop gets the held money. If not, buyers get
+              it back.
             </Step>
           </ol>
         </section>
 
         <section className="bg-white">
-          <div className={`${section} max-w-[860px]!`}>
-            <h2 className="mb-6 text-[34px] sm:text-[40px]">Questions</h2>
-            <Question ask="Can the shop cheat?">
-              <p>
-                It’s hard when buyers answer, because nobody can know which nine will be asked. If it delivers
-                nothing and bribes 80 of 200 buyers, it gets paid 2.8% of the time.
-              </p>
-              <p>
-                It’s easier when they don’t. At least seven have to answer before the shop is paid, so answer if
-                you’re asked.
-              </p>
-              <More href="/cheat">Try to cheat it</More>
-            </Question>
-            <Question ask="What if the nine don’t agree?">
-              <p>
-                If four, five or six say yes, it’s too close. Up to 12 more buyers are asked, and two in three
-                have to say yes.
-              </p>
-            </Question>
-            <Question ask="Who picks the nine?">
-              <p>
-                A public random number that doesn’t exist until after the shop says “delivered”. Anyone can
-                check it.
-              </p>
-              <More href="/draw">Check a draw</More>
-            </Question>
-            <Question ask="Who holds the money?">
-              <p>
-                Stellar does. It’s a public network that runs the rules by itself. The shop can’t reach the
-                held money, and neither can we.
-              </p>
-            </Question>
-            <Question ask="What isn’t covered?">
-              <p>
-                The small part the shop gets at the start. One lost parcel: if yours is one of a few that never
-                came, the shop is still paid. And buyers are asked if it came, not if they like it.
-              </p>
-            </Question>
+          <div
+            className={`${section} grid gap-6 lg:grid-cols-[320px_1fr] lg:gap-16`}
+          >
+            <h2 className="text-[34px] sm:text-[40px]">Questions</h2>
+            <div>
+              <Question ask="Can the shop cheat?">
+                <p>
+                  It’s hard when buyers answer, because nobody can know which
+                  nine will be asked. If it delivers nothing and bribes 80 of
+                  200 buyers, it gets paid 2.8% of the time.
+                </p>
+                <p>
+                  It’s easier when they don’t. At least seven have to answer
+                  before the shop is paid, so answer if you’re asked.
+                </p>
+                <More href="/cheat">Try to cheat it</More>
+              </Question>
+              <Question ask="What if the nine don’t agree?">
+                <p>
+                  If four, five or six say yes, it’s too close. Up to 12 more
+                  buyers are asked, and two in three have to say yes.
+                </p>
+              </Question>
+              <Question ask="Who picks the nine?">
+                <p>
+                  A public random number that doesn’t exist until after the shop
+                  says “delivered”. Anyone can check it.
+                </p>
+                <More href="/draw">Check a draw</More>
+              </Question>
+              <Question ask="Who holds the money?">
+                <p>
+                  Stellar does. It’s a public network that runs the rules by
+                  itself. The shop can’t reach the held money, and neither can
+                  we.
+                </p>
+              </Question>
+              <Question ask="What isn’t covered?">
+                <p>
+                  The small part the shop gets at the start. One lost parcel: if
+                  yours is one of a few that never came, the shop is still paid.
+                  And buyers are asked if it came, not if they like it.
+                </p>
+              </Question>
+            </div>
           </div>
         </section>
         <section className="bg-ink text-white">
-          <div className={`${section} max-w-[860px]!`}>
-            <h2 className="text-[32px] sm:text-[44px]">See it work in three minutes</h2>
+          <div className={section}>
+            <h2 className="text-[32px] sm:text-[44px]">
+              See it work in three minutes
+            </h2>
             <p className="mt-3 text-white/70">
-              Play it with practice money. We play everyone else, so you see a whole preorder from order to payout.
+              Play it with practice money. We play everyone else, so you see a
+              whole preorder from order to payout.
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/try" look="line" className="border-white! bg-white! text-ink! sm:w-[200px]">
+              <ButtonLink
+                href="/try"
+                look="line"
+                className="border-white! bg-white! text-ink! sm:w-[200px]"
+              >
                 Try buying
               </ButtonLink>
-              <ButtonLink href="/sell?practice" look="line" className="border-white! bg-transparent! text-white! sm:w-[200px]">
+              <ButtonLink
+                href="/sell?practice"
+                look="line"
+                className="border-white! bg-transparent! text-white! sm:w-[200px]"
+              >
                 Try selling
               </ButtonLink>
             </div>
-            <p className="mt-8 font-mono text-[12px] tracking-[0.08em] text-white/60">DON’T TAKE OUR WORD FOR IT</p>
+            <p className="mt-8 font-mono text-[12px] tracking-[0.08em] text-white/60">
+              DON’T TAKE OUR WORD FOR IT
+            </p>
             <div className="mt-1 flex flex-wrap gap-x-6">
-              <Link href="/cheat" className="inline-flex min-h-11 items-center font-semibold underline">
+              <Link
+                href="/cheat"
+                className="inline-flex min-h-11 items-center font-semibold underline"
+              >
                 Try to cheat it
               </Link>
-              <Link href="/draw" className="inline-flex min-h-11 items-center font-semibold underline">
+              <Link
+                href="/draw"
+                className="inline-flex min-h-11 items-center font-semibold underline"
+              >
                 Check who was picked
               </Link>
             </div>
@@ -124,15 +176,27 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-8 text-base`}>
+      <footer
+        className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-8 text-base`}
+      >
         <Logo size={24} />
-        <p className="text-soft">Runs on Stellar’s test network with practice money.</p>
+        <p className="text-soft">
+          Runs on Stellar’s test network with practice money.
+        </p>
       </footer>
     </div>
   );
 }
 
-function Step({ art, title, children }: { art: ReactNode; title: string; children: ReactNode }) {
+function Step({
+  art,
+  title,
+  children,
+}: {
+  art: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <li>
       <div className="flex h-[130px] items-center sm:h-[170px]">{art}</div>
@@ -147,7 +211,10 @@ function Question({ ask, children }: { ask: string; children: ReactNode }) {
     <details className="group border-t border-rule last:border-b">
       <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
         {ask}
-        <span aria-hidden className="text-3xl leading-none transition-transform group-open:rotate-45">
+        <span
+          aria-hidden
+          className="text-3xl leading-none transition-transform group-open:rotate-45"
+        >
           +
         </span>
       </summary>
@@ -157,7 +224,10 @@ function Question({ ask, children }: { ask: string; children: ReactNode }) {
 }
 
 const More = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Link href={href} className="inline-flex min-h-11 items-center font-bold text-ink underline">
+  <Link
+    href={href}
+    className="inline-flex min-h-11 items-center font-bold text-ink underline"
+  >
     {children}
   </Link>
 );
@@ -198,7 +268,9 @@ function Receipt() {
         </div>
       </div>
       <div className="mt-4 border-t border-dashed border-[#bdbdb8] pt-4">
-        <div className="font-mono text-[12px] tracking-[0.08em] text-soft">9 RANDOM BUYERS</div>
+        <div className="font-mono text-[12px] tracking-[0.08em] text-soft">
+          9 RANDOM BUYERS
+        </div>
         <div className="mt-2.5 grid grid-cols-9 gap-1.5">
           {said.map((yes, i) => (
             <span
@@ -221,7 +293,9 @@ function Money() {
   return (
     <div aria-hidden className="flex w-full gap-2 font-mono">
       <div className="flex-[3] rounded-[12px] border border-rule bg-white p-3">
-        <div className="text-[11px] tracking-[0.08em] text-soft">TO THE SHOP</div>
+        <div className="text-[11px] tracking-[0.08em] text-soft">
+          TO THE SHOP
+        </div>
         <div className="mt-1 text-[26px] font-semibold">$15</div>
       </div>
       <div className="flex-[7] rounded-[12px] bg-ink p-3 text-white">
