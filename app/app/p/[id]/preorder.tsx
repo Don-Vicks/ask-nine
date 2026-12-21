@@ -59,7 +59,7 @@ function Live({ id }: { id: bigint }) {
     <Stage
       steps={
         <>
-          {!practice && <PhoneBar />}
+          <PhoneBar practice={practice} />
           <Steps p={p} />
           {failureCount > 0 && <Offline />}
           <Announce />

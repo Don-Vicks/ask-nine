@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Preorder } from "@/lib/market";
-import { useSaved } from "@/lib/saved";
 import { Logo } from "./doors";
 import { Nav } from "./ui";
 
@@ -36,16 +35,24 @@ export function Stage({
 }
 
 /** The way home and to your orders, on a phone. Anything wider has the full menu. */
-export function PhoneBar() {
-  const { me } = useSaved();
+export function PhoneBar({ practice = false }: { practice?: boolean }) {
   return (
-    <nav aria-label="Main" className="flex items-center justify-between bg-white px-6 text-[15px] text-ink sm:hidden">
-      <Link href="/" className="flex min-h-11 items-center" aria-label="Ask Nine, home">
-        <Logo size={17} />
-      </Link>
-      <Link href="/me" className="flex min-h-11 items-center font-semibold underline">
-        {me ? "My orders" : "Sign in"}
-      </Link>
+    <nav aria-label="Main" className="flex items-center justify-between border-b border-rule bg-white px-6 text-[15px] text-ink sm:hidden">
+      <div className="flex items-center gap-2.5">
+        <Link href="/" className="flex min-h-11 items-center" aria-label="Ask Nine, home">
+          <Logo size={17} />
+        </Link>
+        {practice && <span className="rounded-full bg-fog px-2.5 py-0.5 text-[12px] font-semibold text-soft">Practice</span>}
+      </div>
+      {practice ? (
+        <Link href="/" className="flex min-h-11 items-center font-medium underline">
+          Leave practice
+        </Link>
+      ) : (
+        <Link href="/me" className="flex min-h-11 items-center font-medium underline">
+          My orders
+        </Link>
+      )}
     </nav>
   );
 }
@@ -107,7 +114,7 @@ export function Steps({ p }: { p: Preorder }) {
 export function Practice({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <aside className="sticky bottom-0 z-10 w-full space-y-3 border-t border-rule bg-fog px-6 pb-5 pt-4 text-base font-medium leading-snug sm:static sm:w-[410px] sm:rounded-[14px] sm:border-0 sm:py-7 lg:w-[340px]">
-      <p className="text-[13px] font-bold text-soft">Practice, no real money</p>
+      <p className="text-[13px] font-semibold text-soft">Practice: we play the shop and the other buyers</p>
       <h2 className="text-[19px]">{title}</h2>
       {children}
     </aside>

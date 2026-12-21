@@ -37,10 +37,10 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
   if (p.status === "Open" && p.orders < places) {
     if (!selling && !place) return null;
     if (p.orders < Math.min(run.fillTo, places)) {
-      return <Practice title={`Other buyers are joining: ${p.orders} of ${places}`} />;
+      return <Practice title={`Pretend buyers are ordering: ${p.orders} of ${places}`} />;
     }
     return (
-      <Practice title="Nobody else is here, so send in some buyers">
+      <Practice title="It needs 20 orders to go ahead. Send in pretend buyers">
         <Button look="ink" onClick={() => saveRun(p.id, { fillTo: places })}>
           Send {places - p.orders} buyers
         </Button>
@@ -50,7 +50,8 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
 
   if (p.status === "Open" && selling) {
     return (
-      <Practice title="How many really arrive?">
+      <Practice title="Pick an ending: how many really arrive?">
+        <p className="text-[14px] text-soft">This decides how the pretend buyers answer.</p>
         <div role="group" aria-label="How many really arrive?" className="grid grid-cols-3 gap-2">
           {ENDINGS.map((s) => (
             <button
@@ -70,7 +71,8 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
 
   if (p.status === "Open") {
     return (
-      <Practice title="You choose: how many really arrive?">
+      <Practice title="Skip to delivery day. How many jackets really arrived?">
+        <p className="text-[14px] text-soft">This decides how the pretend buyers answer. Then nine are picked.</p>
         {problem && <Oops>{problem}</Oops>}
         {busy ? (
           <Button look="ink" disabled>
@@ -128,9 +130,9 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
     !group.places.includes(run.playing ?? 0);
   if (!canStandIn) return null;
   return (
-    <Practice title="You weren’t picked. Want to answer for someone who was?">
+    <Practice title="You weren’t one of the nine. See what they see?">
       <Button look="ink" onClick={() => saveRun(p.id, { playing: group.places[4] })}>
-        Answer for buyer {group.places[4]}
+        Answer as buyer {group.places[4]}
       </Button>
     </Practice>
   );

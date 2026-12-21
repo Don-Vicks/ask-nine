@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { now as clock } from "@/lib/clock";
 import { dollars } from "@/lib/market";
-import { useSaved } from "@/lib/saved";
 import { Icon, Logo } from "./doors";
 
 export { day, left, when } from "@/lib/words";
@@ -162,7 +161,6 @@ export const Small = ({ children }: { children: ReactNode }) => (
 const navLink = "flex min-h-11 items-center whitespace-nowrap font-medium hover:underline";
 
 export function Nav({ light = false }: { light?: boolean }) {
-  const { me } = useSaved();
   const path = usePathname();
   const at = (href: string) => (path === href ? "page" : undefined);
   return (
@@ -182,7 +180,7 @@ export function Nav({ light = false }: { light?: boolean }) {
           </span>
         </Link>
         <Link href="/me" aria-current={at("/me")} className={navLink}>
-          {me ? "My orders" : "Sign in"}
+          My orders
         </Link>
       </div>
     </nav>
