@@ -124,7 +124,7 @@ Each claim, with the command that checks it, is in [AGENTS.md](AGENTS.md).
 | Contracts | On the test network since 20 December 2026. 56 tests |
 | App | Every screen works against the test network. 41 tests |
 | All three endings | Played on the test network, below |
-| Photos, descriptions and delivery addresses | Built, and tested against the test network. On the live site since 21 Dec, now it has a database. No real seller has saved one there yet |
+| Photos, descriptions and delivery addresses | Built, and tested against the test network. On the live site since 21 Dec, now it has a database. The database code is tested with a stand-in and against a real Neon database (`DATABASE_URL=… npm test`). No real seller has saved one there yet |
 | Email when you're picked, paid or refunded | Built, but no real email has been sent yet |
 | Real phones | Fingerprint sign-in is tested with Chrome's simulated reader, not on a phone yet |
 | The live site | Has a database since 21 Dec (Neon Postgres): photos, descriptions and delivery addresses are on, and a daily server check moves preorders on too. No emails: there's no email service set up |
@@ -241,6 +241,6 @@ There's no admin and no way to upgrade the contract. Nobody can change an offer,
 
 Stellar smart contracts (soroban-sdk 26), Stellar passkey signatures, the Stellar asset contract, stellar-sdk, drand quicknet, noble-curves and Next.js. Written with Claude Code.
 
-The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples and practice runs, labelled "Example photo"; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Northgate Goods is a made-up shop.
+The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples and practice runs and the landing page's examples, always labelled; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Northgate Goods is a made-up shop.
 
 MIT licence.

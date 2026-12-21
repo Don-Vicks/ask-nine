@@ -52,8 +52,11 @@ export default function Landing() {
           <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
             {GOODS.map(([name, item, price, shop], i) => (
               <Reveal key={name} delay={i * 90}>
-                <li className="overflow-hidden rounded-[18px] border border-rule bg-white">
-                  <img src={photo(name, 600)} alt={item} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                <li className="relative overflow-hidden rounded-[18px] border border-rule bg-white">
+                  <img src={photo(name, 600)} alt={`${item}, an example`} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                  <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-ink">
+                    EXAMPLE
+                  </span>
                   <div className="p-3.5 sm:p-4">
                     <div className="flex items-baseline justify-between gap-2">
                       <b className="text-[15px] leading-tight sm:text-[17px]">{item}</b>
