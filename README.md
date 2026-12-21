@@ -124,10 +124,10 @@ Each claim, with the command that checks it, is in [AGENTS.md](AGENTS.md).
 | Contracts | On the test network since 20 December 2026. 56 tests |
 | App | Every screen works against the test network. 41 tests |
 | All three endings | Played on the test network, below |
-| Photos, descriptions and delivery addresses | Built, and tested against the test network. They need a database, and are hidden without one |
+| Photos, descriptions and delivery addresses | Built, and tested against the test network. On the live site since 21 Dec, now it has a database. No real seller has saved one there yet |
 | Email when you're picked, paid or refunded | Built, but no real email has been sent yet |
 | Real phones | Fingerprint sign-in is tested with Chrome's simulated reader, not on a phone yet |
-| The live site | No database there yet, so no photos, delivery addresses or emails, and only browsers move a preorder on. Everything else works |
+| The live site | Has a database since 21 Dec (Neon Postgres): photos, descriptions and delivery addresses are on, and a daily server check moves preorders on too. No emails: there's no email service set up |
 | Warning when a seller pays for their own orders | Built. Follows the seller's money two steps, over the 7 days of payments the network keeps. `npm run fakes` plays it on the test network |
 | Real money | No. Not audited |
 
@@ -230,7 +230,7 @@ What doesn't stop it:
 - **It doesn't cover one lost parcel.** If yours is one of a few that never came, the seller is still paid.
 - **It can't always spot fake buyers.** See [Fake buyers](#fake-buyers) above.
 - **Who was picked is public, by place number.** The app must never show the seller which number belongs to whom, or they could pressure the people being asked.
-- **Somebody has to start each step.** Any browser with the preorder open does the next one when it's due. With a database set up, our server does it too, for preorders with a photo, description or address saved. The live site at asknine.vercel.app has no database yet, so there it's browsers only, and sellers can't collect delivery addresses or add photos. If nobody does, the money stays held until someone looks.
+- **Somebody has to start each step.** Any browser with the preorder open does the next one when it's due. With a database set up, our server does it too, once a day, for preorders with a photo, description or address saved. The live site has had one since 21 Dec. If nobody does, the money stays held until someone looks.
 - **Buyers can lie.** Saying "no" gets a buyer their held money back even if it came, if enough others do the same. One lie rarely changes the result, but if 4 in 10 of 25 buyers lie, an honest seller is paid about 41% of the time.
 - **The seller can stop after it goes ahead.** Buyers get the held part back plus any bond, and the seller keeps the upfront part.
 - **An account is one fingerprint key.** It moves to your other devices if your phone syncs its keys. Lose the key and the account is gone, because there's no second one to add.

@@ -29,7 +29,7 @@ The transactions of three finished examples are linked in the README under "Ever
 
 ## Not finished
 
-- **The live site has no database.** On asknine.vercel.app, sellers can't add photos or collect delivery addresses, no emails are sent, and only browsers move a preorder to its next step. All of this works locally (`npm run dev` keeps the data in `app/.data`). The code is in `app/lib/server`.
+- **The live site's database is new.** Since 21 Dec, asknine.vercel.app keeps photos, descriptions and delivery addresses in Neon Postgres (`postgresStore` in `app/lib/server/store.ts`), and a daily cron moves preorders on. No real seller has used it yet, and no emails are sent (no email service). Locally, `npm run dev` keeps the data in `app/.data`.
 - **No real email has been sent.** The code is written and tested with a stub.
 - **Not tried on a real phone.** Passkey sign-in has only been tested with Chrome's simulated authenticator.
 - **The bond doesn't stop a cheat that wins.** If a seller's fake buyers are paid out, the fakes cost almost nothing. The warning for orders paid with the seller's money only sees the last 7 days of payments, and only two steps from the seller.
