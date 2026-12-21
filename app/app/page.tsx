@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Door, type DoorState, Logo } from "@/components/doors";
+import { LiveReceipt, Reveal } from "@/components/landing-motion";
 import { ButtonLink, Nav } from "@/components/ui";
 
 const wrap = "mx-auto max-w-[1120px] px-5 sm:px-8";
@@ -31,10 +32,18 @@ export default function Landing() {
                 </div>
                 <p className="mt-4 text-[15px] text-soft">Practice money. Nothing to install.</p>
               </div>
-              <Receipt />
+              <LiveReceipt />
             </div>
           </div>
         </header>
+
+        <section className="border-y border-rule bg-white">
+          <div className={`${wrap} grid gap-8 py-10 sm:grid-cols-3 sm:py-12`}>
+            <Stat n="9" title="buyers picked at random" note="After the shop says it’s delivered, never before." />
+            <Stat n="7" title="yes answers to pay the shop" note="Answers stay sealed until all are in." />
+            <Stat n="0" title="people who can move the held money" note="Not the shop, and not us. Stellar holds it." />
+          </div>
+        </section>
 
         <section className={section}>
           <h2 className="mb-8 text-[34px] sm:text-[44px]">How it works</h2>
@@ -61,6 +70,26 @@ export default function Landing() {
           <div className={`${section} grid gap-8 lg:grid-cols-[320px_1fr] lg:gap-16`}>
             <h2 className="text-[34px] sm:text-[40px]">Why not just pay the shop?</h2>
             <Compare />
+          </div>
+        </section>
+
+        <section className="bg-[#f6ece6]">
+          <div className={section}>
+            <div className="font-mono text-[12px] tracking-[0.08em] text-tom">ONE PREORDER, START TO FINISH</div>
+            <h2 className="mt-2 max-w-[700px] text-[34px] sm:text-[44px]">Ada orders a rain jacket from a shop she found on Instagram</h2>
+            <ol className="mt-10 grid gap-4 md:grid-cols-4">
+              {STORY.map(([day, title, text], i) => (
+                <Reveal key={day} delay={i * 120} className="h-full">
+                  <li className="flex h-full flex-col rounded-[18px] bg-white p-5 shadow-[0_8px_30px_rgba(17,17,16,0.05)]">
+                    <span className="w-fit rounded-full bg-ink px-2.5 py-0.5 font-mono text-[12px] tracking-[0.06em] text-white">
+                      {day}
+                    </span>
+                    <b className="mt-3 text-[19px] leading-tight">{title}</b>
+                    <span className="mt-2 text-[16px] text-soft">{text}</span>
+                  </li>
+                </Reveal>
+              ))}
+            </ol>
           </div>
         </section>
 
@@ -168,9 +197,11 @@ export default function Landing() {
 function Step({ art, title, children }: { art: ReactNode; title: string; children: ReactNode }) {
   return (
     <li>
-      <div className="flex h-[130px] items-center sm:h-[170px]">{art}</div>
-      <h3 className="mb-2 mt-4 text-[22px]">{title}</h3>
-      <p className="text-soft">{children}</p>
+      <Reveal>
+        <div className="flex h-[130px] items-center sm:h-[170px]">{art}</div>
+        <h3 className="mb-2 mt-4 text-[22px]">{title}</h3>
+        <p className="text-soft">{children}</p>
+      </Reveal>
     </li>
   );
 }
@@ -204,48 +235,6 @@ function Four({ doors }: { doors: [number, DoorState][] }) {
         </g>
       ))}
     </svg>
-  );
-}
-
-/** The whole idea on one receipt: what you pay, who decides, what happened. */
-function Receipt() {
-  const said = [1, 1, 1, 0, 1, 1, 1, 1, 0];
-  return (
-    <div
-      role="img"
-      aria-label="An example: a $50 jacket. $15 to the shop, $35 held. 7 of 9 buyers said it came, so the shop was paid."
-      className="rounded-[22px] border border-rule bg-white p-6 shadow-[0_8px_30px_rgba(17,17,16,0.06)]"
-    >
-      <div className="flex items-baseline justify-between">
-        <span className="font-semibold">Harbour rain jacket</span>
-        <span className="font-mono text-xl font-semibold">$50</span>
-      </div>
-      <div className="mt-4 border-t border-dashed border-[#bdbdb8] pt-3 text-[15px]">
-        <div className="flex justify-between py-1">
-          <span>To the shop now</span>
-          <span className="font-mono">$15</span>
-        </div>
-        <div className="flex justify-between py-1 font-semibold">
-          <span>Held until buyers confirm</span>
-          <span className="font-mono">$35</span>
-        </div>
-      </div>
-      <div className="mt-4 border-t border-dashed border-[#bdbdb8] pt-4">
-        <div className="font-mono text-[12px] tracking-[0.08em] text-soft">9 RANDOM BUYERS</div>
-        <div className="mt-2.5 grid grid-cols-9 gap-1.5">
-          {said.map((yes, i) => (
-            <span
-              key={i}
-              className={`h-8 rounded-[7px] ${yes ? "bg-ink" : "border-[1.5px] border-tom bg-white"}`}
-            />
-          ))}
-        </div>
-        <div className="mt-3 flex justify-between text-[15px]">
-          <span>7 said it came</span>
-          <span className="font-semibold">Shop gets the $35</span>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -309,5 +298,24 @@ function Pitch({ who, title, points, href, go }: { who: string; title: string; p
         {go}
       </ButtonLink>
     </div>
+  );
+}
+
+const STORY: [string, string, string][] = [
+  ["DAY 1", "Ada preorders", "$15 goes to the shop to make it. The other $35 is held. She can see exactly where it is."],
+  ["DAY 3", "It’s going ahead", "Twenty people have ordered, so the shop starts making them. Its bond is held too."],
+  ["DAY 12", "Nine are picked", "The shop says they’re delivered. A random number nobody knew picks nine buyers. Ada is one."],
+  ["DAY 13", "Seven say yes", "Ada taps “It came”, and so do six others. The shop gets the held money, without chasing anyone."],
+];
+
+function Stat({ n, title, note }: { n: string; title: string; note: string }) {
+  return (
+    <Reveal>
+      <div className="flex items-baseline gap-4">
+        <span className="font-mono text-[64px] font-semibold leading-none tracking-[-0.04em] sm:text-[80px]">{n}</span>
+        <span className="text-[20px] font-semibold leading-tight">{title}</span>
+      </div>
+      <p className="mt-2 text-[16px] text-soft">{note}</p>
+    </Reveal>
   );
 }
