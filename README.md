@@ -14,7 +14,7 @@ The money waits in a [Stellar](https://stellar.org) contract that nobody, not th
 [![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
 ![Contract tests](https://img.shields.io/badge/contract%20tests-58%20passing-111110)
-![App tests](https://img.shields.io/badge/app%20tests-47%20passing-111110)
+![App tests](https://img.shields.io/badge/app%20tests-48%20passing-111110)
 [![Attacks checked](https://img.shields.io/badge/attacks%20checked-41-B93C12)](attacks)
 
 **[Live app (test network)](https://asknine.vercel.app)** · [How to run](#how-to-run) · [41 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
@@ -123,7 +123,7 @@ Each claim, with the command that checks it, is in [AGENTS.md](AGENTS.md).
 | Part | State |
 |---|---|
 | Contracts | On the test network since 20 December 2026. 58 tests |
-| App | Every screen works against the test network. 47 tests (one more runs against a real database when given one) |
+| App | Every screen works against the test network. 48 tests (one more runs against a real database when given one) |
 | Attacks | 41 ways to cheat, each with what happens and the test that checks it: 30 refused outright, 6 only flagged to buyers, 2 refunded, 1 costs the bond, 1 settles anyway, 1 down to odds. `cd app && npm run attacks` runs them, and CI on every push. See [attacks](attacks) |
 | All three endings | Played on the test network, below |
 | Photos, descriptions and delivery addresses | Built, and tested against the test network. On the live site since 21 Dec, now it has a database. The database code is tested with a stand-in and against a real Neon database (`DATABASE_URL=… npm test`). No real seller has saved one there yet |
@@ -224,7 +224,7 @@ What limits it:
 
 **Waiting a week doesn't hide it.** The network only keeps about 7 days of payments, so a check that reads the network can be beaten by funding the fakes early. The site keeps its own record instead: it reads every payment in the preorders' money as it happens (on every check, and once a day) into its database, and follows the seller's money through that record. On the live site the record starts on 14 Dec, the first day of the hackathon, so it holds every payment of this test money. If the site went more than about 7 days without a check, the record would start again after the gap, and the page says from when. The code is `app/lib/server/payments.ts`; `payments.test.ts` funds a fake, lets the network forget, and checks it's still flagged.
 
-**Going round through the market doesn't hide it either.** Money paid into the market isn't followed out of it, or every refund would look like a fake. So a shop could pay a helper, have the helper order from a preorder the fake account is selling, and let the market pay the fake. The check closes that: an account the shop's money reached that ordered from another preorder counts as paying that preorder's seller.
+**Going round through the market doesn't hide it either.** Money paid into the market isn't followed out of it, or every refund would look like a fake. So a shop could pay a helper, have the helper order from a preorder the fake account is selling, and let the market pay the fake. The check closes that: an account the shop's money reached that ordered from another preorder counts as paying that preorder's seller, if that preorder went ahead (when the market pays its seller). Every one of the account's orders is read, not just the newest, and buyers see these as "through an order in another preorder".
 
 What it can't see: money passed through an exchange, or through four or more accounts in a row, isn't followed. On the test network anyone can get free practice money, so fakes there don't need the shop's money at all; with real money there's no free source. Without a database the browser reads the network's last 7 days, two steps out. A clean result means nothing was found, not that there are no fakes.
 

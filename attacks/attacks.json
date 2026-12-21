@@ -51,7 +51,7 @@
     "id": "A07",
     "who": "Shop",
     "tries": "Pays a helper who orders from a preorder the fake sells, so our own market pays the fake",
-    "stopped": "An order counts as paying that preorder's seller, so the money is followed through the market. Buyers see the warning; the flagged orders still count if picked",
+    "stopped": "An order in a preorder that went ahead counts as paying that preorder's seller, and every order is read, so the money is followed through the market. Buyers see the warning; the flagged orders still count if picked",
     "test": "app:money sent round through the market to a fake seller is still followed",
     "outcome": "Flagged"
   },

@@ -17,7 +17,7 @@ cd app && npm install && npm run dev    # then open http://localhost:3000
 | Claim | Command | Expect |
 |---|---|---|
 | The contracts work as described | `stellar contract build && cargo test` (repo root; needs the `wasm32v1-none` target) | 58 tests pass: 51 in `preorder`, 6 in `account`, 1 in `practice` |
-| The app logic matches the contract | `cd app && npm test && npx tsc --noEmit` | 47 tests pass (1 skipped without DATABASE_URL), no type errors |
+| The app logic matches the contract | `cd app && npm test && npx tsc --noEmit` | 48 tests pass (1 skipped without DATABASE_URL), no type errors |
 | Each known attack is checked | `cd app && npm run attacks` (needs cargo and the `wasm32v1-none` target) | One line per attack with what happens (REFUSED, FLAGGED, …), ending `41 of 41 checked by a passing test`. The list is `attacks/attacks.json` |
 | A whole preorder runs on the test network | `cd app && npm run play` (or `none`, or `split`) | Prints a transaction link for each step and ends with `Paid` (or `Refunded`). It also re-computes the draw and prints "Worked out again here: the same" |
 | The nine are picked from a public random number | On the live site: **Questions > Who picks the nine? > Check a draw** | Your browser fetches the drand round, re-picks the buyers, and matches them with what's on Stellar |

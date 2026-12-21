@@ -42,6 +42,7 @@ Each review was done by a separate AI model given only the repo and the live sit
 | Two buyer screens skipped the 4–6 yes case, and one promised all money back | fixed in the buyer screen and /try |
 | A shop could route money to a fake through our own market | the check now follows orders through the market, with a test |
 | A test cited a Python copy of the pick that wasn't in the repo | added tools/pick.py; the tests run it |
+| The market route read only an account's newest 20 orders, counted orders in refunded preorders, and a check that stopped early didn't say so | reads every order, counts only preorders that went ahead, and the page says when the record is still catching up |
 | No real phone had been tried | 6b32fcf (one phone; photo and buying from a phone still untested) |
 
 Still open from the reviews: no outside shop has used it, and no email has been sent.
