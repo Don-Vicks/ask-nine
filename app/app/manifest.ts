@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Preorder together. The shop gets paid when buyers say it came.",
     start_url: "/me",
     display: "standalone",
-    background_color: "#e6f0ea",
-    theme_color: "#1b4b44",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }
