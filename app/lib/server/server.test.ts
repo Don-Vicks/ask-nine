@@ -10,7 +10,7 @@ import { text, toBase64url, toHex } from "../bytes.ts";
 import { checkDelivery, checkListing, plainJpeg, Refused } from "./forms.ts";
 import { proofOf } from "./proof.ts";
 import { Secrets } from "./secrets.ts";
-import { fileStore, redisStore } from "./store.ts";
+import { fileStore, postgresStore, redisStore } from "./store.ts";
 import { signedHere } from "./webauthn.ts";
 
 const ME = `C${"A".repeat(55)}`;
@@ -167,6 +167,56 @@ test("Redis is asked for the same things, and its errors don't repeat what was s
   for (reply of [{ status: 400, body: { error: "HSET secret" } }, { status: 200, body: [{ error: "HSET secret" }] }]) {
     await assert.rejects(store.get("a"), (e: Error) => !e.message.includes("secret"));
   }
+});
+
+test("Postgres is sent one transaction, with values as parameters, and its errors don't repeat what was sent", async (t) => {
+  const asked: { url: string; headers: Record<string, string>; body: { queries: { query: string; params: unknown[] }[] } }[] = [];
+  let reply: { status: number; body: unknown } = { status: 200, body: { results: [] } };
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    asked.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(init.body as string) });
+    return Response.json(reply.body, { status: reply.status });
+  });
+  const store = postgresStore("postgresql://user:pw@db.example.neon.tech/main?sslmode=require");
+  const rows = (...found: string[][][]) => ({ status: 200, body: { results: found.map((r) => ({ rows: r })) } });
+
+  reply = rows([], [], []);
+  await store.claim("turn", "me'); DROP TABLE ask_values; --", 10); // makes the tables first
+  reply = rows([], [], [], [["turn"]]);
+  assert.equal(await store.claim("turn", "me", 10), true);
+  const sent = asked.at(-1)!;
+  assert.equal(sent.url, "https://db.example.neon.tech/sql");
+  assert.equal(sent.headers["neon-connection-string"], "postgresql://user:pw@db.example.neon.tech/main?sslmode=require");
+  assert.equal(sent.body.queries.length, 4); // three to clear the key if it's due, then the claim
+  assert.deepEqual(sent.body.queries[3].params, ["turn", "me", 10]);
+  assert.ok(asked.every((a) => a.body.queries.every((q) => !q.query.includes("DROP"))));
+
+  reply = rows([], [], [], []);
+  assert.equal(await store.claim("turn", "you", 10), false);
+  reply = rows([], [], [], [], [["7"]]);
+  assert.equal(await store.count("visits", 10), 7);
+  reply = rows([], [], [], [], []);
+  assert.equal(await store.claimIn("people", "ada", "1", 150), false);
+  reply = rows([], [], [], [["ada", "1"], ["bob", "2"]]);
+  assert.deepEqual(await store.all("people"), { ada: "1", bob: "2" });
+  for (reply of [{ status: 400, body: { message: "secret" } }, { status: 200, body: { message: "secret" } }]) {
+    await assert.rejects(store.get("a"), (e: Error) => !e.message.includes("secret"));
+  }
+});
+
+// Runs against a real database only when one is given: DATABASE_URL=... npm test
+test("a real Postgres keeps things until they're due to go", { skip: !process.env.DATABASE_URL }, async () => {
+  const store = postgresStore(process.env.DATABASE_URL!);
+  const k = `test:${Date.now()}:`;
+  const wait = (secs: number) => new Promise((done) => setTimeout(done, secs * 1000));
+  assert.equal(await store.claim(k + "turn", "me", 2), true);
+  assert.equal(await store.claim(k + "turn", "you", 2), false);
+  const counts = await Promise.all(Array.from({ length: 10 }, () => store.count(k + "race", 30)));
+  assert.deepEqual(counts.sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  const wins = await Promise.all(Array.from({ length: 8 }, (_, i) => store.claimIn(k + "one", "x", String(i))));
+  assert.equal(wins.filter(Boolean).length, 1);
+  await wait(3);
+  assert.equal(await store.claim(k + "turn", "you", 2), true);
+  for (const key of ["turn", "race", "one"]) await store.remove(k + key);
 });
 
 test("addresses on disk can't be read", async () => {

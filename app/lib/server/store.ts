@@ -85,7 +85,8 @@ export function postgresStore(connection: string): Store {
       },
       body: JSON.stringify({ queries }),
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      // Neon's free database sleeps when nobody's used it for a while, and takes a few seconds to wake.
+      signal: AbortSignal.timeout(20_000),
     });
     const said = await answer.json().catch(() => null);
     // What it says can quote what we sent, so only the number goes in the error.

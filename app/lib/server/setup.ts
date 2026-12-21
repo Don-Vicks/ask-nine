@@ -17,10 +17,15 @@ function open(): Shelf | null {
   const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
   const token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
   const shelf = (store: Store, secret: string) => new Shelf(store, new Secrets(secret), network.market);
-  if (url && token) return shelf(redisStore(url, token), env.SESSION_SECRET || token);
+  // Live, the secret has to be its own setting: if it came from the database password, changing
+  // that password would leave every saved address unreadable.
+  const secret = env.SESSION_SECRET;
+  const live = env.NODE_ENV === "production";
+  if (live && !secret) return null;
+  if (url && token) return shelf(redisStore(url, token), secret || token);
   const postgres = env.DATABASE_URL || env.POSTGRES_URL;
-  if (postgres) return shelf(postgresStore(postgres), env.SESSION_SECRET || postgres);
-  if (env.NODE_ENV === "production") return null;
+  if (postgres) return shelf(postgresStore(postgres), secret || postgres);
+  if (live) return null;
   return shelf(fileStore(join(/* turbopackIgnore: true */ process.cwd(), ".data")), env.SESSION_SECRET || "only for development");
 }
 const find = () => (kept === undefined ? (kept = open()) : kept);
