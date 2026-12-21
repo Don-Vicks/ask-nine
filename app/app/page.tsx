@@ -1,8 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Door, type DoorState, Logo } from "@/components/doors";
-import { ButtonLink, Nav, Split } from "@/components/ui";
-import { DOLLAR } from "@/lib/market";
+import { ButtonLink, Nav } from "@/components/ui";
 
 const wrap = "mx-auto max-w-[1120px] px-5 sm:px-8";
 const section = `${wrap} py-14 sm:py-20`;
@@ -39,8 +38,8 @@ export default function Landing() {
         <section className={section}>
           <h2 className="mb-8 text-[34px] sm:text-[44px]">How it works</h2>
           <ol className="grid gap-10 md:grid-cols-3">
-            <Step art={<Split upfront={15n * DOLLAR} locked={35n * DOLLAR} />} title="1. You pay">
-              A small part goes to the shop. The rest is locked.
+            <Step art={<Four doors={[[3, "shut"], [32, "shut"], [60, "shut"], [61, "shut"]]} />} title="1. You preorder">
+              A small part goes to the shop to make it. The rest is held until buyers say it came.
             </Step>
             <Step
               art={<Four doors={[[3, "shut"], [60, "asked"], [32, "shut"], [61, "asked"]]} />}
@@ -52,7 +51,7 @@ export default function Landing() {
               art={<Four doors={[[61, "open"], [60, "open"], [35, "open"], [64, "no"]]} />}
               title="3. Paid, or refunded"
             >
-              If seven say yes, the shop gets the locked money. If most say no, buyers get it back.
+              If seven say yes, the shop gets the held money. If not, buyers get it back.
             </Step>
           </ol>
         </section>
@@ -87,7 +86,7 @@ export default function Landing() {
             <Question ask="Who holds the money?">
               <p>
                 Stellar does. It’s a public network that runs the rules by itself. The shop can’t reach the
-                locked money, and neither can we.
+                held money, and neither can we.
               </p>
             </Question>
             <Question ask="What isn’t covered?">

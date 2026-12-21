@@ -110,11 +110,11 @@ test("a seller hears how it's going, and is called on only to deliver", () => {
     [preorder({ orders: 3 }, late), "Not enough orders, so it isn’t going ahead. Buyers get all their money back.", false],
     [preorder({ orders: 23 }, { places: 40 }), "23 orders, so it’s going ahead. Open until 22 Dec.", false],
     [preorder(), "20 sold. Say when they’re delivered, by 16 Jan.", true],
-    [preorder({}, late), "Running late. Deliver by 30 Dec, or buyers get their locked money back.", true],
-    [preorder({}, tooLate), "It wasn’t delivered in time. Buyers get their locked money back.", false],
+    [preorder({}, late), "Running late. Deliver by 30 Dec, or buyers get their held money back.", true],
+    [preorder({}, tooLate), "It wasn’t delivered in time. Buyers get their held money back.", false],
     [preorder({ ...asking, split: true }), "More buyers are being asked if it came. Results after Sat 19 Dec, 18:40.", false],
     [preorder({ status: "Paid", yes: 8, no: 1 }), "8 of 9 said it came. You got the locked $700.", false],
-    [preorder({ status: "Refunded", yes: 1, no: 8 }), "Only 1 of 9 said it came. Buyers get their locked money back.", false],
+    [preorder({ status: "Refunded", yes: 1, no: 8 }), "Only 1 of 9 said it came. Buyers get their held money back.", false],
     [preorder({ status: "Refunded" }), "It didn’t go ahead. Buyers get their money back.", false],
   ];
   for (const [p, text, act] of says) {

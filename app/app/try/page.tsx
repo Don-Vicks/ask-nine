@@ -44,8 +44,24 @@ export default function Try() {
         }
         actions={problem && <Button onClick={start}>Try again</Button>}
       >
-        <h1 className="text-[32px]">Getting a jacket ready for you to buy</h1>
-        <p>Usually under a minute. You’ll use practice money.</p>
+        <h1 className="text-[32px]">Setting up your practice preorder</h1>
+        <p>About 30 seconds. While you wait, here’s what you’ll do:</p>
+        <ol className="space-y-2.5">
+          {[
+            ["Preorder a jacket", "with practice money. Most of it is held, not paid."],
+            ["Skip to delivery day", "and choose how many jackets really arrived."],
+            ["Watch nine buyers vote", "7 yes pays the shop. Otherwise you get your money back."],
+          ].map(([what, more], i) => (
+            <li key={what} className="flex gap-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-[13px] text-white">
+                {i + 1}
+              </span>
+              <span>
+                <b>{what}</b> {more}
+              </span>
+            </li>
+          ))}
+        </ol>
         {problem && <Oops>{problem}</Oops>}
       </Screen>
     </Stage>

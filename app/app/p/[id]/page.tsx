@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const { terms: t } = p;
   const title = `${t.item}, ${dollars(t.price)}`;
-  const description = `Preorder from ${t.shop}. ${dollars(t.price - t.upfront)} of it stays locked until buyers say it came.`;
+  const description = `Preorder from ${t.shop}. ${dollars(t.price - t.upfront)} of it is held until buyers say it came.`;
   const images = listing?.photo ? [{ url: `/api/preorders/${id}/photo?${listing.photo}`, alt: t.item }] : undefined;
   return {
     title,

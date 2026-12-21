@@ -156,7 +156,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
   useTop(view);
 
   const locked = dollars(t.price - t.upfront);
-  const words = `${t.item}, ${dollars(t.price)}. ${t.upfront ? `${locked} of it` : "All of it"} stays locked until buyers say it came.`;
+  const words = `${t.item}, ${dollars(t.price)}. ${t.upfront ? `${locked} of it` : "All of it"} is held until buyers say it came.`;
 
   if (view === "edit") return <EditListing p={p} me={me} back={() => setView("orders")} />;
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("orders")} />;

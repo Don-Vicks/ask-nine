@@ -124,7 +124,7 @@ export function Street({
     >
       <div className="flex items-end justify-between gap-4">
         <div>
-          <div className="font-mono text-[13px] tracking-[0.08em] text-soft">ORDER</div>
+          <div className="font-mono text-[13px] tracking-[0.08em] text-soft">YOUR ORDER NUMBER</div>
           <div className="font-mono text-[56px] font-semibold leading-none tracking-[-0.03em]">
             {String(n).padStart(3, "0")}
           </div>
