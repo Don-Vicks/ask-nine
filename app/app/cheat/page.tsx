@@ -61,7 +61,7 @@ export default function Cheat() {
             <h1 className="text-[34px] sm:text-[56px]">You’re the crook</h1>
             <p className="mb-7 mt-4 text-[19px]">
               You sold 200 jackets and sent none of them. You already have $3,000, and $7,000 is
-              locked. Pay some buyers to say it came, then see if you get the rest.
+              held. Pay some buyers to say it came, then see if you get the rest.
             </p>
             <p id="bribe" className="mb-2.5 text-[17px] font-semibold">
               How many will you bribe?

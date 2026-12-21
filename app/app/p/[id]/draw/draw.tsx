@@ -115,7 +115,7 @@ function Checked({ id }: { id: bigint }) {
         {failureCount > 0 && <Offline />}
         <ul>
           {!over && p.orders > 0 && (
-            <Check ok={held.data === undefined ? null : held.data >= all} title="The money is locked">
+            <Check ok={held.data === undefined ? null : held.data >= all} title="The money is held">
               {locked} from {p.orders} buyers, held on Stellar by the rules and nobody else.{" "}
               {held.data !== undefined && `The contract is holding ${dollars(held.data)} for every preorder together. `}
               <Out href={explorer}>See the contract</Out>

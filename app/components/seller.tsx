@@ -105,7 +105,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         {answers(p) < FEWEST_ANSWERS
           ? `${answers(p)} answered and it takes ${FEWEST_ANSWERS}`
           : `You needed ${needed(answers(p), p.split)}`}
-        , so the locked {all} goes back to your buyers.
+        , so the held {all} goes back to your buyers.
       </p>
       {t.upfront > 0n && <p>You still have the {first} from the start.</p>}
     </Screen>
@@ -139,7 +139,7 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
         {p.orders === 0
           ? "Nobody had ordered, so there’s no money to give back."
           : ahead
-            ? `${buyers} ${each} back${t.bond > 0n ? ": the locked part and your bond" : ", the locked part"}.`
+            ? `${buyers} ${each} back${t.bond > 0n ? ": the held part and your bond" : ", the held part"}.`
             : `${buyers} all ${each} back.`}
       </p>
       {ahead && t.upfront > t.bond && (
@@ -304,7 +304,7 @@ function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => void })
         {p.orders === 0
           ? "Nobody has ordered yet, so there’s no money to give back."
           : ahead
-            ? `Buyers each get ${dollars(t.price - t.upfront + t.bond)} back${t.bond > 0n ? ", the locked part and your bond" : ", the locked part"}.`
+            ? `Buyers each get ${dollars(t.price - t.upfront + t.bond)} back${t.bond > 0n ? ", the held part and your bond" : ", the held part"}.`
             : `Buyers each get all ${dollars(t.price)} back.`}{" "}
         You can’t undo this.
       </p>

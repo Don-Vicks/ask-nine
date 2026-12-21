@@ -115,7 +115,7 @@ export function saleLine(p: Preorder, now: number, zone?: string): Line {
   }
   if (p.status === "Drawing" || p.status === "Asking") return checking(p, null, now, zone);
   if (p.status === "Paid") {
-    return { text: `${p.yes} of ${p.yes + p.no} said it came. You got the locked ${dollars((t.price - t.upfront) * BigInt(p.orders))}.` };
+    return { text: `${p.yes} of ${p.yes + p.no} said it came. You got the held ${dollars((t.price - t.upfront) * BigInt(p.orders))}.` };
   }
   return p.yes + p.no
     ? { text: `Only ${p.yes} of ${p.yes + p.no} said it came. Buyers get their held money back.` }

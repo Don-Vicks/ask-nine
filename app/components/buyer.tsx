@@ -217,7 +217,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         {t.upfront > 0n && t.bond >= t.upfront && (
           <Note>
             <p>
-              <b>The {dollars(t.upfront)} is covered.</b> The shop spends it on making your order, but it locked a
+              <b>The {dollars(t.upfront)} is covered.</b> The shop spends it on making your order, but it put up a
               bond of {dollars(t.bond)} a place. If buyers are refunded after it goes ahead, you get that too.
             </p>
           </Note>
