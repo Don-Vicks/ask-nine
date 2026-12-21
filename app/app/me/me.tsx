@@ -37,7 +37,7 @@ function SignedIn({ me }: { me: Person }) {
     <div className="min-h-dvh bg-pale text-lg font-medium leading-[1.42]">
       <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
         <Nav />
-        <main className="mx-auto max-w-[640px] space-y-12 pb-16 pt-5">
+        <main className="mx-auto max-w-[640px] space-y-12 pb-16 pt-5 lg:grid lg:max-w-none lg:grid-cols-2 lg:gap-x-12 lg:gap-y-10 lg:space-y-0">
           <section>
             <h1 className="mb-5 text-[40px] sm:text-[52px]">My orders</h1>
             <List as="buyer" me={me} found={orders}>
@@ -46,7 +46,7 @@ function SignedIn({ me }: { me: Person }) {
             </List>
           </section>
           <section>
-            <h2 className="mb-5 text-[30px] sm:text-[36px]">My shop</h2>
+            <h2 className="mb-5 text-[30px] sm:text-[36px] lg:text-[52px]">My shop</h2>
             <List as="seller" me={me} found={sales}>
               <p>You’re not selling anything yet.</p>
               <ButtonLink href="/sell" look="line">
@@ -54,7 +54,7 @@ function SignedIn({ me }: { me: Person }) {
               </ButtonLink>
             </List>
           </section>
-          <section className="border-t-2 border-rule pt-4">
+          <section className="border-t-2 border-rule pt-4 lg:col-span-2 lg:max-w-[520px]">
             <h2 className="sr-only">My account</h2>
             <p className="flex justify-between gap-4">
               <span className="font-semibold">Practice money</span>
