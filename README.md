@@ -126,7 +126,7 @@ Each claim, with the command that checks it, is in [AGENTS.md](AGENTS.md).
 | All three endings | Played on the test network, below |
 | Photos, descriptions and delivery addresses | Built, and tested against the test network. On the live site since 21 Dec, now it has a database. The database code is tested with a stand-in and against a real Neon database (`DATABASE_URL=… npm test`). No real seller has saved one there yet |
 | Email when you're picked, paid or refunded | Built, but no real email has been sent yet |
-| Real phones | Fingerprint sign-in is tested with Chrome's simulated reader, not on a phone yet |
+| Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site ([preorder #12](https://asknine.vercel.app/p/12)). Adding a photo from a phone isn't tested yet |
 | The live site | Has a database since 21 Dec (Neon Postgres): photos, descriptions and delivery addresses are on, and a daily server check moves preorders on too. No emails: there's no email service set up |
 | Warning when a seller pays for their own orders | Built. Follows the seller's money two steps, over the 7 days of payments the network keeps. `npm run fakes` plays it on the test network |
 | Real money | No. Not audited |
