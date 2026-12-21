@@ -2,6 +2,7 @@
 
 // The front page's moving parts. Everything holds still for people who ask for less motion.
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { photo } from "@/lib/photos";
 
 const SAID = [1, 1, 0, 1, 1, 1, 1, 0, 1];
 const LAST = 26; // ticks in one run, before it starts again
@@ -36,8 +37,13 @@ export function LiveReceipt() {
     <div
       role="img"
       aria-label="An example: a $50 jacket. $15 to the shop, $35 held. 7 of 9 buyers said it came, so the shop was paid the $35."
-      className="relative rounded-[22px] border border-rule bg-white p-6 shadow-[0_8px_30px_rgba(17,17,16,0.06)]"
+      className="relative overflow-hidden rounded-[22px] border border-rule bg-white p-6 pt-0 shadow-[0_8px_30px_rgba(17,17,16,0.06)]"
     >
+      <img
+        src={photo("raincoat", 900)}
+        alt=""
+        className="-mx-6 mb-5 h-[170px] w-[calc(100%+3rem)] max-w-none object-cover object-[50%_25%]"
+      />
       <div className="flex items-baseline justify-between">
         <span className="font-semibold">Harbour rain jacket</span>
         <span className="font-mono text-xl font-semibold">$50</span>
@@ -93,7 +99,7 @@ export function LiveReceipt() {
       </div>
       <span
         aria-hidden
-        className={`pointer-events-none absolute right-5 top-[42%] rotate-[-10deg] rounded-[8px] border-[3px] border-tom px-3 py-1 font-mono text-[22px] font-bold tracking-[0.12em] text-tom transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+        className={`pointer-events-none absolute bottom-[88px] right-6 rotate-[-10deg] rounded-[8px] border-[3px] border-tom px-3 py-1 font-mono text-[22px] font-bold tracking-[0.12em] text-tom transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
           done ? "scale-100 opacity-90" : "scale-125 opacity-0"
         }`}
       >

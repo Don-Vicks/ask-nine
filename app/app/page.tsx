@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Door, type DoorState, Logo } from "@/components/doors";
 import { LiveReceipt, Reveal } from "@/components/landing-motion";
+import { type Photo, photo } from "@/lib/photos";
 import { ButtonLink, Nav } from "@/components/ui";
 
 const wrap = "mx-auto max-w-[1120px] px-5 sm:px-8";
@@ -43,6 +44,27 @@ export default function Landing() {
             <Stat n="7" title="yes answers to pay the shop" note="Answers stay sealed until all are in." />
             <Stat n="0" title="people who can move the held money" note="Not the shop, and not us. Stellar holds it." />
           </div>
+        </section>
+
+        <section className={`${section} pb-0 sm:pb-0`}>
+          <div className="font-mono text-[12px] tracking-[0.08em] text-soft">MADE TO ORDER, PAID FOR FIRST</div>
+          <h2 className="mt-2 text-[34px] sm:text-[44px]">For anything a shop makes after you pay</h2>
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+            {GOODS.map(([name, item, price, shop], i) => (
+              <Reveal key={name} delay={i * 90}>
+                <li className="overflow-hidden rounded-[18px] border border-rule bg-white">
+                  <img src={photo(name, 600)} alt={item} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                  <div className="p-3.5 sm:p-4">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <b className="text-[15px] leading-tight sm:text-[17px]">{item}</b>
+                      <span className="font-mono text-[15px] font-semibold">{price}</span>
+                    </div>
+                    <div className="mt-0.5 text-[13px] text-soft sm:text-[14px]">{shop}</div>
+                  </div>
+                </li>
+              </Reveal>
+            ))}
+          </ul>
         </section>
 
         <section className={section}>
@@ -188,7 +210,7 @@ export default function Landing() {
 
       <footer className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-8 text-base`}>
         <Logo size={24} />
-        <p className="text-soft">Runs on Stellar’s test network with practice money.</p>
+        <p className="text-soft">Runs on Stellar’s test network with practice money. Product photos from Unsplash.</p>
       </footer>
     </div>
   );
@@ -319,3 +341,10 @@ function Stat({ n, title, note }: { n: string; title: string; note: string }) {
     </Reveal>
   );
 }
+
+const GOODS: [Photo, string, string, string][] = [
+  ["suit", "Ankara two-piece", "$80", "Tailored to your size"],
+  ["dress", "Wax-print dress", "$60", "Sewn after you order"],
+  ["bag", "Leather weekend bag", "$95", "Hand-stitched in a batch of 30"],
+  ["sneakers", "Custom sneakers", "$70", "Made in your colours"],
+];
