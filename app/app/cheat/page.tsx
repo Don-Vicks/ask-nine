@@ -47,10 +47,10 @@ export default function Cheat() {
   }
 
   const head = !round
-    ? `${bribed} buyers are in your pocket`
+    ? `${bribed} of 200 buyers would lie for the shop`
     : round.paid
-      ? "You got away with it"
-      : "Caught. The $7,000 went back.";
+      ? "This time the lie got through"
+      : "Buyers protected. The $7,000 went back.";
 
   return (
     <div className="min-h-dvh bg-white text-lg leading-[1.45] text-ink">
@@ -58,13 +58,13 @@ export default function Cheat() {
         <Nav />
         <main className="grid gap-10 pb-16 pt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
           <div>
-            <h1 className="text-[34px] sm:text-[56px]">You’re the crook</h1>
+            <h1 className="text-[34px] sm:text-[56px]">Test the protection</h1>
             <p className="mb-7 mt-4 text-[19px]">
-              You sold 200 jackets and sent none of them. You already have $3,000, and $7,000 is
-              held. Pay some buyers to say it came, then see if you get the rest.
+              A shop takes 200 orders for jackets and sends none. It has $3,000 from the start, and $7,000
+              is held. Say how many buyers it gets to lie for it, and watch the random pick at work.
             </p>
             <p id="bribe" className="mb-2.5 text-[17px] font-semibold">
-              How many will you bribe?
+              How many buyers lie for the shop?
             </p>
             <div role="group" aria-labelledby="bribe" className="grid grid-cols-5 gap-2">
               {CHOICES.map((n) => (
@@ -106,7 +106,7 @@ export default function Cheat() {
               onClick={() => run(1)}
               className="mt-3.5 min-h-[62px] w-full rounded-box bg-lit text-xl font-bold text-white"
             >
-              Say “delivered” and ask nine
+              Ask nine buyers at random
             </button>
             <div
               aria-live="polite"
@@ -115,7 +115,7 @@ export default function Cheat() {
               <p className="text-3xl font-bold leading-[1.05] tracking-[-0.04em]">{head}</p>
               <p className="mt-2 text-[19px] font-bold">
                 {!round ? (
-                  "You don’t know which nine will be asked."
+                  "Nobody knows which nine will be asked."
                 ) : (
                   <>
                     {round.asked.size > 9 && `${round.asked.size} were asked in the end. `}
@@ -123,16 +123,16 @@ export default function Cheat() {
                     {round.paid
                       ? round.no * 3 < round.yes
                         ? "Hardly anyone was there to say no."
-                        : "You bribed enough people."
-                      : "You keep the $3,000 from the start. That part isn’t covered."}
+                        : "Enough of the nine were in on it."
+                      : "The shop keeps only the $3,000 from the start."}
                   </>
                 )}
               </p>
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 text-[17px] font-semibold">
               <p>
-                Got away with it {wins.toLocaleString("en-GB")} of {tries.toLocaleString("en-GB")} times
-                {tries >= 1000 && ` (${((wins / tries) * 100).toFixed(1)}%)`}
+                Buyers protected {(tries - wins).toLocaleString("en-GB")} of {tries.toLocaleString("en-GB")} times
+                {tries >= 1000 && ` (${(((tries - wins) / tries) * 100).toFixed(1)}%)`}
               </p>
               <button type="button" onClick={() => run(1000)} className="min-h-11 underline underline-offset-4">
                 Try 1,000 times
@@ -156,8 +156,8 @@ export default function Cheat() {
             </div>
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-base font-semibold">
               {[
-                ["bg-[#e8b48c]", "Bribed"],
-                ["bg-dim", "Not bribed"],
+                ["bg-[#e8b48c]", "Would lie"],
+                ["bg-dim", "Honest"],
                 ["bg-lit", "Asked, said yes"],
                 ["bg-tom", "Asked, said no"],
                 ["bg-dim ring-2 ring-ink ring-offset-1", "Asked, didn’t answer"],

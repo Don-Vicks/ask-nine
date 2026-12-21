@@ -42,7 +42,7 @@ Then open http://localhost:3000.
 | **Sell something > Practise first** | The seller's side, with practice buyers who order and answer |
 | **My orders** | Everything you've ordered and everything you're selling, on any device with your fingerprint |
 | **Questions > Who picks the nine? > Check a draw** | Your browser fetches the random number from drand, picks the buyers again and opens the answers, then compares them with what's on Stellar |
-| **Questions > Can the shop cheat? > Try to cheat it** | Bribe some of the 200 buyers and how many of the rest answer, then see how often you get away with it |
+| **[/cheat](https://asknine.vercel.app/cheat), Test the protection** (not linked from the site) | Set how many of 200 buyers lie for a shop that sent nothing and how many of the rest answer, then see how often buyers are protected |
 
 Or play a whole preorder from the command line. It checks the draw and prints each transaction:
 
@@ -131,7 +131,7 @@ The seller delivers nothing, and some of the 200 buyers are fakes who say it cam
 | 80 | 3% | 30% | 71% | always |
 | 100 | 13% | 65% | 93% | always |
 
-Small preorders are easier to cheat: 7 fakes of 20 win 7% of the time when half the rest answer. The rules are in [odds.ts](app/lib/odds.ts), and **Try to cheat it** runs them in front of you.
+Small preorders are easier to cheat: 7 fakes of 20 win 7% of the time when half the rest answer. The rules are in [odds.ts](app/lib/odds.ts), and **Test the protection** (`/cheat`) runs them in front of you.
 
 Silence hurts honest sellers too. If everything came but only 3 in 10 of the people asked reply, a seller with 20 buyers is paid 39% of the time, with 30 buyers 84%, and with 40 buyers 97%. So real preorders give people days to answer, and the app gives the seller a reminder to send to everyone.
 
