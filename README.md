@@ -14,7 +14,7 @@ The money waits in a [Stellar](https://stellar.org) contract that nobody, not th
 [![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
 ![Contract tests](https://img.shields.io/badge/contract%20tests-56%20passing-111110)
-![App tests](https://img.shields.io/badge/app%20tests-41%20passing-111110)
+![App tests](https://img.shields.io/badge/app%20tests-42%20passing-111110)
 
 **[Live app (test network)](https://asknine.vercel.app)** · [How to run](#how-to-run) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
 
@@ -122,7 +122,7 @@ Each claim, with the command that checks it, is in [AGENTS.md](AGENTS.md).
 | Part | State |
 |---|---|
 | Contracts | On the test network since 20 December 2026. 56 tests |
-| App | Every screen works against the test network. 41 tests |
+| App | Every screen works against the test network. 42 tests (one more runs against a real database when given one) |
 | All three endings | Played on the test network, below |
 | Photos, descriptions and delivery addresses | Built, and tested against the test network. On the live site since 21 Dec, now it has a database. The database code is tested with a stand-in and against a real Neon database (`DATABASE_URL=… npm test`). No real seller has saved one there yet |
 | Email when you're picked, paid or refunded | Built, but no real email has been sent yet |
