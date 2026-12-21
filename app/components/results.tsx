@@ -3,7 +3,7 @@
 // Screens both sides see once nine buyers are being asked.
 import { type ReactNode, useState } from "react";
 import { type Asked, useAsked } from "@/lib/live";
-import type { Preorder } from "@/lib/market";
+import { needed, type Preorder } from "@/lib/market";
 import { timeOf } from "@/lib/drand";
 import { Doors, type DoorState } from "./doors";
 import { left, Screen, useNow, when } from "./ui";
@@ -164,3 +164,21 @@ export function Counting({
     </Screen>
   );
 }
+
+/** The count, in one line above the verdict. */
+export const Tally = ({ p }: { p: Preorder }) => (
+  <p className="font-mono text-[12px] tracking-[0.08em] text-soft">
+    {p.yes} YES · {p.no} NO · {needed(answers(p), p.split)} NEEDED
+  </p>
+);
+
+/** Where the money ended up, as a receipt. */
+export const Went = ({ children }: { children: ReactNode }) => (
+  <div className="rounded-box border border-rule bg-white px-4 py-1">
+    <div className="pt-3 font-mono text-[12px] tracking-[0.08em] text-soft">
+      WHERE THE MONEY WENT
+    </div>
+    <dl>{children}</dl>
+  </div>
+);
+

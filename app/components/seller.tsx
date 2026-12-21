@@ -12,7 +12,7 @@ import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing,
 import { Terrace } from "./doors";
 import { DescriptionInput, PhotoInput } from "./photo-input";
 import { ShopMoney } from "./trail";
-import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule } from "./results";
+import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule, Tally, Went } from "./results";
 import { Button, ButtonLink, day, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
 
 export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
@@ -70,23 +70,25 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           </div>
         }
         actions={
-          <Link href={`/p/${p.id}/draw`} className={quietLink}>
-            Check it yourself
-          </Link>
+          <>
+            <ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>
+            <Link href={`/p/${p.id}/draw`} className={quietLink}>
+              Check who was picked
+            </Link>
+          </>
         }
       >
+        <Tally p={p} />
         <h1 className="text-[34px]">You’ve been paid {all}</h1>
         <p>
-          {p.yes} of {answers(p)} buyers said it came.
+          {p.yes} of {answers(p)} buyers said it came, so the held money is yours.
         </p>
-        <dl>
-          <Row label="At the start" value={first} />
-          <Row label="Once it came" value={all} />
-          <Row big label="Altogether" value={dollars(t.price * BigInt(p.orders))} />
-        </dl>
-        {t.bond > 0n && (
-          <Small>Your {dollars(t.bond * BigInt(t.places))} bond came back to you too.</Small>
-        )}
+        <Went>
+          <Row label="At the start, to make them" value={first} />
+          <Row label="Once buyers said it came" value={all} />
+          <Row big label="Paid for the orders" value={dollars(t.price * BigInt(p.orders))} />
+          {t.bond > 0n && <Row label="And your bond, back to you" value={dollars(t.bond * BigInt(t.places))} />}
+        </Went>
       </Screen>
     );
   }
@@ -96,8 +98,16 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
       ground="pale"
       top={[t.item]}
       picture={<Result p={p} onLight />}
-      actions={<Link href={`/p/${p.id}/draw`} className={quietLink}>See how they were picked</Link>}
+      actions={
+        <>
+          <ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>
+          <Link href={`/p/${p.id}/draw`} className={quietLink}>
+            Check who was picked
+          </Link>
+        </>
+      }
     >
+      <Tally p={p} />
       <h1 className="text-[34px]">
         {answers(p) < FEWEST_ANSWERS ? "Too few buyers answered" : `Only ${p.yes} of ${answers(p)} said it came`}
       </h1>
@@ -107,7 +117,17 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           : `You needed ${needed(answers(p), p.split)}`}
         , so the held {all} goes back to your buyers.
       </p>
-      {t.upfront > 0n && <p>You still have the {first} from the start.</p>}
+      <Went>
+        <Row big label="Back to each buyer" value={dollars(p.refund)} />
+        {t.upfront > 0n && <Row label="Yours to keep, from the start" value={first} />}
+        {t.bond > 0n && (
+          <Row
+            label="Your bond, shared among buyers"
+            value={dollars(t.bond * BigInt(p.orders))}
+            note={t.places > p.orders ? "The bond for places nobody took came back to you" : undefined}
+          />
+        )}
+      </Went>
     </Screen>
   );
 }
