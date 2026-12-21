@@ -241,6 +241,6 @@ There's no admin and no way to upgrade the contract. Nobody can change an offer,
 
 Stellar smart contracts (soroban-sdk 26), Stellar passkey signatures, the Stellar asset contract, stellar-sdk, drand quicknet, noble-curves and Next.js. Written with Claude Code.
 
-The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. A seller's own photo always replaces them ([lib/photos.ts](app/lib/photos.ts)).
+The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples and practice runs, labelled "Example photo"; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Northgate Goods is a made-up shop.
 
 MIT licence.

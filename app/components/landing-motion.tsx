@@ -42,8 +42,11 @@ export function LiveReceipt() {
       <img
         src={photo("raincoat", 900)}
         alt=""
-        className="-mx-6 mb-5 h-[170px] w-[calc(100%+3rem)] max-w-none object-cover object-[50%_25%]"
+        className="-mx-6 mb-5 h-[170px] w-[calc(100%+3rem)] max-w-none object-cover object-[50%_45%]"
       />
+      <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-ink">
+        EXAMPLE
+      </span>
       <div className="flex items-baseline justify-between">
         <span className="font-semibold">Harbour rain jacket</span>
         <span className="font-mono text-xl font-semibold">$50</span>
