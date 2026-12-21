@@ -10,7 +10,10 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
   const { data: trail, isError } = useTrail(p);
   if (!p.orders || isError) return null;
   if (!trail) {
-    return <p className="font-mono text-[13px] text-soft">Checking where the money for orders came from…</p>;
+    return <p role="status" className="flex items-center gap-2.5 text-[14px] text-soft">
+        <span aria-hidden className="size-2 animate-pulse rounded-full bg-dim" />
+        Checking where the money for orders came from…
+      </p>;
   }
   const shop = seller ? "your own" : "the shop’s own";
   const n = trail.flagged.length;
