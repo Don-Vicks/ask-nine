@@ -341,6 +341,43 @@ fn the_draw_waits_for_a_number_that_does_not_exist_yet() {
     assert_eq!(batch.randomness, hex(&w.env, BEACONS[0].2));
 }
 
+#[test]
+fn a_forged_random_number_is_refused() {
+    // One bit changed anywhere in drand's signature, and the draw is refused. A changed
+    // signature is no longer a point on the curve, so the network's own BLS check stops
+    // it before the contract's does: the call fails either way and nothing moves.
+    let w = World::sold(20);
+    w.deliver();
+    let round = w.get().round;
+    let real = BEACONS.iter().find(|b| b.0 == round).unwrap().1;
+    w.at(drand::time_of(round));
+    for at in [0usize, 47, 48, 95] {
+        let mut bytes = hex::<96>(&w.env, real).to_array();
+        bytes[at] ^= 1;
+        let forged = BytesN::from_array(&w.env, &bytes);
+        assert!(w.client().try_draw(&w.p, &forged).is_err());
+        assert_eq!(w.get().status, Status::Drawing);
+        assert_eq!(w.get().batches, 0);
+    }
+}
+
+#[test]
+fn the_nine_cannot_be_drawn_again_for_a_better_pick() {
+    // Whoever hands in the number, the pick is fixed, and it can't be handed in twice.
+    let w = World::sold(20);
+    w.deliver();
+    let picked = w.draw();
+    let round = BEACONS[0].0;
+    refused!(
+        w.client().try_draw(
+            &w.p,
+            &hex(&w.env, BEACONS.iter().find(|b| b.0 == round).unwrap().1)
+        ),
+        Error::WrongStatus
+    );
+    assert_eq!(w.batch(), picked);
+}
+
 // --- The pick ---
 
 #[test]
