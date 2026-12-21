@@ -23,7 +23,7 @@ export function Stage({
           <Nav />
         </div>
         <div className="flex min-h-dvh flex-col sm:min-h-0 sm:items-center sm:gap-10 sm:pb-14 sm:pt-3 lg:flex-row lg:items-start lg:justify-center lg:gap-14">
-          <div className="flex w-full flex-1 flex-col sm:min-h-[760px] sm:w-[410px] sm:flex-none sm:overflow-hidden sm:rounded-[14px]">
+          <div className="flex w-full flex-1 flex-col sm:min-h-[600px] sm:w-[420px] sm:flex-none sm:overflow-hidden sm:rounded-[22px] sm:border sm:border-rule sm:bg-white sm:shadow-[0_8px_30px_rgba(17,17,16,0.06)]">
             {steps}
             {children}
           </div>
