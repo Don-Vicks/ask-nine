@@ -4,7 +4,7 @@
 
 # Ask Nine
 
-### Preorder it. If it never comes, you get your money back.
+### Pay part now. The rest waits until it comes.
 
 Preorders where the shop is paid only when nine buyers, picked at random, say theirs came.<br/>
 The money waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
@@ -28,10 +28,10 @@ The money waits in a [Stellar](https://stellar.org) contract that nobody, not th
 
 When you preorder from a small shop, you pay first and hope. When a shop takes preorders, it hopes buyers still pay when it's made. Ask Nine sits in the middle:
 
-1. **The shop gets a small part up front, to make it.** The app offers a bond the same size, ticked by default, so a buyer who's refunded loses nothing.
+1. **The shop gets part of the price up front, to make it,** never more than half. The app offers a bond the same size, ticked by default, so a buyer who's refunded loses nothing.
 2. **The rest is held in a Stellar contract.** Not the shop, not us: no one can move it outside the rules.
 3. **When the shop says it's delivered, nine buyers are picked at random** with a public random number the contract checks itself, and asked one question: did yours come? Answers stay sealed until asking closes, so nobody can follow the crowd.
-4. **Seven yes and the shop is paid. Three or fewer and buyers get their money back.**
+4. **Seven yes and the shop is paid. Three or fewer and buyers get the held money back.** Four to six asks 12 more.
 
 | Of the nine | What happens |
 |---|---|
@@ -68,7 +68,7 @@ The seller can't choose who's asked, because the pick uses a public random numbe
 | **If it never comes** | You chase the shop, or your bank. | You get the held money back, plus the shop's bond if it put one up. |
 | **Who says it came** | The shop. | Nine buyers, picked at random after the shop says "delivered". |
 | **Who holds the money** | The shop, from day one. | A Stellar contract, until buyers say it came. |
-| **What the shop gets first** | Everything. | A small part, to make it. |
+| **What the shop gets first** | Everything. | Part of it, to make it: never more than half. |
 | **For the shop** | Buyers who've been burned before won't pay. | A way to be trusted on day one, and paid without chasing anyone. |
 
 ## Who it's for first
@@ -219,17 +219,16 @@ What limits it:
 
 What it can't see: the network only keeps about 7 days of payments, so money sent earlier isn't checked, and money passed through an exchange or three accounts in a row isn't followed. A clean result means nothing was found, not that there are no fakes.
 
-What doesn't stop it, and what we'd add next:
+What doesn't stop it:
 - Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
 - A bond doesn't stop a cheat that wins. Fakes still cost almost nothing when it works.
-- Next: a warning on the preorder when many orders are paid from money that came from the seller's own account, which anyone can see on Stellar.
 
 ## What it doesn't do
 
 - **Without a bond, it doesn't cover the upfront part.** Once enough people order, that money is the seller's.
 - **It doesn't judge quality.** Buyers are asked if it came, not if it's good.
 - **It doesn't cover one lost parcel.** If yours is one of a few that never came, the seller is still paid.
-- **It can't spot fake buyers.** See below.
+- **It can't always spot fake buyers.** See [Fake buyers](#fake-buyers) above.
 - **Who was picked is public, by place number.** The app must never show the seller which number belongs to whom, or they could pressure the people being asked.
 - **Somebody has to start each step.** Any browser with the preorder open does the next one when it's due. With a database set up, our server does it too, for preorders with a photo, description or address saved. The live site at asknine.vercel.app has no database yet, so there it's browsers only, and sellers can't collect delivery addresses or add photos. If nobody does, the money stays held until someone looks.
 - **Buyers can lie.** Saying "no" gets a buyer their held money back even if it came, if enough others do the same. One lie rarely changes the result, but if 4 in 10 of 25 buyers lie, an honest seller is paid about 41% of the time.
