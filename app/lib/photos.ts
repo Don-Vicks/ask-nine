@@ -1,10 +1,11 @@
 // Product photos for the examples, from Unsplash (free to use under the Unsplash licence).
-// A seller's own photo always comes first; these only fill in when there isn't one.
+// Only our own examples and practice runs use them, always labelled. A real seller's preorder
+// shows the seller's photo or a drawing, never someone else's picture of the product.
 
 const BASE = "https://images.unsplash.com/photo-";
 
 export const PHOTOS = {
-  raincoat: "1622630893218-52686fbdde23",
+  raincoat: "1504616267454-5460d659c9be",
   suit: "1790862303813-8fdee084284d",
   bag: "1691480150204-66dd1eb77391",
   sneakers: "1525966222134-fcfa99b8ae77",
@@ -29,3 +30,7 @@ export function stockPhoto(item: string, width?: number) {
   const hit = MATCH.find(([re]) => re.test(item));
   return hit ? photo(hit[1], width) : null;
 }
+
+/** Our own examples: the README's preorders, the demos and practice runs. */
+export const isExample = (shop: string, answerSecs: bigint, practiceSecs: number) =>
+  shop === "Northgate Goods" || answerSecs <= BigInt(practiceSecs);

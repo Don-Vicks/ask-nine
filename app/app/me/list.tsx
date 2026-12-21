@@ -4,6 +4,7 @@ import { useQueries } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ItemPicture } from "@/components/item";
+import { isExample } from "@/lib/photos";
 import { Button, quietLink, useNow } from "@/components/ui";
 import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, type useOrders } from "@/lib/live";
@@ -106,7 +107,7 @@ export function List({
               >
                 {terms && (
                   <span className="size-[72px] shrink-0 overflow-hidden rounded-[10px]">
-                    <ItemPicture id={id} item={terms.item} />
+                    <ItemPicture id={id} item={terms.item} example={isExample(terms.shop, terms.answer_secs, PRACTICE_ANSWER_SECS)} />
                   </span>
                 )}
                 <span className="block min-w-0 flex-1">

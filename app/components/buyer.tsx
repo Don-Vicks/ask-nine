@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, openMine, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
+import { market, openMine, PRACTICE_ANSWER_SECS, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
@@ -23,6 +23,7 @@ import {
 } from "./delivery-form";
 import { Doors, LoneDoor, Street } from "./doors";
 import { Fingerprint } from "./fingerprint";
+import { isExample } from "@/lib/photos";
 import { ItemPicture } from "./item";
 import { ShopMoney } from "./trail";
 import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule, Tally, useGroup, usePart, Went } from "./results";
@@ -238,7 +239,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
     <Screen
       picture={
         <div className="mx-6 mt-5 h-[220px] shrink-0 overflow-hidden rounded-[18px]">
-          <ItemPicture id={p.id} item={t.item} />
+          <ItemPicture id={p.id} item={t.item} example={isExample(t.shop, t.answer_secs, PRACTICE_ANSWER_SECS)} />
         </div>
       }
       actions={
