@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
+import { market, openMine, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
@@ -21,7 +21,7 @@ import {
   type Told,
   tidy,
 } from "./delivery-form";
-import { Doors, LoneDoor, Logo, Street } from "./doors";
+import { Doors, LoneDoor, Street } from "./doors";
 import { Fingerprint } from "./fingerprint";
 import { ItemPicture } from "./item";
 import { ShopMoney } from "./trail";
@@ -137,13 +137,24 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   const full = p.orders >= t.places && "Every place is taken";
   const late = now > Number(t.order_by) && "Orders have closed";
   const stop = (unsafe && "Not safe to buy") || full || late || null;
+  // Practice needs no fingerprint: a throwaway account in this browser will do.
+  const [opening, setOpening] = useState(false);
+  function start() {
+    if (me) return setStep(first);
+    if (!practice) return setStep("sign");
+    setOpening(true);
+    openMine("browser").then(
+      () => setStep(first),
+      () => setStep("sign"),
+    ).finally(() => setOpening(false));
+  }
   const order = selling ? (
     <ButtonLink look="line" href={`/p/${p.id}`}>
       Back to your side
     </ButtonLink>
   ) : (
-    <Button onClick={() => setStep(me ? first : "sign")} disabled={!!stop || looking}>
-      {stop ?? `Preorder for ${dollars(t.price)}`}
+    <Button onClick={start} disabled={!!stop || looking || opening}>
+      {opening ? "One moment…" : (stop ?? `Preorder for ${dollars(t.price)}`)}
     </Button>
   );
 
@@ -194,7 +205,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         </p>
         <div className="grid grid-cols-[60px_1fr] items-center gap-x-4.5 gap-y-2 pt-1">
           <LoneDoor n={61} state="open" />
-          <Case title="7 or more say yes">The shop gets the locked money.</Case>
+          <Case title="7 or more say yes">The shop gets the held money.</Case>
           <LoneDoor n={64} state="no" />
           <Case title="3 or fewer say yes">Everyone gets their {dollars(locked)} back.</Case>
           <LoneDoor n={32} state="asked" />
@@ -225,17 +236,8 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   }
   return (
     <Screen
-      top={
-        practice
-          ? [
-              <span key="logo" className="sm:hidden">
-                <Logo />
-              </span>,
-            ]
-          : undefined
-      }
       picture={
-        <div className="mx-6 mt-1 h-[220px] shrink-0 overflow-hidden rounded-[18px]">
+        <div className="mx-6 mt-5 h-[220px] shrink-0 overflow-hidden rounded-[18px]">
           <ItemPicture id={p.id} item={t.item} />
         </div>
       }
@@ -887,8 +889,8 @@ function whyOff({ terms: t, orders, round }: Preorder, now: number) {
       ? `${t.shop} called it off before enough people had ordered.`
       : `${orders} ${orders === 1 ? "person" : "people"} ordered and ${t.shop} needed ${t.minimum}, so it isn’t going ahead.`;
   }
-  if (round) return "Nobody could be picked to ask, so everyone gets their locked money back.";
+  if (round) return "Nobody could be picked to ask, so everyone gets their held money back.";
   return now < Number(t.deliver_by + t.grace)
-    ? `${t.shop} isn’t going ahead with it, so everyone gets their locked money back.`
-    : `${t.shop} didn’t deliver by ${day(t.deliver_by + t.grace)}, so everyone gets their locked money back.`;
+    ? `${t.shop} isn’t going ahead with it, so everyone gets their held money back.`
+    : `${t.shop} didn’t deliver by ${day(t.deliver_by + t.grace)}, so everyone gets their held money back.`;
 }
