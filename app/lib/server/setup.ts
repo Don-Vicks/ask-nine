@@ -8,7 +8,7 @@ import { Refused } from "./forms.ts";
 import { resend } from "./mail.ts";
 import { Secrets } from "./secrets.ts";
 import { Shelf } from "./shelf.ts";
-import { fileStore, redisStore, type Store } from "./store.ts";
+import { fileStore, postgresStore, redisStore, type Store } from "./store.ts";
 
 const env = process.env;
 
@@ -18,6 +18,8 @@ function open(): Shelf | null {
   const token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
   const shelf = (store: Store, secret: string) => new Shelf(store, new Secrets(secret), network.market);
   if (url && token) return shelf(redisStore(url, token), env.SESSION_SECRET || token);
+  const postgres = env.DATABASE_URL || env.POSTGRES_URL;
+  if (postgres) return shelf(postgresStore(postgres), env.SESSION_SECRET || postgres);
   if (env.NODE_ENV === "production") return null;
   return shelf(fileStore(join(/* turbopackIgnore: true */ process.cwd(), ".data")), env.SESSION_SECRET || "only for development");
 }

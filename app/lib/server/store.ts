@@ -1,4 +1,4 @@
-// Where the server keeps things: Upstash Redis when it's live, and plain files
+// Where the server keeps things: Upstash Redis or Neon Postgres when it's live, and plain files
 // when someone's working on it.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -62,6 +62,159 @@ export function redisStore(url: string, token: string): Store {
       const flat: string[] = await run("HGETALL", key);
       return Object.fromEntries(Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2], flat[i * 2 + 1]]));
     },
+  };
+}
+
+/** Postgres on Neon, over its HTTPS endpoint, so there's no driver to install. Three small tables:
+ * plain values, named values, and when a key is forgotten. A forgotten key is cleared the next time
+ * anything touches it. */
+export function postgresStore(connection: string): Store {
+  const host = new URL(connection.replace(/^postgres(ql)?:/, "https:")).hostname;
+  type Query = { query: string; params: (string | number | null)[] };
+  const q = (query: string, ...params: (string | number | null)[]): Query => ({ query, params });
+
+  async function send(queries: Query[]): Promise<(string | null)[][][]> {
+    const answer = await fetch(`https://${host}/sql`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "neon-connection-string": connection,
+        "neon-raw-text-output": "true",
+        "neon-array-mode": "true",
+        "neon-batch-isolation-level": "ReadCommitted",
+      },
+      body: JSON.stringify({ queries }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    const said = await answer.json().catch(() => null);
+    // What it says can quote what we sent, so only the number goes in the error.
+    if (!answer.ok || !Array.isArray(said?.results)) throw new Error(`The store answered ${answer.status}`);
+    return said.results.map((r: { rows: (string | null)[][] }) => r.rows);
+  }
+
+  const NOW = "extract(epoch from now())";
+  let made: Promise<unknown> | null = null;
+  const make = () =>
+    (made ??= send([
+      q("CREATE TABLE IF NOT EXISTS ask_values (k text PRIMARY KEY, v text NOT NULL)"),
+      q("CREATE TABLE IF NOT EXISTS ask_named (k text, name text, v text NOT NULL, PRIMARY KEY (k, name))"),
+      q("CREATE TABLE IF NOT EXISTS ask_forget (k text PRIMARY KEY, until bigint NOT NULL)"),
+    ]).catch((e) => {
+      made = null;
+      throw e;
+    }));
+
+  const clear = (key: string) => [
+    q(`DELETE FROM ask_values WHERE k = $1 AND EXISTS (SELECT 1 FROM ask_forget WHERE k = $1 AND until <= ${NOW})`, key),
+    q(`DELETE FROM ask_named WHERE k = $1 AND EXISTS (SELECT 1 FROM ask_forget WHERE k = $1 AND until <= ${NOW})`, key),
+    q(`DELETE FROM ask_forget WHERE k = $1 AND until <= ${NOW}`, key),
+  ];
+  const forget = (key: string, until: number) =>
+    q("INSERT INTO ask_forget VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET until = excluded.until", key, until);
+  /** Runs these on the key, after clearing it if it's due, and gives what the last one found. */
+  async function on(key: string, ...queries: Query[]) {
+    await make();
+    const results = await send([...clear(key), ...queries]);
+    return results[results.length - 1];
+  }
+  const inserted = (rows: unknown[][]) => rows.length > 0;
+
+  return {
+    get: async (key) => (await on(key, q("SELECT v FROM ask_values WHERE k = $1", key)))[0]?.[0] ?? null,
+    async set(key, value) {
+      await on(
+        key,
+        q("DELETE FROM ask_forget WHERE k = $1", key),
+        q("INSERT INTO ask_values VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = excluded.v", key, value),
+      );
+    },
+    async claim(key, value, secs) {
+      const rows = await on(
+        key,
+        q(
+          `WITH won AS (INSERT INTO ask_values VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING k),
+           timed AS (INSERT INTO ask_forget SELECT k, ${NOW}::bigint + $3 FROM won WHERE $3 > 0
+                     ON CONFLICT (k) DO UPDATE SET until = excluded.until)
+           SELECT k FROM won`,
+          key,
+          value,
+          secs ?? 0,
+        ),
+      );
+      return inserted(rows);
+    },
+    async remove(key) {
+      await on(
+        key,
+        q("DELETE FROM ask_values WHERE k = $1", key),
+        q("DELETE FROM ask_named WHERE k = $1", key),
+        q("DELETE FROM ask_forget WHERE k = $1", key),
+      );
+    },
+    async count(key, secs) {
+      const rows = await on(
+        key,
+        q(
+          `WITH won AS (INSERT INTO ask_values VALUES ($1, '0') ON CONFLICT DO NOTHING RETURNING k)
+           INSERT INTO ask_forget SELECT k, ${NOW}::bigint + $2 FROM won ON CONFLICT (k) DO UPDATE SET until = excluded.until`,
+          key,
+          secs,
+        ),
+        q("UPDATE ask_values SET v = (v::bigint + 1)::text WHERE k = $1 RETURNING v", key),
+      );
+      return Number(rows[0][0]);
+    },
+    async forgetAt(key, time) {
+      await on(
+        key,
+        q(
+          `INSERT INTO ask_forget SELECT $1, $2 WHERE EXISTS (SELECT 1 FROM ask_values WHERE k = $1)
+             OR EXISTS (SELECT 1 FROM ask_named WHERE k = $1)
+           ON CONFLICT (k) DO UPDATE SET until = excluded.until`,
+          key,
+          time,
+        ),
+      );
+    },
+    getIn: async (key, name) =>
+      (await on(key, q("SELECT v FROM ask_named WHERE k = $1 AND name = $2", key, name)))[0]?.[0] ?? null,
+    async setIn(key, name, value, forgetAt) {
+      await on(
+        key,
+        q(
+          "INSERT INTO ask_named VALUES ($1, $2, $3) ON CONFLICT (k, name) DO UPDATE SET v = excluded.v",
+          key,
+          name,
+          value,
+        ),
+        ...(forgetAt ? [forget(key, forgetAt)] : []),
+      );
+    },
+    async claimIn(key, name, value, forgetAt) {
+      await make();
+      const results = await send([
+        ...clear(key),
+        q("INSERT INTO ask_named VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING k", key, name, value),
+        ...(forgetAt ? [forget(key, forgetAt)] : []),
+      ]);
+      return inserted(results[3]);
+    },
+    async removeIn(key, name) {
+      await on(
+        key,
+        q("DELETE FROM ask_named WHERE k = $1 AND name = $2", key, name),
+        q(
+          `DELETE FROM ask_forget WHERE k = $1 AND NOT EXISTS (SELECT 1 FROM ask_named WHERE k = $1)
+             AND NOT EXISTS (SELECT 1 FROM ask_values WHERE k = $1)`,
+          key,
+        ),
+      );
+    },
+    all: async (key) =>
+      Object.fromEntries(
+        (await on(key, q("SELECT name, v FROM ask_named WHERE k = $1", key))).map(([n, v]) => [n, v ?? ""]),
+      ),
   };
 }
 
