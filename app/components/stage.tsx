@@ -111,10 +111,18 @@ export function Steps({ p }: { p: Preorder }) {
 }
 
 /** Playing the other people. Always in view, and never part of the product itself. */
-export function Practice({ title, children }: { title: string; children?: ReactNode }) {
+export function Practice({
+  title,
+  children,
+  selling = false,
+}: {
+  title: string;
+  children?: ReactNode;
+  selling?: boolean;
+}) {
   return (
     <aside className="sticky bottom-0 z-10 w-full space-y-3 border-t border-rule bg-fog px-6 pb-5 pt-4 text-base font-medium leading-snug sm:static sm:w-[410px] sm:rounded-[14px] sm:border-0 sm:py-7 lg:w-[340px]">
-      <p className="text-[13px] font-semibold text-soft">Practice: we play the shop and the other buyers</p>
+      <p className="text-[13px] font-semibold text-soft">{selling ? "Practice: we play the buyers" : "Practice: we play the shop and the other buyers"}</p>
       <h2 className="text-[19px]">{title}</h2>
       {children}
     </aside>

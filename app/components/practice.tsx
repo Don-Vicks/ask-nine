@@ -37,10 +37,10 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
   if (p.status === "Open" && p.orders < places) {
     if (!selling && !place) return null;
     if (p.orders < Math.min(run.fillTo, places)) {
-      return <Practice title={`Pretend buyers are ordering: ${p.orders} of ${places}`} />;
+      return <Practice selling={selling} title={`Pretend buyers are ordering: ${p.orders} of ${places}`} />;
     }
     return (
-      <Practice title="It needs 20 orders to go ahead. Send in pretend buyers">
+      <Practice selling={selling} title="It needs 20 orders to go ahead. Send in pretend buyers">
         <Button look="ink" onClick={() => saveRun(p.id, { fillTo: places })}>
           Send {places - p.orders} buyers
         </Button>
@@ -50,8 +50,10 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
 
   if (p.status === "Open" && selling) {
     return (
-      <Practice title="Pick an ending: how many really arrive?">
-        <p className="text-[14px] text-soft">This decides how the pretend buyers answer.</p>
+      <Practice selling={selling} title="Pick an ending: how many really arrive?">
+        <p className="text-[14px] text-soft">
+          This decides how the pretend buyers answer. Then tap “They’ve all been delivered” above.
+        </p>
         <div role="group" aria-label="How many really arrive?" className="grid grid-cols-3 gap-2">
           {ENDINGS.map((s) => (
             <button
@@ -71,7 +73,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
 
   if (p.status === "Open") {
     return (
-      <Practice title="Skip to delivery day. How many jackets really arrived?">
+      <Practice selling={selling} title="Skip to delivery day. How many jackets really arrived?">
         <p className="text-[14px] text-soft">This decides how the pretend buyers answer. Then nine are picked.</p>
         {problem && <Oops>{problem}</Oops>}
         {busy ? (
@@ -110,7 +112,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
 
   if (p.status === "Paid" || p.status === "Refunded") {
     return (
-      <Practice title="That’s it. Try another ending?">
+      <Practice selling={selling} title="That’s it. Try another ending?">
         <ButtonLink look="ink" href={selling ? "/sell?practice" : "/try"}>
           Start again
         </ButtonLink>
@@ -130,7 +132,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
     !group.places.includes(run.playing ?? 0);
   if (!canStandIn) return null;
   return (
-    <Practice title="You weren’t one of the nine. See what they see?">
+    <Practice selling={selling} title="You weren’t one of the nine. See what they see?">
       <Button look="ink" onClick={() => saveRun(p.id, { playing: group.places[4] })}>
         Answer as buyer {group.places[4]}
       </Button>
