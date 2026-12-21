@@ -15,10 +15,11 @@ export default function Landing() {
             <Nav />
             <div className="grid items-center gap-10 pb-14 pt-6 sm:pt-12 lg:grid-cols-[1fr_400px] lg:gap-16">
               <div>
-                <h1 className="text-[34px] sm:text-[64px]">Preorder it. If it never comes, you get your money back.</h1>
+                <h1 className="text-[34px] sm:text-[64px]">Pay part now. The rest waits until it comes.</h1>
                 <p className="mb-8 mt-5 max-w-[600px] text-lg text-soft sm:text-xl">
-                  The shop gets a small part to make it, and puts up a bond to cover it. The rest is held until nine
-                  buyers, picked at random, say theirs came. Not the shop, not us: nobody can touch it until they do.
+                  The shop gets part of the price to make it. The rest is held until nine buyers, picked at random,
+                  say theirs came. If it never comes, buyers get the held money back, plus the shop’s bond if it put
+                  one up.
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <ButtonLink href="/try" className="sm:w-[200px]">
@@ -39,7 +40,7 @@ export default function Landing() {
           <h2 className="mb-8 text-[34px] sm:text-[44px]">How it works</h2>
           <ol className="grid gap-10 md:grid-cols-3">
             <Step art={<Money />} title="1. You preorder">
-              A small part goes to the shop to make it. The rest is held until buyers say it came.
+              Part goes to the shop to make it, never more than half. The rest is held until buyers say it came.
             </Step>
             <Step
               art={<Four doors={[[3, "shut"], [60, "asked"], [32, "shut"], [61, "asked"]]} />}
@@ -51,7 +52,7 @@ export default function Landing() {
               art={<Four doors={[[61, "open"], [60, "open"], [35, "open"], [64, "no"]]} />}
               title="3. Paid, or refunded"
             >
-              If seven say yes, the shop gets the held money. If not, buyers get it back.
+              Seven yes and the shop gets the held money. Three or fewer, and buyers get it back. In between, 12 more are asked.
             </Step>
           </ol>
         </section>
@@ -80,7 +81,7 @@ export default function Landing() {
               who="FOR SHOPS"
               title="Get paid to make it, before you make it"
               points={[
-                "A part of every order comes to you up front, to make them.",
+                "Part of every order comes to you up front, to make them.",
                 "Buyers who’ve been let down before can trust you on day one.",
                 "The rest is paid to you once buyers confirm. No chasing.",
               ]}
@@ -125,7 +126,7 @@ export default function Landing() {
             </Question>
             <Question ask="What isn’t covered?">
               <p>
-                The small part the shop gets at the start. One lost parcel: if yours is one of a few that never
+                The part the shop gets at the start, unless it put up a bond. One lost parcel: if yours is one of a few that never
                 came, the shop is still paid. And buyers are asked if it came, not if they like it.
               </p>
             </Question>
@@ -268,7 +269,7 @@ const ROWS: [string, string, string][] = [
   ["If it never comes", "You chase the shop, or your bank.", "You get the held money back."],
   ["Who says it came", "The shop.", "Nine buyers, picked at random."],
   ["Who holds the money", "The shop, from day one.", "Stellar, until buyers say it came."],
-  ["What the shop gets first", "Everything.", "A small part, to make it."],
+  ["What the shop gets first", "Everything.", "Part of it, to make it. Never more than half."],
 ];
 
 /** Paying a shop up front, next to Ask Nine. */
