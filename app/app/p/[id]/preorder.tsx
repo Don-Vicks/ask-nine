@@ -6,6 +6,7 @@ import { BuyerScreen } from "@/components/buyer";
 import { Doors } from "@/components/doors";
 import { PracticeControls } from "@/components/practice";
 import { SellerScreen } from "@/components/seller";
+import { About } from "@/components/about";
 import { Announce, Offline, PhoneBar, Stage, Steps } from "@/components/stage";
 import { Button, ButtonLink, Screen, useTop } from "@/components/ui";
 import { useAutopilot, usePlace, usePreorder } from "@/lib/live";
@@ -65,7 +66,7 @@ function Live({ id }: { id: bigint }) {
           <Announce />
         </>
       }
-      side={run?.practice && <PracticeControls p={p} run={run} place={place ?? null} />}
+      side={run?.practice ? <PracticeControls p={p} run={run} place={place ?? null} /> : <About p={p} />}
     >
       {selling && !asBuyer ? (
         <SellerScreen p={p} me={me} />
