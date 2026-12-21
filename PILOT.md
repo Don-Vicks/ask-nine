@@ -13,12 +13,12 @@ For one real shop and a few of its customers to try Ask Nine on the test network
 2. Sign up with a fingerprint or face. No email, no password.
 3. Fill in a real item they make, a price, and how many. Add a photo.
 4. Share the preorder link with the customers.
-5. When the customers have ordered, tap **Say it's delivered**. (For the pilot, nothing needs to be posted.)
+5. When the customers have ordered, tap **They've all been delivered**. (For the pilot, nothing needs to be posted.)
 
 ## What each customer does (about 5 minutes)
 
-1. Open the link on a phone, and sign up with a fingerprint or face.
-2. Tap **Get practice money**, then **Preorder**.
+1. Open the link on a phone and tap **Preorder**. Sign up with a fingerprint or face when asked.
+2. The app gives you practice money to pay with.
 3. If picked to answer, say whether it came.
 
 ## What we write down
