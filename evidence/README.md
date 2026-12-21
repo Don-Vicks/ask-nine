@@ -13,7 +13,7 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ### Attack suite
 
-- 40 ways to cheat, each with the test that stops it: [attacks](../attacks). `cd app && npm run attacks` prints `40 of 40 attacks stopped`, and CI runs it on every push.
+- 41 ways to cheat, each with what happens and the test that checks it: [attacks](../attacks). 30 are refused outright; the fake-buyer ones are only flagged to buyers, and the table says so. `cd app && npm run attacks` runs them, and CI on every push.
 - Writing it found one thing worth knowing. A drand signature with one bit changed is refused by the network's own BLS12-381 check ("point not on curve") before the contract's own check gets to it. The draw still fails and nothing moves, so it's safe, but the error is the network's, not `BadRandomNumber`. The test `a_forged_random_number_is_refused` checks that the draw fails and the preorder is unchanged.
 
 ### First real phone
@@ -38,6 +38,10 @@ Each review was done by a separate AI model given only the repo and the live sit
 | If the session secret was missing, the database password became the key for saved addresses | 91bfdd2 |
 | The Postgres store had no tests | 91bfdd2 |
 | The fake-buyer check only saw 7 days and two steps | 3cf6dd8 |
+| The attack table counted warnings and odds as "stopped" | relabelled: each row says what happens |
+| Two buyer screens skipped the 4–6 yes case, and one promised all money back | fixed in the buyer screen and /try |
+| A shop could route money to a fake through our own market | the check now follows orders through the market, with a test |
+| A test cited a Python copy of the pick that wasn't in the repo | added tools/pick.py; the tests run it |
 | No real phone had been tried | 6b32fcf (one phone; photo and buying from a phone still untested) |
 
 Still open from the reviews: no outside shop has used it, and no email has been sent.
