@@ -15,12 +15,13 @@ const asks = (n: number) =>
   n > 9 ? { columns: n > 12 ? 7 : 6, width: "w-[88%]" } : { columns: Math.min(Math.max(n, 1), 5), width: "w-[76%]" };
 
 /** The rule, said the same way wherever the nine are shown. */
-export function Rule({ p }: { p: Preorder }) {
+export function Rule({ p, seller = false }: { p: Preorder; seller?: boolean }) {
+  const who = seller ? "you" : "the shop";
   return (
     <p className="text-[14px] text-soft">
       {p.split || p.batches > 1
-        ? "Two in three yes answers pays the shop. Otherwise buyers get their money back."
-        : "7 yes pays the shop. 3 or fewer, and buyers get their money back. In between, 12 more are asked."}
+        ? `Two in three yes answers pays ${who}. Otherwise buyers get their money back.`
+        : `7 yes pays ${who}. 3 or fewer, and buyers get their money back. In between, 12 more are asked.`}
     </p>
   );
 }
@@ -94,11 +95,13 @@ export function Drawing({
   top,
   actions,
   children,
+  seller = false,
 }: {
   p: Preorder;
   top: [ReactNode, ReactNode?];
   actions?: ReactNode;
   children?: ReactNode;
+  seller?: boolean;
 }) {
   const out = timeOf(Number(p.round));
   const { now, late } = useWait(out);
@@ -125,9 +128,11 @@ export function Drawing({
           ? `${p.yes} of ${answers(p)} said it came. That’s short of 7 but more than 3, so up to 12 more buyers will be asked.`
           : p.batches > 0
             ? "Not everyone replied, so others are being picked."
-            : "The shop says it’s delivered. Nine random buyers will be asked if theirs came."}
+            : seller
+              ? "You said they’re delivered. Nine random buyers will be asked if theirs came."
+              : "The shop says it’s delivered. Nine random buyers will be asked if theirs came."}
       </p>
-      <Rule p={p} />
+      <Rule p={p} seller={seller} />
       <p className="font-mono text-[15px] font-medium">
         {now < out ? `Ready in ${left(out, now)}` : late < 20 ? "Any second now" : `The random number is late. ${LATE}`}
       </p>

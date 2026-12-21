@@ -9,7 +9,7 @@ import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { useSaved } from "@/lib/saved";
 import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing, useReady } from "@/lib/shop";
-import { Door, Terrace } from "./doors";
+import { Terrace } from "./doors";
 import { DescriptionInput, PhotoInput } from "./photo-input";
 import { ShopMoney } from "./trail";
 import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule } from "./results";
@@ -30,7 +30,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
     if (p.orders < t.minimum || now > Number(t.deliver_by + t.grace)) return <NotGoingAhead p={p} practice={practice} />;
     return <Making p={p} me={me} practice={practice} />;
   }
-  if (p.status === "Drawing") return <Drawing p={p} top={[t.item, `${all} held`]} />;
+  if (p.status === "Drawing") return <Drawing p={p} top={[t.item, `${all} held`]} seller />;
   if (p.status === "Asking") {
     if (now > Number(p.closes)) return <Counting p={p} top={[t.item, `${all} held`]} />;
     return (
@@ -54,7 +54,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           {p.sealed} {p.sealed === 1 ? "has" : "have"} answered.{" "}
           {isSoon(p.closes, now) ? `Results in ${left(Number(p.closes), now)}.` : `They have until ${when(p.closes)}.`}
         </p>
-        <Rule p={p} />
+        <Rule p={p} seller />
         <ShopMoney p={p} seller />
         {!practice && <p>You’re only paid if at least {FEWEST_ANSWERS} answer. A reminder helps.</p>}
       </Screen>
@@ -84,6 +84,9 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           <Row label="Once it came" value={all} />
           <Row big label="Altogether" value={dollars(t.price * BigInt(p.orders))} />
         </dl>
+        {t.bond > 0n && (
+          <Small>Your {dollars(t.bond * BigInt(t.places))} bond came back to you too.</Small>
+        )}
       </Screen>
     );
   }
@@ -194,6 +197,18 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
           : `It’s going ahead. ${places} ${places === 1 ? "place" : "places"} left.`}
       </p>
       <Terrace taken={p.orders} places={t.places} />
+      {more > 0 && (
+        <NextSteps
+          at={0}
+          steps={[
+            `Share the link. ${more} more order${more === 1 ? "" : "s"} and it goes ahead.`,
+            t.upfront > 0n
+              ? `Then you get ${dollars(t.upfront * BigInt(t.minimum))} or more to make them.`
+              : "Then you make them.",
+            "Deliver them, and nine buyers confirm. Then the rest is yours.",
+          ]}
+        />
+      )}
       {more <= 0 && (
         <p>
           {t.upfront > 0n && `You have ${dollars(t.upfront * BigInt(p.orders))} to start making them. `}
@@ -362,6 +377,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
   const [problem, setProblem] = useState("");
   const { terms: t } = p;
   const each = t.price - t.upfront;
+  const backEach = each + t.bond;
   const last = t.deliver_by + t.grace;
   const late = now > Number(t.deliver_by);
   useTop(view, list);
@@ -452,7 +468,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
       {late && (
         <p>
           They were due by {day(t.deliver_by)}. If you don’t say they’re delivered by <b>{when(last)}</b>, buyers get{" "}
-          {dollars(each)} back each.
+          {dollars(backEach)} back each.
         </p>
       )}
       <dl>
@@ -462,18 +478,18 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
           <Row
             label="Deliver by"
             value={day(t.deliver_by)}
-            note={`After ${day(last)}, buyers get ${dollars(each)} back each`}
+            note={`After ${day(last)}, buyers get ${dollars(backEach)} back each`}
           />
         )}
       </dl>
-      <svg aria-hidden viewBox="0 0 780 178" className="-mx-6 block w-[calc(100%+3rem)] max-w-none">
-        <rect width={780} height={178} fill="#1B4B44" />
-        {[61, 32, 63, 60, 64, 65].map((n, i) => (
-          <g key={n} transform={`translate(${14 + i * 128} 20)`}>
-            <Door n={n} />
-          </g>
-        ))}
-      </svg>
+      <NextSteps
+        at={0}
+        steps={[
+          `Make them and send them out by ${day(t.deliver_by)}.`,
+          "When everyone has theirs, tap “They’ve all been delivered”.",
+          `Nine random buyers are asked. 7 yes and the held ${all} is yours.`,
+        ]}
+      />
     </Screen>
   );
 }
@@ -549,4 +565,25 @@ function spreadsheet(list: Delivery[]) {
   const rows = [["Name", "Address", "Phone"], ...list.map((d) => [d.name, d.address, d.phone])];
   // The first character tells Excel it isn't only English letters.
   return `\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}`;
+}
+
+/** What the seller does next, with where they are now. */
+function NextSteps({ steps, at }: { steps: string[]; at: number }) {
+  return (
+    <div>
+      <p className="mb-2 font-mono text-[12px] tracking-[0.08em] text-soft">WHAT YOU DO NEXT</p>
+      <ol className="space-y-2">
+        {steps.map((step, i) => (
+          <li key={step} className={`flex gap-3 text-[15px] ${i < at ? "text-soft line-through" : ""}`}>
+            <span
+              className={`flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[12px] ${i === at ? "bg-ink text-white" : "border border-dim text-soft"}`}
+            >
+              {i + 1}
+            </span>
+            <span className={i === at ? "font-semibold" : ""}>{step}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
 }
