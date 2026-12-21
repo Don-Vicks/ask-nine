@@ -1,18 +1,75 @@
+<div align="center">
+
+<img src="app/app/icon.svg" alt="Ask Nine" width="84" height="84" />
+
 # Ask Nine
 
-**A random jury of nine buyers decides whether a preorder's seller is paid.**
+### Preorder it. If it never comes, you get your money back.
 
-When you preorder from a small shop, you pay first and hope. With Ask Nine, the seller gets a small part up front to make it, and the rest stays locked in a Stellar contract. Once the seller says it's delivered, the contract draws nine buyers with a public random number it checks itself, and asks them one question: did yours come? Their answers stay sealed until asking closes, so nobody can follow the crowd or be pressured by what others said.
+Preorders where the shop is paid only when nine buyers, picked at random, say theirs came.<br/>
+The money waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
+
+[![Check](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml/badge.svg)](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml)
+[![Live on testnet](https://img.shields.io/badge/live-testnet-111110)](https://asknine.vercel.app)
+[![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
+[![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
+![Contract tests](https://img.shields.io/badge/contract%20tests-56%20passing-111110)
+![App tests](https://img.shields.io/badge/app%20tests-41%20passing-111110)
+
+**[Live app (test network)](https://asknine.vercel.app)** · [How to run](#how-to-run) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
+
+<img src="docs/images/home.png" alt="The Ask Nine home page" width="880" />
+
+</div>
+
+---
+
+## The idea
+
+When you preorder from a small shop, you pay first and hope. When a shop takes preorders, it hopes buyers still pay when it's made. Ask Nine sits in the middle:
+
+1. **The shop gets a small part up front, to make it.** The app offers a bond the same size, ticked by default, so a buyer who's refunded loses nothing.
+2. **The rest is held in a Stellar contract.** Not the shop, not us: no one can move it outside the rules.
+3. **When the shop says it's delivered, nine buyers are picked at random** with a public random number the contract checks itself, and asked one question: did yours come? Answers stay sealed until asking closes, so nobody can follow the crowd.
+4. **Seven yes and the shop is paid. Three or fewer and buyers get their money back.**
 
 | Of the nine | What happens |
 |---|---|
 | 7 or more say yes | The seller is paid |
-| 3 or fewer say yes | Every buyer gets their locked money back |
+| 3 or fewer say yes | Every buyer gets their held money back |
 | 4 to 6 say yes | 12 more are asked, and 14 of 21 decides |
 
 Someone who doesn't answer is replaced by another buyer picked at random. If everyone's been asked, or eight groups have, two in three of the answers decides. With fewer than seven answers, buyers are always refunded.
 
 The seller can't choose who's asked, because the pick uses a public random number that doesn't exist until after they say "delivered".
+
+## See it
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/preorder.png" alt="A preorder page with the price split, progress and the shop's terms" /><br/><sub><b>A preorder.</b> What goes to the shop now, what's held, and a warning when the shop's own money paid for orders.</sub></td>
+    <td width="50%"><img src="docs/images/paid.png" alt="A preorder that ended with the shop paid" /><br/><sub><b>Paid.</b> The nine who were asked, the count, and where the money went.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/refunded.png" alt="A preorder that ended with buyers refunded" /><br/><sub><b>Refunded.</b> Nothing came, so every buyer gets the held money and a share of the shop's bond.</sub></td>
+    <td width="50%"><img src="docs/images/draw.png" alt="The draw check, run in the browser" /><br/><sub><b>Check it yourself.</b> Your browser fetches the random number, picks the nine again and opens the answers.</sub></td>
+  </tr>
+</table>
+
+<div align="center">
+<img src="docs/images/phone.png" alt="A refunded preorder on a phone" width="260" /><br/>
+<sub>Made for a phone first.</sub>
+</div>
+
+## Why not just pay the shop?
+
+| | Pay the shop up front | Ask Nine |
+|---|---|---|
+| **If it never comes** | You chase the shop, or your bank. | You get the held money back, plus the shop's bond if it put one up. |
+| **Who says it came** | The shop. | Nine buyers, picked at random after the shop says "delivered". |
+| **Who holds the money** | The shop, from day one. | A Stellar contract, until buyers say it came. |
+| **What the shop gets first** | Everything. | A small part, to make it. |
+| **For the shop** | Buyers who've been burned before won't pay. | A way to be trusted on day one, and paid without chasing anyone. |
 
 ## Who it's for first
 
@@ -95,13 +152,13 @@ Each link is one transaction. The buyers here are practice buyers run by one con
 | 12 more drawn, signature checked | — | — | [tx](https://stellar.expert/explorer/testnet/tx/03f3dba298a6bb273f3527fc6ab1f0d44f41c613b850c7d0302bcd30e98fb379) |
 | 12 more answers sent, sealed | — | — | [tx](https://stellar.expert/explorer/testnet/tx/22a2d06125f19006d4133add825462109908a7e7037ea7aefd8565d4bcca56bc) |
 | 12 more opened | — | — | [tx](https://stellar.expert/explorer/testnet/tx/8b99b9bd3895b36ce7c8274b970af3fa0d98c09dbc712556c0a15bc9e2fdefc9) |
-| Ended | [paid, bond back](https://stellar.expert/explorer/testnet/tx/5874d8ad52eca8efb32096d2b0998fafd1bfd09b3b4662b62d56fe4753601642) | [refunded, $50 each: $35 locked + $15 bond](https://stellar.expert/explorer/testnet/tx/3e542e00189938e4e2279f4c8accd3850d88cafab82f1ae7c3d08e90377dcdae) | [paid, bond back](https://stellar.expert/explorer/testnet/tx/82c1ac69ce2cd0be4ddc2ce066665100dd0def963c7151a13cce43102044a80e) |
+| Ended | [paid, bond back](https://stellar.expert/explorer/testnet/tx/5874d8ad52eca8efb32096d2b0998fafd1bfd09b3b4662b62d56fe4753601642) | [refunded, $50 each: $35 held + $15 bond](https://stellar.expert/explorer/testnet/tx/3e542e00189938e4e2279f4c8accd3850d88cafab82f1ae7c3d08e90377dcdae) | [paid, bond back](https://stellar.expert/explorer/testnet/tx/82c1ac69ce2cd0be4ddc2ce066665100dd0def963c7151a13cce43102044a80e) |
 
 ## What's where
 
 | | |
 |---|---|
-| [contracts/preorder](contracts/preorder/src/lib.rs) | The rules: orders, locked money, the draw, answers, payment and refunds |
+| [contracts/preorder](contracts/preorder/src/lib.rs) | The rules: orders, held money, the draw, answers, payment and refunds |
 | [contracts/account](contracts/account/src/lib.rs) | An account whose only key is your fingerprint or face (a passkey) |
 | [contracts/practice](contracts/practice/src/lib.rs), [bot](contracts/bot/src/lib.rs) | Practice money and practice buyers. Test network only |
 | [app/lib/rules.ts](app/lib/rules.ts), [drand.ts](app/lib/drand.ts) | The draw and the sealing, written again in the browser |
@@ -142,7 +199,7 @@ A seller can lock a bond for every place when they open a preorder. The app offe
 | What happens | The bond |
 |---|---|
 | The seller is paid | All of it goes back to the seller |
-| Buyers are refunded after it went ahead: most said no, too few answered, it wasn't delivered in time, or the seller gave up | Each buyer gets their place's share on top of the locked part |
+| Buyers are refunded after it went ahead: most said no, too few answered, it wasn't delivered in time, or the seller gave up | Each buyer gets their place's share on top of the held part |
 | It never went ahead (too few orders), or no random number came for two weeks | All of it goes back to the seller |
 | Places nobody ordered | Back to the seller |
 
@@ -150,7 +207,7 @@ It costs honest sellers something too: if everything came but too few buyers ans
 
 ## Fake buyers
 
-This is the weak point, so here it is plainly. A seller can order from themselves with other accounts. It costs almost nothing, because if the cheat works the locked money comes back to them, and the fakes can also fill the minimum.
+This is the weak point, so here it is plainly. A seller can order from themselves with other accounts. It costs almost nothing, because if the cheat works the held money comes back to them, and the fakes can also fill the minimum.
 
 What limits it:
 - **Fakes have to be a big share.** The nine are drawn from every buyer, so a few fakes rarely land on the jury. To be paid for nothing, a seller with 200 real buyers needs about 40 fakes *and* most real buyers staying silent (table above).
@@ -174,12 +231,12 @@ What doesn't stop it, and what we'd add next:
 - **It doesn't cover one lost parcel.** If yours is one of a few that never came, the seller is still paid.
 - **It can't spot fake buyers.** See below.
 - **Who was picked is public, by place number.** The app must never show the seller which number belongs to whom, or they could pressure the people being asked.
-- **Somebody has to start each step.** Any browser with the preorder open does the next one when it's due. With a database set up, our server does it too, for preorders with a photo, description or address saved. The live site at asknine.vercel.app has no database yet, so there it's browsers only, and sellers can't collect delivery addresses or add photos. If nobody does, the money stays locked until someone looks.
-- **Buyers can lie.** Saying "no" gets a buyer their locked money back even if it came, if enough others do the same. One lie rarely changes the result, but if 4 in 10 of 25 buyers lie, an honest seller is paid about 41% of the time.
-- **The seller can stop after it goes ahead.** Buyers get the locked part back plus any bond, and the seller keeps the upfront part.
+- **Somebody has to start each step.** Any browser with the preorder open does the next one when it's due. With a database set up, our server does it too, for preorders with a photo, description or address saved. The live site at asknine.vercel.app has no database yet, so there it's browsers only, and sellers can't collect delivery addresses or add photos. If nobody does, the money stays held until someone looks.
+- **Buyers can lie.** Saying "no" gets a buyer their held money back even if it came, if enough others do the same. One lie rarely changes the result, but if 4 in 10 of 25 buyers lie, an honest seller is paid about 41% of the time.
+- **The seller can stop after it goes ahead.** Buyers get the held part back plus any bond, and the seller keeps the upfront part.
 - **An account is one fingerprint key.** It moves to your other devices if your phone syncs its keys. Lose the key and the account is gone, because there's no second one to add.
 
-There's no admin and no way to upgrade the contract. Nobody can change an offer, or move locked money, outside these rules.
+There's no admin and no way to upgrade the contract. Nobody can change an offer, or move held money, outside these rules.
 
 ## Built with
 
