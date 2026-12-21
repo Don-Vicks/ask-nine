@@ -1,0 +1,282 @@
+[
+  {
+    "id": "A01",
+    "who": "Shop",
+    "tries": "Orders from its own shop to get a vote",
+    "stopped": "The contract refuses the seller's own order, and one place per buyer",
+    "test": "contract:test::one_place_each_and_none_for_the_seller"
+  },
+  {
+    "id": "A02",
+    "who": "Shop",
+    "tries": "Funds fake buyers straight from its account",
+    "stopped": "The money check flags every buyer the shop paid",
+    "test": "app:a buyer the seller paid directly is flagged"
+  },
+  {
+    "id": "A03",
+    "who": "Shop",
+    "tries": "Funds fake buyers through a go-between account",
+    "stopped": "The money check follows two steps in the browser",
+    "test": "app:a buyer paid through one account in between is flagged, with that account"
+  },
+  {
+    "id": "A04",
+    "who": "Shop",
+    "tries": "Funds fake buyers through two go-betweens",
+    "stopped": "The site's own record of payments follows three steps",
+    "test": "app:the browser stops at two steps; the site's own record follows three, and no further"
+  },
+  {
+    "id": "A05",
+    "who": "Shop",
+    "tries": "Funds fakes a week early, so the network has forgotten the payment",
+    "stopped": "The site keeps every payment from the day its record started (live: 14 Dec), not just the network's 7 days",
+    "test": "app:the record keeps payments the network has forgotten"
+  },
+  {
+    "id": "A06",
+    "who": "Shop",
+    "tries": "Routes money in a loop back through itself to confuse the check",
+    "stopped": "Loops are followed once and the fake is still found",
+    "test": "app:a loop back through the seller doesn't hide anyone or run forever"
+  },
+  {
+    "id": "A07",
+    "who": "Shop",
+    "tries": "Fills 80 of 200 places with fakes and hopes they're picked",
+    "stopped": "The odds: with everyone answering, 80 fakes of 200 rarely win",
+    "test": "app:80 fake buyers of 200 rarely win when everyone answers"
+  },
+  {
+    "id": "A08",
+    "who": "Shop",
+    "tries": "Gets paid before enough people have ordered",
+    "stopped": "Nothing goes to the shop until the preorder reaches its minimum; the held part waits for 7 yes",
+    "test": "contract:test::the_seller_gets_nothing_until_enough_people_order"
+  },
+  {
+    "id": "A09",
+    "who": "Shop",
+    "tries": "Says delivered while orders are still open, or after the deadline",
+    "stopped": "The contract refuses both",
+    "test": "contract:test::delivered_needs_orders_closed_and_enough_of_them"
+  },
+  {
+    "id": "A10",
+    "who": "Shop",
+    "tries": "Says delivered after the extra time has run out",
+    "stopped": "Refused with TooLate; buyers can then take the held part back",
+    "test": "contract:test::delivered_is_refused_once_the_extra_time_is_up"
+  },
+  {
+    "id": "A11",
+    "who": "Shop",
+    "tries": "Never delivers and walks away",
+    "stopped": "After the deadline every buyer takes back the held part (and shares the bond, if one was put up)",
+    "test": "contract:test::never_delivered_gives_the_locked_part_back"
+  },
+  {
+    "id": "A12",
+    "who": "Shop",
+    "tries": "Gives up after it was paid upfront, to keep the upfront money",
+    "stopped": "Giving up after going ahead costs the shop its bond",
+    "test": "contract:test::not_delivering_or_giving_up_after_going_ahead_costs_the_bond"
+  },
+  {
+    "id": "A13",
+    "who": "Shop",
+    "tries": "Pays with a token that delivers less than it says",
+    "stopped": "The contract checks what actually arrived",
+    "test": "contract:test::a_token_that_delivers_less_than_it_says_is_refused"
+  },
+  {
+    "id": "A14",
+    "who": "Shop",
+    "tries": "Offers terms that take more than half upfront, or impossible dates",
+    "stopped": "Refused when the preorder is made",
+    "test": "contract:test::bad_offers_are_refused"
+  },
+  {
+    "id": "A15",
+    "who": "Anyone",
+    "tries": "Hands in a forged random number to choose the nine",
+    "stopped": "One bit changed in drand's signature and the draw fails; nothing moves",
+    "test": "contract:test::a_forged_random_number_is_refused"
+  },
+  {
+    "id": "A16",
+    "who": "Anyone",
+    "tries": "Hands in a real random number from a different round",
+    "stopped": "Only the round fixed when the shop said delivered is accepted",
+    "test": "contract:test::refuses_the_random_number_from_another_round"
+  },
+  {
+    "id": "A17",
+    "who": "Anyone",
+    "tries": "Draws before the round exists, when its number could be guessed",
+    "stopped": "The round is in the future when it's fixed; earlier numbers are refused",
+    "test": "contract:test::the_draw_waits_for_a_number_that_does_not_exist_yet"
+  },
+  {
+    "id": "A18",
+    "who": "Anyone",
+    "tries": "Draws again for a better nine",
+    "stopped": "One draw per group; the pick can't be redone",
+    "test": "contract:test::the_nine_cannot_be_drawn_again_for_a_better_pick"
+  },
+  {
+    "id": "A19",
+    "who": "Anyone",
+    "tries": "Claims the pick was rigged after the fact",
+    "stopped": "Anyone can re-run it: the browser, a separate Python copy and the contract pick the same nine",
+    "test": "contract:test::the_pick_matches_one_worked_out_separately"
+  },
+  {
+    "id": "A20",
+    "who": "Buyer",
+    "tries": "Answers without being picked",
+    "stopped": "Only people being asked can answer",
+    "test": "contract:test::only_people_being_asked_can_answer"
+  },
+  {
+    "id": "A21",
+    "who": "Buyer",
+    "tries": "Copies another juror's sealed answer",
+    "stopped": "Each answer is bound to its buyer and salt; a copy opens to nothing",
+    "test": "contract:test::a_copied_answer_is_useless"
+  },
+  {
+    "id": "A22",
+    "who": "Anyone",
+    "tries": "Reads answers before asking closes, to vote last",
+    "stopped": "Answers are sealed to a future drand round and stay shut",
+    "test": "contract:test::answers_stay_shut_until_asking_closes"
+  },
+  {
+    "id": "A23",
+    "who": "Anyone",
+    "tries": "Tampers with a sealed answer",
+    "stopped": "A tampered answer opens as silence",
+    "test": "app:answers open after closing, and tampering makes them silence"
+  },
+  {
+    "id": "A24",
+    "who": "Buyer",
+    "tries": "Answers for an earlier group after it closed",
+    "stopped": "Too late is refused",
+    "test": "contract:test::an_answer_from_an_earlier_group_is_too_late"
+  },
+  {
+    "id": "A25",
+    "who": "Buyers",
+    "tries": "Stay silent to stall the result",
+    "stopped": "Silent ones are replaced; after eight groups it settles",
+    "test": "contract:test::silent_buyers_are_replaced_by_new_ones"
+  },
+  {
+    "id": "A26",
+    "who": "Anyone",
+    "tries": "Holds the money hostage by never handing in the random number",
+    "stopped": "After 14 days the preorder can be called off and everyone refunded",
+    "test": "contract:test::money_is_not_stuck_if_the_random_number_never_comes"
+  },
+  {
+    "id": "A27",
+    "who": "Buyer",
+    "tries": "Takes a refund twice, or before it's due",
+    "stopped": "Refused",
+    "test": "contract:test::nobody_is_refunded_twice_or_before_time"
+  },
+  {
+    "id": "A28",
+    "who": "Buyer",
+    "tries": "Blocks everyone's refund with an account that can't receive",
+    "stopped": "One blocked buyer doesn't stop the others",
+    "test": "contract:test::a_blocked_buyer_does_not_stop_the_others"
+  },
+  {
+    "id": "A29",
+    "who": "Anyone",
+    "tries": "Reopens a finished preorder",
+    "stopped": "Every action is refused once it's paid or refunded",
+    "test": "contract:test::a_finished_preorder_cannot_be_reopened"
+  },
+  {
+    "id": "A30",
+    "who": "Anyone",
+    "tries": "Calls the shop's or a buyer's actions for them",
+    "stopped": "Each action needs the right person's signature",
+    "test": "contract:test::each_action_needs_the_right_person"
+  },
+  {
+    "id": "A31",
+    "who": "Shop",
+    "tries": "Moves money between its own preorders",
+    "stopped": "Each preorder's money is kept apart",
+    "test": "contract:test::preorders_do_not_touch_each_others_money"
+  },
+  {
+    "id": "A32",
+    "who": "Anyone",
+    "tries": "Reuses a fingerprint signature for a different action",
+    "stopped": "A passkey signature is bound to one action",
+    "test": "contract:test::a_passkey_used_for_one_action_does_not_allow_another"
+  },
+  {
+    "id": "A33",
+    "who": "Anyone",
+    "tries": "Signs with someone else's passkey",
+    "stopped": "Refused",
+    "test": "contract:test::someone_elses_passkey_is_refused"
+  },
+  {
+    "id": "A34",
+    "who": "Anyone",
+    "tries": "Hides a different action elsewhere in the signed data",
+    "stopped": "Refused",
+    "test": "contract:test::the_action_cannot_be_hidden_elsewhere_in_the_data"
+  },
+  {
+    "id": "A35",
+    "who": "Anyone",
+    "tries": "Uses a passkey without the phone checking the person",
+    "stopped": "Refused unless the phone verified the user",
+    "test": "contract:test::the_phone_must_have_checked_the_person"
+  },
+  {
+    "id": "A36",
+    "who": "Anyone",
+    "tries": "Changes a sign-in token to become someone else",
+    "stopped": "Tokens are signed; a changed one is refused",
+    "test": "app:a session token works for a month, and can't be changed"
+  },
+  {
+    "id": "A37",
+    "who": "Anyone",
+    "tries": "Replays a fingerprint from another site or message",
+    "stopped": "Counts only on this site, for this message",
+    "test": "app:a fingerprint counts only on this site, for this message"
+  },
+  {
+    "id": "A38",
+    "who": "Someone with the database",
+    "tries": "Reads buyers' delivery addresses",
+    "stopped": "Addresses are encrypted with a key the database never sees",
+    "test": "app:what's locked away opens only with the secret, in its own place"
+  },
+  {
+    "id": "A39",
+    "who": "Anyone",
+    "tries": "Smuggles SQL in through a stored value",
+    "stopped": "Every value is sent as a parameter, never as SQL",
+    "test": "app:Postgres is sent one transaction, with values as parameters, and its errors don't repeat what was sent"
+  },
+  {
+    "id": "A40",
+    "who": "Shop",
+    "tries": "Uploads a photo that isn't one, or leaks where it was taken",
+    "stopped": "Checked as a real image; location data is stripped",
+    "test": "app:photos have to be real, and lose where they were taken"
+  }
+]

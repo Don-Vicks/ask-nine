@@ -42,3 +42,26 @@ jobs:
       - run: npm run build
       - run: npm run types
       - run: npm test
+
+  attacks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target wasm32v1-none
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - run: cargo build --locked --release --target wasm32v1-none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      # Every attack in attacks/attacks.json, each against the test that stops it.
+      - run: npm run attacks
+        working-directory: app

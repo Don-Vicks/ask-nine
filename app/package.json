@@ -11,7 +11,8 @@
     "types": "tsc --noEmit",
     "deploy": "node --experimental-strip-types scripts/deploy.ts",
     "play": "node --experimental-strip-types scripts/play.ts",
-    "fakes": "node --experimental-strip-types scripts/fakes.ts"
+    "fakes": "node --experimental-strip-types scripts/fakes.ts",
+    "attacks": "node --experimental-strip-types scripts/attacks.ts"
   },
   "dependencies": {
     "@noble/curves": "2.2.0",
