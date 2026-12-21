@@ -23,11 +23,11 @@ export const GET = answers(async (request, context: Route) => {
   async function sellersFrom(account: string) {
     const ids: bigint[] = [];
     for (let skip = 0; skip < MOST_ORDERS; skip += 20) {
-      const page = await market().orders(account, skip);
+      const page = await market().orders(account, skip).catch(() => [] as bigint[]);
       ids.push(...page);
       if (page.length < 20) break;
     }
-    const sold = await Promise.all(ids.filter((id) => id !== p.id).map((id) => market().preorder(id)));
+    const sold = await Promise.all(ids.filter((id) => id !== p.id).map((id) => market().preorder(id).catch(() => null)));
     return sold.flatMap((s) => (s && s.orders >= s.terms.minimum ? [s.terms.seller] : []));
   }
   const net = { url: network.rpc, token: network.token };

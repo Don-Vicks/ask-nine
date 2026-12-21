@@ -48,6 +48,7 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
           )
           .join("  ")}
       </p>
+      {trail.behind && <p className="text-[13px] text-soft">We’re still reading the newest payments, so there may be more.</p>}
     </div>
   );
 }
