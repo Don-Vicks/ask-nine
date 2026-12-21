@@ -69,9 +69,10 @@ test("money sent round through the market to a fake seller is still followed", a
   const buyers = new Map([[fakeSeller, 3]]);
   const ordered = async (account: string) => (account === helper ? [fakeSeller] : []);
   const rpc = { url: "https://rpc.example", token: "TOKEN" };
+  const found = await trailFor(store, rpc, p, buyers, new Set(), ordered);
   assert.deepEqual(
-    (await trailFor(store, rpc, p, buyers, new Set(), ordered)).flagged.map((f) => [f.place, f.steps]),
-    [[3, 2]],
+    found.flagged.map((f) => [f.place, f.steps, f.byOrder]),
+    [[3, 2, true]],
   );
   // Without following orders, the market hides it.
   assert.deepEqual((await trailFor(store, rpc, p, buyers, new Set())).flagged, []);
@@ -84,4 +85,16 @@ test("a new record on a network with very little history still starts", async (t
   const store = fileStore(mkdtempSync(join(tmpdir(), "ask-nine-new-")));
   const read = await catchUp(store, { url: "https://rpc.example", token: "TOKEN" });
   assert.equal(read.ledger, 100);
+});
+
+test("a check that stops before the newest payments says so", async (t) => {
+  // 25,000 ledgers to read and one chunk allowed: the result is marked behind.
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ result: { events: [], cursor: "", oldestLedger: 1, latestLedger: 25_000 } }),
+  );
+  const store = fileStore(mkdtempSync(join(tmpdir(), "ask-nine-behind-")));
+  const p = { terms: { seller: someone() } } as unknown as Preorder;
+  const rpc = { url: "https://rpc.example", token: "TOKEN" };
+  assert.equal((await trailFor(store, rpc, p, new Map(), new Set(), undefined, 1)).behind, true);
+  assert.equal((await trailFor(store, rpc, p, new Map(), new Set(), undefined, 5)).behind, undefined);
 });

@@ -25,6 +25,7 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
         <span>
           None of the {trail.buyers} orders were paid for with money from {shop} account, up to {trail.depth}{" "}
           payments away. {trail.kept ? `We’ve kept every payment since ${day(trail.since)}.` : "We can see the last 7 days of payments."}
+          {trail.behind && " We’re still reading the newest ones."}
         </span>
       </p>
     );
@@ -41,7 +42,10 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
       </p>
       <p className="font-mono text-[13px] text-soft">
         {trail.flagged
-          .map((f) => `#${pad(f.place)}${f.steps > 1 ? ` (through ${f.steps - 1} other account${f.steps > 2 ? "s" : ""})` : ""}`)
+          .map(
+            (f) =>
+              `#${pad(f.place)}${f.byOrder ? " (through an order in another preorder)" : f.steps > 1 ? ` (through ${f.steps - 1} other account${f.steps > 2 ? "s" : ""})` : ""}`,
+          )
           .join("  ")}
       </p>
     </div>

@@ -12,12 +12,13 @@
 // means "nothing found", never "no fakes".
 import { nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 
-export type Payment = { from: string; to: string; amount: bigint; ledger: number; id?: string };
+/** `order` marks money that went through the market: an order in a preorder that paid its seller. */
+export type Payment = { from: string; to: string; amount: bigint; ledger: number; id?: string; order?: boolean };
 
 /** Buyers the seller's money reached, and how. */
 export type Trail = {
   /** Places whose buyer got money from the seller, with the account it last came through. */
-  flagged: { place: number; buyer: string; via: string | null; steps: number }[];
+  flagged: { place: number; buyer: string; via: string | null; steps: number; byOrder?: boolean }[];
   /** How many buyers were checked. */
   buyers: number;
   /** Oldest payment looked at, as a unix time. */
@@ -26,6 +27,8 @@ export type Trail = {
   depth: number;
   /** Whether this came from the site's own record of payments, not the network's last 7 days. */
   kept?: boolean;
+  /** The record hadn't caught up with the newest payments when this was worked out. */
+  behind?: boolean;
 };
 
 /** How far the browser follows on its own. The site's record goes further, see lib/server/payments.ts. */
@@ -47,14 +50,14 @@ export function follow(
   const out = new Map<string, Payment[]>();
   for (const p of payments) out.set(p.from, [...(out.get(p.from) ?? []), p]);
   // First time each account is reached, and who it came from.
-  const reached = new Map<string, { from: string; steps: number }>();
+  const reached = new Map<string, { from: string; steps: number; byOrder: boolean }>();
   let edge = [seller];
   for (let steps = 1; steps <= depth && edge.length; steps++) {
     const next: string[] = [];
     for (const from of edge) {
       for (const p of out.get(from) ?? []) {
         if (skip.has(p.to) || p.to === seller || reached.has(p.to)) continue;
-        reached.set(p.to, { from, steps });
+        reached.set(p.to, { from, steps, byOrder: !!p.order || !!reached.get(from)?.byOrder });
         next.push(p.to);
       }
     }
@@ -63,7 +66,10 @@ export function follow(
   const flagged: Trail["flagged"] = [];
   for (const [buyer, place] of buyers) {
     const r = reached.get(buyer);
-    if (r) flagged.push({ place, buyer, via: r.from === seller ? null : r.from, steps: r.steps });
+    if (r) {
+      const found = { place, buyer, via: r.from === seller ? null : r.from, steps: r.steps };
+      flagged.push(r.byOrder ? { ...found, byOrder: true } : found);
+    }
   }
   return flagged.sort((a, b) => a.place - b.place);
 }

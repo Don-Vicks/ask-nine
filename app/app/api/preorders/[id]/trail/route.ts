@@ -4,6 +4,8 @@ import { market, shelf } from "@/lib/server/setup";
 import network from "@/lib/network.json";
 
 export const maxDuration = 60;
+/** An account with more orders than this is followed through its newest ones only. */
+const MOST_ORDERS = 400;
 
 /** Whether the shop's own money paid for any orders, from the site's record of payments. */
 export const GET = answers(async (request, context: Route) => {
@@ -16,12 +18,17 @@ export const GET = answers(async (request, context: Route) => {
     );
     got.forEach((place, i) => place && buyers.set(place.buyer, n + i));
   }
-  // Sellers of the preorders an account ordered from: the market pays them, so the shop's
-  // money can reach them that way.
+  // Sellers of the preorders an account ordered from, where the market paid the seller (the
+  // preorder went ahead), so the shop's money can reach them that way. Every order, 20 at a time.
   async function sellersFrom(account: string) {
-    const ids = await market().orders(account).catch(() => [] as bigint[]);
+    const ids: bigint[] = [];
+    for (let skip = 0; skip < MOST_ORDERS; skip += 20) {
+      const page = await market().orders(account, skip);
+      ids.push(...page);
+      if (page.length < 20) break;
+    }
     const sold = await Promise.all(ids.filter((id) => id !== p.id).map((id) => market().preorder(id)));
-    return sold.flatMap((s) => (s ? [s.terms.seller] : []));
+    return sold.flatMap((s) => (s && s.orders >= s.terms.minimum ? [s.terms.seller] : []));
   }
   const net = { url: network.rpc, token: network.token };
   const trail = await trailFor(shelf().store, net, p, buyers, new Set([network.market, network.practice]), sellersFrom);
