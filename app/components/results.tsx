@@ -167,9 +167,19 @@ export function Counting({
 
 /** The count, in one line above the verdict. */
 export const Tally = ({ p }: { p: Preorder }) => (
-  <p className="font-mono text-[12px] tracking-[0.08em] text-soft">
-    {p.yes} YES · {p.no} NO · {needed(answers(p), p.split)} NEEDED
-  </p>
+  <div className="flex items-center justify-between gap-3">
+    <p className="font-mono text-[12px] tracking-[0.08em] text-soft">
+      {p.yes} YES · {p.no} NO · {needed(answers(p), p.split)} NEEDED
+    </p>
+    {(p.status === "Paid" || p.status === "Refunded") && (
+      <span
+        aria-hidden
+        className="stamp rotate-[-8deg] rounded-[6px] border-[2.5px] border-tom px-2 py-0.5 font-mono text-[14px] font-bold tracking-[0.12em] text-tom"
+      >
+        {p.status === "Paid" ? "PAID" : "REFUNDED"}
+      </span>
+    )}
+  </div>
 );
 
 /** Where the money ended up, as a receipt. */
