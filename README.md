@@ -13,10 +13,11 @@ The money waits in a [Stellar](https://stellar.org) contract that nobody, not th
 [![Live on testnet](https://img.shields.io/badge/live-testnet-111110)](https://asknine.vercel.app)
 [![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
-![Contract tests](https://img.shields.io/badge/contract%20tests-56%20passing-111110)
-![App tests](https://img.shields.io/badge/app%20tests-42%20passing-111110)
+![Contract tests](https://img.shields.io/badge/contract%20tests-58%20passing-111110)
+![App tests](https://img.shields.io/badge/app%20tests-44%20passing-111110)
+[![Attacks stopped](https://img.shields.io/badge/attacks%20stopped-40%20of%2040-B93C12)](attacks)
 
-**[Live app (test network)](https://asknine.vercel.app)** · [How to run](#how-to-run) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
+**[Live app (test network)](https://asknine.vercel.app)** · [How to run](#how-to-run) · [40 attacks, and what stops them](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
 
 <img src="docs/images/home.png" alt="The Ask Nine home page" width="880" />
 
@@ -121,14 +122,15 @@ Each claim, with the command that checks it, is in [AGENTS.md](AGENTS.md).
 
 | Part | State |
 |---|---|
-| Contracts | On the test network since 20 December 2026. 56 tests |
-| App | Every screen works against the test network. 42 tests (one more runs against a real database when given one) |
+| Contracts | On the test network since 20 December 2026. 58 tests |
+| App | Every screen works against the test network. 44 tests (one more runs against a real database when given one) |
+| Attacks | 40 ways to cheat, each with the test that stops it. `cd app && npm run attacks` checks them all, and CI runs it on every push. See [attacks](attacks) |
 | All three endings | Played on the test network, below |
 | Photos, descriptions and delivery addresses | Built, and tested against the test network. On the live site since 21 Dec, now it has a database. The database code is tested with a stand-in and against a real Neon database (`DATABASE_URL=… npm test`). No real seller has saved one there yet |
 | Email when you're picked, paid or refunded | Built, but no real email has been sent yet |
 | Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site ([preorder #12](https://asknine.vercel.app/p/12)). Adding a photo from a phone isn't tested yet |
 | The live site | Has a database since 21 Dec (Neon Postgres): photos, descriptions and delivery addresses are on, and a daily server check moves preorders on too. No emails: there's no email service set up |
-| Warning when a seller pays for their own orders | Built. Follows the seller's money two steps, over the 7 days of payments the network keeps. `npm run fakes` plays it on the test network |
+| Warning when a seller pays for their own orders | Live. The site keeps its own record of every payment in the preorders' money (since 14 Dec on the live site) and follows the seller's money three steps. Without a database the browser falls back to the network's last 7 days, two steps. `npm run fakes` plays it on the test network |
 | Real money | No. Not audited |
 
 | On the test network | |
@@ -164,7 +166,9 @@ Each link is one transaction. The buyers here are practice buyers run by one con
 | [app/lib/rules.ts](app/lib/rules.ts), [drand.ts](app/lib/drand.ts) | The draw and the sealing, written again in the browser |
 | [app/lib/check.ts](app/lib/check.ts) | Works a finished preorder out again from scratch |
 | [app/lib/live.ts](app/lib/live.ts) | Does the next step when it's due, from any browser that's looking |
-| [app/lib/server](app/lib/server), [app/app/api](app/app/api) | Photos, encrypted addresses and email. It never touches money. [.env.example](app/.env.example) lists what it needs |
+| [app/lib/trail.ts](app/lib/trail.ts), [server/payments.ts](app/lib/server/payments.ts) | Follows the seller's money to spot fake buyers, from the site's own record of payments |
+| [app/lib/server](app/lib/server), [app/app/api](app/app/api) | Photos, encrypted addresses, the payment record and email. It never touches money. [.env.example](app/.env.example) lists what it needs |
+| [attacks](attacks) | 40 ways to cheat and the test that stops each. `npm run attacks` |
 
 ## How the pick works
 
@@ -215,9 +219,11 @@ What limits it:
 - **Losing costs the seller.** With a bond, a seller who tries fakes and is refunded anyway pays every real buyer their share of it.
 - **Silence is the real risk, so the app fights it.** Real preorders give buyers 1 to 7 days, the app puts the question in front of each picked buyer, and the seller gets a reminder to send to all buyers.
 
-**The app warns buyers when the shop's money paid for orders.** Fake buyers need money, and the easy place to get it is the seller. On every preorder page the app reads each payment the seller made, then each payment those people made, and flags any buyer that money reached. Buyers see "3 of 9 orders were paid for with money from the shop's own account" and the places, before they order and while the nine answer. `cd app && npm run fakes` plays it on the test network: the seller pays two accounts directly and one through an account in between, all three order, and the check flags exactly those three. The code is `app/lib/trail.ts`, with tests in `trail.test.ts`.
+**The app warns buyers when the shop's money paid for orders.** Fake buyers need money, and the easy place to get it is the seller. On every preorder page the app follows each payment the seller made, then each payment those people made, three steps out, and flags any buyer that money reached. Buyers see "3 of 9 orders were paid for with money from the shop's own account" and the places, before they order and while the nine answer. `cd app && npm run fakes` plays it on the test network: the seller pays two accounts directly and one through an account in between, all three order, and the check flags exactly those three. The code is `app/lib/trail.ts`, with tests in `trail.test.ts`.
 
-What it can't see: the network only keeps about 7 days of payments, so money sent earlier isn't checked, and money passed through an exchange or three accounts in a row isn't followed. A clean result means nothing was found, not that there are no fakes.
+**Waiting a week doesn't hide it.** The network only keeps about 7 days of payments, so a check that reads the network can be beaten by funding the fakes early. The site keeps its own record instead: it reads every payment in the preorders' money as it happens (on every check, and once a day) into its database, and follows the seller's money through that record. On the live site the record starts on 14 Dec, the first day of the hackathon, so it holds every payment of this test money. The code is `app/lib/server/payments.ts`; `payments.test.ts` funds a fake, lets the network forget, and checks it's still flagged.
+
+What it can't see: money passed through an exchange, or through four or more accounts in a row, isn't followed. Without a database the browser reads the network's last 7 days, two steps out. A clean result means nothing was found, not that there are no fakes.
 
 What doesn't stop it:
 - Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
