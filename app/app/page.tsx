@@ -15,10 +15,10 @@ export default function Landing() {
             <Nav />
             <div className="grid items-center gap-10 pb-14 pt-6 sm:pt-12 lg:grid-cols-[1fr_400px] lg:gap-16">
               <div>
-                <h1 className="text-[34px] sm:text-[64px]">Preorder. Nine random buyers decide if the shop is paid.</h1>
+                <h1 className="text-[34px] sm:text-[64px]">Preorder it. If it never comes, you get your money back.</h1>
                 <p className="mb-8 mt-5 max-w-[600px] text-lg text-soft sm:text-xl">
-                  The shop gets a small part to make it. The rest is held until nine buyers, picked at random, say
-                  whether theirs came. Nobody sees an answer until all are in.
+                  The shop gets a small part to make it, and puts up a bond to cover it. The rest is held until nine
+                  buyers, picked at random, say theirs came. Not the shop, not us: nobody can touch it until they do.
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <ButtonLink href="/try" className="sm:w-[200px]">
@@ -57,19 +57,52 @@ export default function Landing() {
         </section>
 
         <section className="bg-white">
+          <div className={`${section} grid gap-8 lg:grid-cols-[320px_1fr] lg:gap-16`}>
+            <h2 className="text-[34px] sm:text-[40px]">Why not just pay the shop?</h2>
+            <Compare />
+          </div>
+        </section>
+
+        <section className={section}>
+          <div className="grid gap-5 md:grid-cols-2">
+            <Pitch
+              who="FOR BUYERS"
+              title="Order early without the gamble"
+              points={[
+                "Most of what you pay waits until buyers say it came.",
+                "If it never comes, that part comes back to you.",
+                "Picked to answer? It’s one tap: did yours come?",
+              ]}
+              href="/try"
+              go="Try buying"
+            />
+            <Pitch
+              who="FOR SHOPS"
+              title="Get paid to make it, before you make it"
+              points={[
+                "A part of every order comes to you up front, to make them.",
+                "Buyers who’ve been let down before can trust you on day one.",
+                "The rest is paid to you once buyers confirm. No chasing.",
+              ]}
+              href="/sell?practice"
+              go="Try selling"
+            />
+          </div>
+        </section>
+
+        <section className="bg-white">
           <div className={`${section} grid gap-6 lg:grid-cols-[320px_1fr] lg:gap-16`}>
             <h2 className="text-[34px] sm:text-[40px]">Questions</h2>
             <div>
-            <Question ask="Can the shop cheat?">
+            <Question ask="What stops a shop faking it?">
               <p>
-                It’s hard when buyers answer, because nobody can know which nine will be asked. If it delivers
-                nothing and bribes 80 of 200 buyers, it gets paid 2.8% of the time.
+                Nobody knows which nine will be asked until after the shop says it’s delivered, and nobody sees an
+                answer until all are in. So a shop can’t know whose word to buy.
               </p>
               <p>
-                It’s easier when they don’t. At least seven have to answer before the shop is paid, so answer if
-                you’re asked.
+                It can put up a bond it loses if buyers say no, and we warn buyers when the shop’s own money paid
+                for orders. At least seven have to answer before it’s paid, so answer if you’re asked.
               </p>
-              <More href="/cheat">Try to cheat it</More>
             </Question>
             <Question ask="What if the nine don’t agree?">
               <p>
@@ -113,11 +146,8 @@ export default function Landing() {
                 Try selling
               </ButtonLink>
             </div>
-            <p className="mt-8 font-mono text-[12px] tracking-[0.08em] text-white/60">DON’T TAKE OUR WORD FOR IT</p>
+            <p className="mt-8 font-mono text-[12px] tracking-[0.08em] text-white/60">CHECK ANY RESULT YOURSELF</p>
             <div className="mt-1 flex flex-wrap gap-x-6">
-              <Link href="/cheat" className="inline-flex min-h-11 items-center font-semibold underline">
-                Try to cheat it
-              </Link>
               <Link href="/draw" className="inline-flex min-h-11 items-center font-semibold underline">
                 Check who was picked
               </Link>
@@ -230,6 +260,53 @@ function Money() {
         <div className="text-[11px] tracking-[0.08em] text-white/60">HELD</div>
         <div className="mt-1 text-[26px] font-semibold">$35</div>
       </div>
+    </div>
+  );
+}
+
+const ROWS: [string, string, string][] = [
+  ["If it never comes", "You chase the shop, or your bank.", "You get the held money back."],
+  ["Who says it came", "The shop.", "Nine buyers, picked at random."],
+  ["Who holds the money", "The shop, from day one.", "Stellar, until buyers say it came."],
+  ["What the shop gets first", "Everything.", "A small part, to make it."],
+];
+
+/** Paying a shop up front, next to Ask Nine. */
+function Compare() {
+  return (
+    <div className="overflow-hidden rounded-[22px] border border-rule bg-white text-[14px] sm:text-[16px]">
+      <div className="grid grid-cols-[1fr_1fr_1fr] gap-3 border-b border-rule bg-fog px-4 py-3 sm:gap-4 sm:px-5 font-mono text-[12px] tracking-[0.08em] text-soft">
+        <span />
+        <span>PAY UP FRONT</span>
+        <span className="text-ink">ASK NINE</span>
+      </div>
+      {ROWS.map(([what, usual, ours]) => (
+        <div key={what} className="grid grid-cols-[1fr_1fr_1fr] gap-3 border-b border-rule px-4 py-4 last:border-0 sm:gap-4 sm:px-5">
+          <span className="font-semibold">{what}</span>
+          <span className="text-soft">{usual}</span>
+          <span className="font-semibold">{ours}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Pitch({ who, title, points, href, go }: { who: string; title: string; points: string[]; href: string; go: string }) {
+  return (
+    <div className="flex flex-col rounded-[22px] border border-rule bg-white p-7 shadow-[0_8px_30px_rgba(17,17,16,0.06)]">
+      <div className="font-mono text-[12px] tracking-[0.08em] text-soft">{who}</div>
+      <h3 className="mt-2 text-[26px] sm:text-[30px]">{title}</h3>
+      <ul className="mb-6 mt-4 space-y-2.5">
+        {points.map((p) => (
+          <li key={p} className="flex gap-3 text-soft">
+            <span aria-hidden className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-ink" />
+            {p}
+          </li>
+        ))}
+      </ul>
+      <ButtonLink href={href} look="line" className="mt-auto sm:w-[200px]">
+        {go}
+      </ButtonLink>
     </div>
   );
 }
