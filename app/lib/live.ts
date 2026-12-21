@@ -13,7 +13,7 @@ import { now as clock } from "./clock";
 import network from "./network.json";
 import { type Opening, save, saved, saveRun, STORIES, useSaved } from "./saved";
 import { nudge } from "./shop";
-import { traceSeller } from "./trail";
+import { type Trail, traceSeller } from "./trail";
 
 let one: Market | null = null;
 export const market = () => (one ??= new Market(new Chain(network, saved().payer)));
@@ -302,13 +302,20 @@ async function buyersOf(p: Preorder) {
 export const useTrail = (p: Preorder | null | undefined) =>
   useQuery({
     queryKey: ["trail", String(p?.id), p?.orders],
-    queryFn: async () =>
-      traceSeller(
+    // The site's own record goes back further and one step further. Without a database,
+    // the browser reads what the network still keeps.
+    queryFn: async (): Promise<Trail> => {
+      const kept = await fetch(`/api/preorders/${p!.id}/trail`)
+        .then((r) => (r.ok ? (r.json() as Promise<Trail>) : null))
+        .catch(() => null);
+      if (kept?.kept) return kept;
+      return traceSeller(
         { url: network.rpc, token: network.token },
         p!.terms.seller,
         await buyersOf(p!),
         new Set([network.market, network.practice]),
-      ),
+      );
+    },
     enabled: !!p && p.orders > 0,
     staleTime: 5 * 60_000,
     retry: 1,

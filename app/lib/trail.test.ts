@@ -15,17 +15,24 @@ const buyers = new Map([
 
 test("a buyer the seller paid directly is flagged", () => {
   const flagged = follow("seller", buyers, [pay("seller", "fake1")], skip);
-  assert.deepEqual(flagged, [{ place: 2, buyer: "fake1", via: null }]);
+  assert.deepEqual(flagged, [{ place: 2, buyer: "fake1", via: null, steps: 1 }]);
 });
 
 test("a buyer paid through one account in between is flagged, with that account", () => {
   const flagged = follow("seller", buyers, [pay("seller", "middle"), pay("middle", "fake2")], skip);
-  assert.deepEqual(flagged, [{ place: 3, buyer: "fake2", via: "middle" }]);
+  assert.deepEqual(flagged, [{ place: 3, buyer: "fake2", via: "middle", steps: 2 }]);
 });
 
-test("three steps away isn't followed", () => {
+test("the browser stops at two steps; the site's own record follows three, and no further", () => {
   const trail = [pay("seller", "a"), pay("a", "b"), pay("b", "fake3")];
   assert.deepEqual(follow("seller", buyers, trail, skip), []);
+  assert.deepEqual(follow("seller", buyers, trail, skip, 3), [{ place: 4, buyer: "fake3", via: "b", steps: 3 }]);
+  assert.deepEqual(follow("seller", buyers, [pay("seller", "z"), ...trail.map((p) => (p.from === "seller" ? pay("z", p.to) : p))], skip, 3), []);
+});
+
+test("a loop back through the seller doesn't hide anyone or run forever", () => {
+  const trail = [pay("seller", "a"), pay("a", "seller"), pay("a", "a"), pay("a", "fake1")];
+  assert.deepEqual(follow("seller", buyers, trail, skip, 3), [{ place: 2, buyer: "fake1", via: "a", steps: 2 }]);
 });
 
 test("money through the market doesn't count, or every refund would look like a fake", () => {

@@ -5,6 +5,7 @@ import { useTrail } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 
 const pad = (n: number) => String(n).padStart(3, "0");
+const day = (unix: number) => new Date(unix * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean }) {
   const { data: trail, isError } = useTrail(p);
@@ -22,8 +23,8 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
       <p className="flex gap-2 text-[14px] text-soft">
         <span aria-hidden>✓</span>
         <span>
-          None of the {trail.buyers} orders were paid for with money from {shop} account. We can see the last 7
-          days of payments.
+          None of the {trail.buyers} orders were paid for with money from {shop} account, up to {trail.depth}{" "}
+          payments away. {trail.kept ? `We’ve kept every payment since ${day(trail.since)}.` : "We can see the last 7 days of payments."}
         </span>
       </p>
     );
@@ -39,7 +40,9 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
           : "Those buyers could be the shop voting for itself. If one is picked, their answer counts like anyone’s."}
       </p>
       <p className="font-mono text-[13px] text-soft">
-        {trail.flagged.map((f) => `#${pad(f.place)}${f.via ? " (through another account)" : ""}`).join("  ")}
+        {trail.flagged
+          .map((f) => `#${pad(f.place)}${f.steps > 1 ? ` (through ${f.steps - 1} other account${f.steps > 2 ? "s" : ""})` : ""}`)
+          .join("  ")}
       </p>
     </div>
   );

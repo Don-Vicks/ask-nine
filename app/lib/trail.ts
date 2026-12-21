@@ -3,29 +3,38 @@
 // A seller can order from themselves with other accounts (README, "Fake buyers").
 // Those accounts need money, and the easy place to get it is the seller. So we
 // read every payment the seller made in the money the preorder uses, then every
-// payment those people made, and flag any buyer the seller's money reached in one
-// or two steps.
+// payment those people made, and so on, and flag any buyer the seller's money reached.
 //
-// It only sees what the network still keeps: about the last 7 days of payments.
-// Money sent earlier, or passed through an exchange, isn't seen. So a clean
-// result means "nothing found", never "no fakes".
+// In the browser it only sees what the network still keeps: about the last 7 days
+// of payments, two steps out. A site with a database keeps every payment itself
+// from the day it started (lib/server/payments.ts), and follows three steps.
+// Money passed through an exchange isn't seen either way. So a clean result
+// means "nothing found", never "no fakes".
 import { nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 
-export type Payment = { from: string; to: string; amount: bigint; ledger: number };
+export type Payment = { from: string; to: string; amount: bigint; ledger: number; id?: string };
 
 /** Buyers the seller's money reached, and how. */
 export type Trail = {
-  /** Places whose buyer got money from the seller, with the step that led there. */
-  flagged: { place: number; buyer: string; via: string | null }[];
+  /** Places whose buyer got money from the seller, with the account it last came through. */
+  flagged: { place: number; buyer: string; via: string | null; steps: number }[];
   /** How many buyers were checked. */
   buyers: number;
-  /** Oldest payment the network still had, as a unix time. */
+  /** Oldest payment looked at, as a unix time. */
   since: number;
+  /** Steps followed from the seller. */
+  depth: number;
+  /** Whether this came from the site's own record of payments, not the network's last 7 days. */
+  kept?: boolean;
 };
 
+/** How far the browser follows on its own. The site's record goes further, see lib/server/payments.ts. */
+export const BROWSER_DEPTH = 2;
+export const KEPT_DEPTH = 3;
+
 /**
- * Who the seller's money reached. `via` is null when the seller paid the buyer
- * directly, or the account in between. Anything in `skip` (the market itself,
+ * Who the seller's money reached within `depth` payments. `via` is the account the buyer
+ * got it from, or null when that was the seller. Anything in `skip` (the market itself,
  * the practice bank) is never followed, or every refunded buyer would look funded.
  */
 export function follow(
@@ -33,18 +42,28 @@ export function follow(
   buyers: Map<string, number>,
   payments: Payment[],
   skip: Set<string>,
+  depth = BROWSER_DEPTH,
 ): Trail["flagged"] {
-  const first = new Set<string>();
-  for (const p of payments) if (p.from === seller && !skip.has(p.to) && p.to !== seller) first.add(p.to);
-  const reached = new Map<string, string | null>();
-  for (const a of first) reached.set(a, null);
-  for (const p of payments) {
-    if (!first.has(p.from) || skip.has(p.to) || p.to === seller || reached.has(p.to)) continue;
-    reached.set(p.to, p.from);
+  const out = new Map<string, Payment[]>();
+  for (const p of payments) out.set(p.from, [...(out.get(p.from) ?? []), p]);
+  // First time each account is reached, and who it came from.
+  const reached = new Map<string, { from: string; steps: number }>();
+  let edge = [seller];
+  for (let steps = 1; steps <= depth && edge.length; steps++) {
+    const next: string[] = [];
+    for (const from of edge) {
+      for (const p of out.get(from) ?? []) {
+        if (skip.has(p.to) || p.to === seller || reached.has(p.to)) continue;
+        reached.set(p.to, { from, steps });
+        next.push(p.to);
+      }
+    }
+    edge = next;
   }
   const flagged: Trail["flagged"] = [];
   for (const [buyer, place] of buyers) {
-    if (reached.has(buyer)) flagged.push({ place, buyer, via: reached.get(buyer) ?? null });
+    const r = reached.get(buyer);
+    if (r) flagged.push({ place, buyer, via: r.from === seller ? null : r.from, steps: r.steps });
   }
   return flagged.sort((a, b) => a.place - b.place);
 }
@@ -85,7 +104,7 @@ const topic = (v: xdr.ScVal) => v.toXDR("base64");
 const TRANSFER = topic(nativeToScVal("transfer", { type: "symbol" }));
 
 type Events = {
-  events: { ledger: number; topic: string[]; value: string }[];
+  events: { id: string; ledger: number; topic: string[]; value: string }[];
   cursor: string;
   oldestLedger: number;
   latestLedger: number;
@@ -113,13 +132,16 @@ export async function paymentsFrom(
   oldest: number,
   latest: number,
 ): Promise<Payment[]> {
-  const groups: string[][] = [];
+  // No senders means every payment in that money.
+  const groups: string[][] = senders.length ? [] : [[]];
   for (let i = 0; i < senders.length; i += MAX_SENDERS) groups.push(senders.slice(i, i + MAX_SENDERS));
   const ranges: [number, number][] = [];
   for (let s = oldest; s <= latest; s += STEP) ranges.push([s, Math.min(s + STEP - 1, latest)]);
 
   const one = async (group: string[], [start, end]: [number, number]) => {
-    const patterns = group.map((a) => [TRANSFER, topic(nativeToScVal(a, { type: "address" })), "**"]);
+    const patterns = group.length
+      ? group.map((a) => [TRANSFER, topic(nativeToScVal(a, { type: "address" })), "**"])
+      : [[TRANSFER, "*", "**"]];
     const filters = [];
     for (let i = 0; i < patterns.length; i += 5) {
       filters.push({ type: "contract", contractIds: [token], topics: patterns.slice(i, i + 5) });
@@ -138,7 +160,7 @@ export async function paymentsFrom(
         const [, from, to] = e.topic.map((t) => scValToNative(xdr.ScVal.fromXDR(t, "base64")));
         const value = scValToNative(xdr.ScVal.fromXDR(e.value, "base64"));
         const amount = typeof value === "bigint" ? value : BigInt(value?.amount ?? 0);
-        out.push({ from: String(from), to: String(to), amount, ledger: e.ledger });
+        out.push({ from: String(from), to: String(to), amount, ledger: e.ledger, id: e.id });
       }
       if (page.events.length < PAGE) return out;
       cursor = page.cursor;
@@ -173,5 +195,5 @@ export async function traceSeller(
   const first = [...new Set(out.map((p) => p.to))].filter((a) => !skip.has(a) && a !== seller);
   const next = first.length ? await paymentsFrom(net, first, oldest, latest) : [];
   const since = Math.floor(Date.now() / 1000) - (latest - oldest) * SECONDS_PER_LEDGER;
-  return { flagged: follow(seller, buyers, [...out, ...next], skip), buyers: buyers.size, since };
+  return { flagged: follow(seller, buyers, [...out, ...next], skip), buyers: buyers.size, since, depth: BROWSER_DEPTH };
 }

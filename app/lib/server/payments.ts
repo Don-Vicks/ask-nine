@@ -1,0 +1,76 @@
+// The site's own record of every payment in the preorders' money.
+//
+// The network only keeps about 7 days of payments, so a seller who funds fake buyers
+// and waits a week gets past a check that reads the network. With a database we read
+// the payments as they happen and keep them: every time someone checks a preorder,
+// and once a day from the daily check. Then the seller's money can be followed back to
+// the day the record started, three steps out.
+import type { Preorder } from "../market.ts";
+import { follow, KEPT_DEPTH, paymentsFrom, type Payment, type Trail, window } from "../trail.ts";
+import type { Store } from "./store.ts";
+
+type Net = { url: string; token: string };
+const at = (net: Net) => `ask-nine:${net.token}:paid`;
+const readAt = (net: Net) => `${at(net)}:read`; // last ledger read, and when the record started
+/** Reads at most this many ledgers each time, about 14 hours, so a check never takes long. */
+const MOST = 10_000;
+
+type Read = { ledger: number; since: number };
+
+/** Reads payments made since last time into the record. Says how far back the record goes. */
+export async function catchUp(store: Store, net: Net): Promise<Read> {
+  const before: Read | null = JSON.parse((await store.get(readAt(net))) ?? "null");
+  const { oldest, latest } = await window(net.url);
+  // A gap the network has forgotten can't be filled, so the record starts again after it.
+  const fresh = !before || before.ledger < oldest;
+  const start = fresh ? oldest : before.ledger + 1;
+  const end = Math.min(latest, start + MOST - 1);
+  if (start > end) return before!;
+  const found = await paymentsFrom(net, [], start, end);
+  await Promise.all(
+    found.map((p) => store.setIn(`${at(net)}:${p.from}`, p.id ?? `${p.ledger}:${p.to}`, `${p.to} ${p.amount} ${p.ledger}`)),
+  );
+  const since = fresh ? Math.floor(Date.now() / 1000) - (latest - oldest) * 5 : before!.since;
+  const read = { ledger: end, since };
+  await store.set(readAt(net), JSON.stringify(read));
+  return end < latest ? catchUp(store, net) : read;
+}
+
+/** Every recorded payment out of these accounts. */
+async function outOf(store: Store, net: Net, accounts: string[]): Promise<Payment[]> {
+  const all = await Promise.all(accounts.map(async (from) => ({ from, kept: await store.all(`${at(net)}:${from}`) })));
+  return all.flatMap(({ from, kept }) =>
+    Object.values(kept).map((line) => {
+      const [to, amount, ledger] = line.split(" ");
+      return { from, to, amount: BigInt(amount), ledger: Number(ledger) };
+    }),
+  );
+}
+
+/** Follows the seller's money through the record, three steps out. */
+export async function trailFor(
+  store: Store,
+  net: Net,
+  p: Preorder,
+  buyers: Map<string, number>,
+  skip: Set<string>,
+): Promise<Trail> {
+  const { since } = await catchUp(store, net);
+  const seller = p.terms.seller;
+  const payments: Payment[] = [];
+  let edge = [seller];
+  const seen = new Set(edge);
+  for (let step = 0; step < KEPT_DEPTH && edge.length; step++) {
+    const found = await outOf(store, net, edge);
+    payments.push(...found);
+    edge = [...new Set(found.map((x) => x.to))].filter((a) => !seen.has(a) && !skip.has(a));
+    for (const a of edge) seen.add(a);
+  }
+  return {
+    flagged: follow(seller, buyers, payments, skip, KEPT_DEPTH),
+    buyers: buyers.size,
+    since,
+    depth: KEPT_DEPTH,
+    kept: true,
+  };
+}

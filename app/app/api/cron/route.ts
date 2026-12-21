@@ -1,6 +1,8 @@
 import { Refused } from "@/lib/server/forms";
 import { follow } from "@/lib/server/follow";
 import { answers, say } from "@/lib/server/http";
+import { catchUp } from "@/lib/server/payments";
+import network from "@/lib/network.json";
 import { same } from "@/lib/server/secrets";
 import { mover, sender, shelf, site } from "@/lib/server/setup";
 
@@ -15,6 +17,8 @@ export const GET = answers(async (request) => {
     throw new Refused(401, "Only for the daily check.");
   }
   const until = Date.now() / 1000 + WORK_SECS;
+  // Keep the record of payments going, so it never has a gap the network has forgotten.
+  await catchUp(shelf().store, { url: network.rpc, token: network.token }).catch((e: Error) => console.error(`Reading payments stopped: ${e.name}`));
   const server = { market: await mover(), shelf: shelf(), send: sender(), site: site(request) };
   // A different order each day, so a long list can't leave the same ones out.
   const left = (await server.shelf.live()).sort(() => Math.random() - 0.5);
