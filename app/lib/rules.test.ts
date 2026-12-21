@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { toHex } from "./bytes.ts";
 import beacons from "./beacons.json" with { type: "json" };
@@ -16,6 +18,20 @@ test("real random numbers pass, and match drand's site and the contract's form",
   }
   assert.ok(!verify(now.round + 1, now.signature));
   assert.ok(!verify(now.round, later.signature));
+});
+
+const python = spawnSync("python3", ["--version"]).status === 0;
+
+test("the pick matches tools/pick.py, a separate Python copy, for any seed", { skip: !python }, () => {
+  const script = new URL("../../tools/pick.py", import.meta.url).pathname;
+  for (const [orders, count] of [[20, 9], [200, 9], [37, 12], [9, 9]]) {
+    const seed = randomBytes(32);
+    const asked = pick(seed, orders, [], 3);
+    const theirs = execFileSync("python3", [script, toHex(seed), String(orders), String(count), asked.join(",")], {
+      encoding: "utf8",
+    });
+    assert.deepEqual(theirs.trim().split(",").map(Number), pick(seed, orders, asked, count));
+  }
 });
 
 test("rounds match the contract's clock", () => {

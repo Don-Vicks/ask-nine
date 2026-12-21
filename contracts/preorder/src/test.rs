@@ -382,7 +382,8 @@ fn the_nine_cannot_be_drawn_again_for_a_better_pick() {
 
 #[test]
 fn the_pick_matches_one_worked_out_separately() {
-    // Expected values came from a Python version of the rule.
+    // Expected values came from tools/pick.py, a Python copy of the rule. The app's
+    // rules.test.ts checks the browser's pick against that script for random seeds.
     let env = Env::default();
     let seed = BytesN::from_array(&env, &[42; 32]);
     let first = pick(&env, &seed, 200, &vec![&env], 9);
