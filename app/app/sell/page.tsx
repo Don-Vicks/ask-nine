@@ -10,7 +10,7 @@ import { FEWEST_ANSWERS } from "@/lib/rules";
 import { PhoneBar, Stage } from "@/components/stage";
 import { Button, day, Note, Oops, quietLink, Row, Screen, Small, useTop } from "@/components/ui";
 import { text } from "@/lib/bytes";
-import { dates, market, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
+import { dates, market, openMine, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
 import { DOLLAR, dollars } from "@/lib/market";
 import { saveRun, useSaved } from "@/lib/saved";
 import { saveListing, session, useReady } from "@/lib/shop";
@@ -101,7 +101,17 @@ function Sell({ practice }: { practice: boolean }) {
 
   function next() {
     const first = (Object.keys(EMPTY) as Field[]).find((k) => wrong[k]);
-    if (!first) return setStep(me ? "check" : "sign");
+    if (!first) {
+      if (me) return setStep("check");
+      // Practice needs no fingerprint: a throwaway account in this browser will do.
+      if (practice) {
+        setBusy("One moment…");
+        return void openMine("browser")
+          .then(() => setStep("check"), () => setStep("sign"))
+          .finally(() => setBusy(""));
+      }
+      return setStep("sign");
+    }
     setLeft(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, true])));
     const input = document.getElementById(first);
     if (more.current?.contains(input)) more.current.open = true;
@@ -191,7 +201,7 @@ function Sell({ practice }: { practice: boolean }) {
           actions={
             <>
               {problem && <Oops>{problem}</Oops>}
-              <Button icon="finger" onClick={open} disabled={!!busy}>
+              <Button icon={practice ? undefined : "finger"} onClick={open} disabled={!!busy}>
                 {busy || "Open for orders"}
               </Button>
               <Small>
@@ -218,18 +228,18 @@ function Sell({ practice }: { practice: boolean }) {
                 note={`Once ${terms.minimum} people order`}
               />
             )}
-            <Row label="You get when it arrives" value={`${dollars(locked)} each`} note="Once buyers say it came" />
+            <Row label="You get when buyers confirm" value={`${dollars(locked)} each`} note="Once 7 of the 9 asked say it came" />
             {terms.bond > 0n && (
               <Row
                 label="Your bond"
                 value={dollars(terms.bond * BigInt(terms.places))}
-                note={`${dollars(terms.bond)} a place, locked now. Back to you when you’re paid. If buyers are refunded after it goes ahead, each gets ${dollars(terms.bond)} of it.`}
+                note={`${dollars(terms.bond)} a place, held from now. Back to you when you’re paid. If buyers are refunded after it goes ahead, each gets ${dollars(terms.bond)} of it.`}
               />
             )}
             <Row
               label="Deliver by"
               value={day(terms.deliver_by)}
-              note={`After ${day(terms.deliver_by + terms.grace)}, buyers get ${dollars(locked)} back`}
+              note={`After ${day(terms.deliver_by + terms.grace)}, buyers get ${dollars(locked + terms.bond)} back`}
             />
             {!practice && (
               <Row
@@ -286,11 +296,13 @@ function Sell({ practice }: { practice: boolean }) {
   const places = BigInt(wrong.places ? 0 : terms.places);
 
   return (
-    <Stage steps={<PhoneBar />}>
+    <Stage steps={<PhoneBar practice={practice} />}>
       <Screen
         actions={
           <>
-            <Button onClick={next}>Next</Button>
+            <Button onClick={next} disabled={!!busy}>
+              {busy || "Next"}
+            </Button>
             {practice ? (
               <Link href="/sell" className={quietLink}>
                 Sell something of your own
@@ -324,8 +336,8 @@ function Sell({ practice }: { practice: boolean }) {
           <div className="grid grid-cols-2 gap-x-3 gap-y-3.5 pt-2">
             {field("orderDays", "Take orders for", { suffix: "days" })}
             {field("deliverDays", "Deliver within", { suffix: "days" })}
-            {field("minimum", "Fewest orders")}
-            {field("share", "Paid up front", { suffix: "%" })}
+            {field("minimum", "Goes ahead at", { suffix: "orders" })}
+            {field("share", "Paid to you up front", { suffix: "%" })}
             {form.share !== "0" && (
               <label className="col-span-2 flex min-h-11 items-start gap-3 text-base">
                 <input
@@ -335,7 +347,7 @@ function Sell({ practice }: { practice: boolean }) {
                   onChange={(e) => change({ bonded: e.target.checked ? "yes" : "no" })}
                 />
                 <span>
-                  <b>Back it with a bond.</b> You lock the same amount now. If buyers end up refunded, it pays back
+                  <b>Back it with a bond.</b> You put up the same amount now. If buyers end up refunded, it pays back
                   what they paid up front, so buyers trust you more. You get it back when you’re paid.
                 </span>
               </label>
@@ -350,15 +362,25 @@ function Sell({ practice }: { practice: boolean }) {
         </details>
         {!wrong.price && !wrong.share && places > 0n && (
           <Note>
-            <p>
-              Sell all {terms.places} and you get{" "}
+            <p className="font-semibold">If all {terms.places} sell</p>
+            <dl className="space-y-1.5 font-normal">
               {terms.upfront > 0n && (
-                <>
-                  <b>{dollars(terms.upfront * places)} to make them</b>, then{" "}
-                </>
+                <div className="flex justify-between gap-3">
+                  <dt>You get once {terms.minimum} order, to make them</dt>
+                  <dd className="font-mono">{dollars(terms.upfront * places)}</dd>
+                </div>
               )}
-              <b>{dollars(locked * places)} when they arrive</b>.
-            </p>
+              <div className="flex justify-between gap-3">
+                <dt>You get when buyers confirm they came</dt>
+                <dd className="font-mono">{dollars(locked * places)}</dd>
+              </div>
+              {terms.bond > 0n && (
+                <div className="flex justify-between gap-3 text-soft">
+                  <dt>Your bond, put up now. Back when you’re paid</dt>
+                  <dd className="font-mono">{dollars(terms.bond * places)}</dd>
+                </div>
+              )}
+            </dl>
             {!practice && !wrong.minimum && terms.minimum < 40 && (
               <p>At least {FEWEST_ANSWERS} buyers must answer when asked if it came, so plan to remind them.</p>
             )}
