@@ -32,6 +32,15 @@ async function look(id: bigint, as: Side, person: string): Promise<Look | null> 
   return { p, mine: { ...NOTHING, asked, answered: asked && !!(await market().answer(id, place)) } };
 }
 
+/** Where a preorder is, in the same four steps its page shows. */
+function stageOf(p: Preorder) {
+  if (p.status === "Paid") return { at: 3, name: "Paid" };
+  if (p.status === "Refunded") return { at: 3, name: "Refunded" };
+  if (p.status !== "Open") return { at: 2, name: "Buyers voting" };
+  if (p.orders < p.terms.minimum) return { at: 0, name: "Taking orders" };
+  return { at: 1, name: "Being made" };
+}
+
 const finished = ({ p, mine }: Look, as: Side) =>
   p.status === "Paid" || (p.status === "Refunded" && (as === "seller" || mine.refunded));
 
@@ -82,26 +91,39 @@ export function List({
         : saleLine(data.p, now)
       : { text: looks[i].isPending ? "One moment" : "We couldn’t look this one up. Open it to try again." };
     const practice = runs[String(id)]?.practice || (data && data.p.terms.answer_secs <= PRACTICE_ANSWER_SECS);
-    return { id, terms: data?.p.terms, line, practice };
+    return { id, terms: data?.p.terms, line, practice, stage: data ? stageOf(data.p) : null };
   });
   return (
     <>
       <ul className="space-y-2.5">
         {[...rows.filter((r) => r.line.act), ...rows.filter((r) => !r.line.act)].map(
-          ({ id, terms, line, practice }) => (
+          ({ id, terms, line, practice, stage }) => (
             <li key={String(id)}>
               <Link
                 href={`/p/${id}`}
                 className={`block rounded-box px-5 py-4 hover:opacity-90 ${line.act ? "bg-lit text-white" : "bg-white"}`}
               >
-                <span className="flex items-baseline justify-between gap-3">
-                  <b className="min-w-0 break-words text-xl leading-tight">{terms?.item ?? `Preorder ${id}`}</b>
-                  {practice && <span className="text-[15px] font-semibold">Practice</span>}
+                <span className="flex items-center justify-between gap-3">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${line.act ? "bg-tom text-white" : "bg-fog text-ink"}`}
+                  >
+                    {line.act ? "Your turn" : (stage?.name ?? "…")}
+                  </span>
+                  {practice && <span className={`text-[13px] ${line.act ? "text-white/70" : "text-soft"}`}>Practice</span>}
                 </span>
-                {terms && <span className="block text-base">{terms.shop}</span>}
-                <span className={`mt-1.5 block text-[17px] ${line.act ? "font-bold" : "text-soft"}`}>
-                  {line.text}
-                </span>
+                <b className="mt-2.5 block min-w-0 break-words text-xl leading-tight">{terms?.item ?? `Preorder ${id}`}</b>
+                {terms && <span className={`block text-base ${line.act ? "text-white/80" : "text-soft"}`}>{terms.shop}</span>}
+                {stage && (
+                  <span aria-hidden className="mt-3 grid grid-cols-4 gap-1">
+                    {[0, 1, 2, 3].map((i) => (
+                      <span
+                        key={i}
+                        className={`h-1 rounded-full ${i <= stage.at ? (line.act ? "bg-white" : "bg-ink") : line.act ? "bg-white/25" : "bg-dim"}`}
+                      />
+                    ))}
+                  </span>
+                )}
+                <span className={`mt-2.5 block text-[16px] ${line.act ? "font-semibold" : ""}`}>{line.text}</span>
               </Link>
             </li>
           ),
