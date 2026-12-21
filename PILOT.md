@@ -1,0 +1,33 @@
+# Pilot kit
+
+For one real shop and a few of its customers to try Ask Nine on the test network. Nobody spends real money: everything uses practice money on Stellar's test network.
+
+## Who
+
+- **One shop** that makes things after people pay: clothes, shoes, bags, furniture, cakes. Selling on Instagram or WhatsApp is ideal.
+- **3 to 5 of its customers**, or friends standing in for them.
+
+## What the shop does (about 10 minutes)
+
+1. On a phone, open **asknine.vercel.app** and tap **Sell something**.
+2. Sign up with a fingerprint or face. No email, no password.
+3. Fill in a real item they make, a price, and how many. Add a photo.
+4. Share the preorder link with the customers.
+5. When the customers have ordered, tap **Say it's delivered**. (For the pilot, nothing needs to be posted.)
+
+## What each customer does (about 5 minutes)
+
+1. Open the link on a phone, and sign up with a fingerprint or face.
+2. Tap **Get practice money**, then **Preorder**.
+3. If picked to answer, say whether it came.
+
+## What we write down
+
+Send these back (a voice note is fine), and we add them to [evidence](evidence) with the shop's permission:
+
+- Did anything confuse you, or stop you? Where?
+- Shop: would you use this to take preorders for real? What would stop you?
+- Customer: would you preorder from a shop you don't know if it used this? Why or why not?
+- Could we quote you, and by what name (a first name or the shop's name)?
+
+Nothing is recorded about anyone beyond what they type into the app, and delivery addresses are encrypted.
