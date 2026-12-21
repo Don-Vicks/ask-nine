@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { stockPhoto } from "@/lib/photos";
 import { photoUrl, useListing } from "@/lib/shop";
 import { Jacket, LoneDoor } from "./doors";
 
@@ -16,6 +17,12 @@ export function ItemPicture({ id, item, className = "" }: { id: bigint; item: st
         onError={() => setBroken(true)}
         className={`h-full w-full object-cover ${className}`}
       />
+    );
+  }
+  const stock = stockPhoto(item);
+  if (stock && !broken) {
+    return (
+      <img src={stock} alt={item} onError={() => setBroken(true)} className={`h-full w-full object-cover ${className}`} />
     );
   }
   return (

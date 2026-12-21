@@ -3,6 +3,7 @@
 import { useQueries } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ItemPicture } from "@/components/item";
 import { Button, quietLink, useNow } from "@/components/ui";
 import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, type useOrders } from "@/lib/live";
@@ -101,8 +102,14 @@ export function List({
             <li key={String(id)}>
               <Link
                 href={`/p/${id}`}
-                className={`block rounded-box px-5 py-4 hover:opacity-90 ${line.act ? "bg-lit text-white" : "bg-white"}`}
+                className={`flex gap-4 rounded-box px-4 py-4 hover:opacity-90 sm:px-5 ${line.act ? "bg-lit text-white" : "bg-white"}`}
               >
+                {terms && (
+                  <span className="size-[72px] shrink-0 overflow-hidden rounded-[10px]">
+                    <ItemPicture id={id} item={terms.item} />
+                  </span>
+                )}
+                <span className="block min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-3">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${line.act ? "bg-tom text-white" : "bg-fog text-ink"}`}
@@ -124,6 +131,7 @@ export function List({
                   </span>
                 )}
                 <span className={`mt-2.5 block text-[16px] ${line.act ? "font-semibold" : ""}`}>{line.text}</span>
+                </span>
               </Link>
             </li>
           ),
