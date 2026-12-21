@@ -16,6 +16,14 @@ export const GET = answers(async (request, context: Route) => {
     );
     got.forEach((place, i) => place && buyers.set(place.buyer, n + i));
   }
-  const trail = await trailFor(shelf().store, { url: network.rpc, token: network.token }, p, buyers, new Set([network.market, network.practice]));
+  // Sellers of the preorders an account ordered from: the market pays them, so the shop's
+  // money can reach them that way.
+  async function sellersFrom(account: string) {
+    const ids = await market().orders(account).catch(() => [] as bigint[]);
+    const sold = await Promise.all(ids.filter((id) => id !== p.id).map((id) => market().preorder(id)));
+    return sold.flatMap((s) => (s ? [s.terms.seller] : []));
+  }
+  const net = { url: network.rpc, token: network.token };
+  const trail = await trailFor(shelf().store, net, p, buyers, new Set([network.market, network.practice]), sellersFrom);
   return say({ ...trail, flagged: trail.flagged.map((f) => ({ ...f })) });
 });

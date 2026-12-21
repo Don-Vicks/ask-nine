@@ -55,3 +55,33 @@ test("the record keeps payments the network has forgotten", async (t) => {
   );
   assert.equal(trail.kept, true);
 });
+
+test("money sent round through the market to a fake seller is still followed", async (t) => {
+  // The shop pays a helper. The helper orders from a preorder the fake is selling, so the
+  // market pays the fake. The fake then orders from the shop.
+  const [shop, helper, fakeSeller] = [someone(), someone(), someone()];
+  const net = { oldest: 1, latest: 1000, events: [transfer(shop, helper, 500)] };
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ result: { events: net.events, cursor: "", oldestLedger: net.oldest, latestLedger: net.latest } }),
+  );
+  const store = fileStore(mkdtempSync(join(tmpdir(), "ask-nine-market-")));
+  const p = { terms: { seller: shop } } as unknown as Preorder;
+  const buyers = new Map([[fakeSeller, 3]]);
+  const ordered = async (account: string) => (account === helper ? [fakeSeller] : []);
+  const rpc = { url: "https://rpc.example", token: "TOKEN" };
+  assert.deepEqual(
+    (await trailFor(store, rpc, p, buyers, new Set(), ordered)).flagged.map((f) => [f.place, f.steps]),
+    [[3, 2]],
+  );
+  // Without following orders, the market hides it.
+  assert.deepEqual((await trailFor(store, rpc, p, buyers, new Set())).flagged, []);
+});
+
+test("a new record on a network with very little history still starts", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ result: { events: [], cursor: "", oldestLedger: 1, latestLedger: 100 } }),
+  );
+  const store = fileStore(mkdtempSync(join(tmpdir(), "ask-nine-new-")));
+  const read = await catchUp(store, { url: "https://rpc.example", token: "TOKEN" });
+  assert.equal(read.ledger, 100);
+});

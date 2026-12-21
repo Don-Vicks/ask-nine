@@ -12,20 +12,25 @@ import type { Store } from "./store.ts";
 type Net = { url: string; token: string };
 const at = (net: Net) => `ask-nine:${net.token}:paid`;
 const readAt = (net: Net) => `${at(net)}:read`; // last ledger read, and when the record started
-/** Reads at most this many ledgers each time, about 14 hours, so a check never takes long. */
+/** Ledgers read in one go, about 14 hours. A check reads at most a few of these, the daily check all it needs. */
 const MOST = 10_000;
 
 type Read = { ledger: number; since: number };
 
 /** Reads payments made since last time into the record. Says how far back the record goes. */
-export async function catchUp(store: Store, net: Net): Promise<Read> {
+export async function catchUp(store: Store, net: Net, chunks = Infinity): Promise<Read> {
   const before: Read | null = JSON.parse((await store.get(readAt(net))) ?? "null");
   const { oldest, latest } = await window(net.url);
   // A gap the network has forgotten can't be filled, so the record starts again after it.
   const fresh = !before || before.ledger < oldest;
   const start = fresh ? oldest : before.ledger + 1;
   const end = Math.min(latest, start + MOST - 1);
-  if (start > end) return before!;
+  if (start > end) {
+    if (before) return before;
+    const read = { ledger: latest, since: Math.floor(Date.now() / 1000) };
+    await store.set(readAt(net), JSON.stringify(read));
+    return read;
+  }
   const found = await paymentsFrom(net, [], start, end);
   await Promise.all(
     found.map((p) => store.setIn(`${at(net)}:${p.from}`, p.id ?? `${p.ledger}:${p.to}`, `${p.to} ${p.amount} ${p.ledger}`)),
@@ -33,7 +38,7 @@ export async function catchUp(store: Store, net: Net): Promise<Read> {
   const since = fresh ? Math.floor(Date.now() / 1000) - (latest - oldest) * 5 : before!.since;
   const read = { ledger: end, since };
   await store.set(readAt(net), JSON.stringify(read));
-  return end < latest ? catchUp(store, net) : read;
+  return end < latest && chunks > 1 ? catchUp(store, net, chunks - 1) : read;
 }
 
 /** Every recorded payment out of these accounts. */
@@ -47,21 +52,32 @@ async function outOf(store: Store, net: Net, accounts: string[]): Promise<Paymen
   );
 }
 
-/** Follows the seller's money through the record, three steps out. */
+/**
+ * Follows the seller's money through the record, three steps out. Money paid into the market
+ * isn't followed out of it (every refund would look like a fake), so an order is followed
+ * instead: an account the seller's money reached that ordered from another preorder counts as
+ * paying that preorder's seller, who the market pays later.
+ */
 export async function trailFor(
   store: Store,
   net: Net,
   p: Preorder,
   buyers: Map<string, number>,
   skip: Set<string>,
+  sellersFrom: (account: string) => Promise<string[]> = async () => [],
+  chunks = 3,
 ): Promise<Trail> {
-  const { since } = await catchUp(store, net);
+  const { since } = await catchUp(store, net, chunks);
   const seller = p.terms.seller;
   const payments: Payment[] = [];
   let edge = [seller];
   const seen = new Set(edge);
   for (let step = 0; step < KEPT_DEPTH && edge.length; step++) {
     const found = await outOf(store, net, edge);
+    const ordered = await Promise.all(
+      edge.map(async (from) => (await sellersFrom(from)).map((to) => ({ from, to, amount: 0n, ledger: 0 }))),
+    );
+    found.push(...ordered.flat());
     payments.push(...found);
     edge = [...new Set(found.map((x) => x.to))].filter((a) => !seen.has(a) && !skip.has(a));
     for (const a of edge) seen.add(a);
