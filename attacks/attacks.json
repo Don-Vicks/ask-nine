@@ -35,7 +35,7 @@
     "id": "A05",
     "who": "Shop",
     "tries": "Funds fakes a week early, so the network has forgotten the payment",
-    "stopped": "The site keeps every payment from the day its record started (live: 22 Dec), not just the network's 7 days. Buyers see the warning before they order; the flagged orders still count if picked",
+    "stopped": "The site keeps every payment from the day its record started (live: 15 Dec), not just the network's 7 days. Buyers see the warning before they order; the flagged orders still count if picked",
     "test": "app:the record keeps payments the network has forgotten",
     "outcome": "Flagged"
   },
