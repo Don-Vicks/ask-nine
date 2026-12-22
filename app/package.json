@@ -12,6 +12,7 @@
     "deploy": "node --experimental-strip-types scripts/deploy.ts",
     "play": "node --experimental-strip-types scripts/play.ts",
     "fakes": "node --experimental-strip-types scripts/fakes.ts",
+    "check": "node --experimental-strip-types scripts/check.ts",
     "attacks": "node --experimental-strip-types scripts/attacks.ts"
   },
   "dependencies": {
