@@ -1,6 +1,6 @@
 # Pilot kit
 
-For one real shop and a few of its customers to try Ask Nine on the test network. Nobody spends real money: everything uses practice money on Stellar's test network.
+For one real shop and a few of its customers to try Ask Nine on the test network. Nobody spends real money: everything uses practice money on one of Stellar's test networks.
 
 ## Who
 

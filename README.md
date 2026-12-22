@@ -10,7 +10,8 @@ Preorders where the shop is paid only when nine buyers, picked at random, say th
 The money waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
 
 [![Check](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml/badge.svg)](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml)
-[![Live on testnet](https://img.shields.io/badge/live-testnet-111110)](https://asknine.vercel.app)
+[![Contracts on testnet](https://img.shields.io/badge/contracts-testnet-111110)](https://stellar.expert/explorer/testnet/contract/CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR)
+[![Live app on futurenet](https://img.shields.io/badge/live%20app-futurenet-111110)](https://asknine.vercel.app)
 [![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
 ![Contract tests](https://img.shields.io/badge/contract%20tests-58%20passing-111110)
@@ -101,7 +102,7 @@ A preorder needs at least 20 places, and at least 7 of the picked buyers must an
 
 Open **https://asknine.vercel.app**. It's all practice money, and you don't need a wallet or an account.
 
-To run it yourself, you need Node 22 or later. The contracts are already on Stellar's test network, and everything about money happens there, straight from your browser. Photos and delivery addresses use the app's own small server, which keeps them in a folder on your computer when you run it this way. There's nothing to set up.
+To run it yourself, you need Node 22 or later. The contracts are already on Stellar, and everything about money happens there, straight from your browser. Photos and delivery addresses use the app's own small server, which keeps them in a folder on your computer when you run it this way. There's nothing to set up.
 
 ```bash
 cd app && npm install && npm run dev
@@ -138,25 +139,34 @@ Each claim, with the command that checks it, is in [AGENTS.md](AGENTS.md).
 
 | Part | State |
 |---|---|
-| Contracts | On the test network since 20 December 2026. 58 tests |
-| App | Every screen works against the test network. 48 tests (one more runs against a real database when given one) |
+| Contracts | On testnet since 20 December 2026, and the same code on futurenet since 22 December ([why](#where-it-runs)). 58 tests |
+| App | Every screen works against a Stellar test network. 48 tests (one more runs against a real database when given one) |
 | Attacks | 41 ways to cheat, each with what happens and the test that checks it: 30 refused outright, 6 only flagged to buyers, 2 refunded, 1 costs the bond, 1 settles anyway, 1 down to odds. `cd app && npm run attacks` runs them, and CI on every push. See [attacks](attacks) |
-| All three endings | Played on the test network, below |
+| All three endings | Played on testnet, below. `npm run check` works them out again from what's on Stellar |
 | Photos, descriptions and delivery addresses | Built, and tested against the test network. On the live site since 21 Dec, now it has a database. The database code is tested with a stand-in and against a real Neon database (`DATABASE_URL=… npm test`). No real seller has saved one there yet |
 | Email when you're picked, paid or refunded | Built, but no real email has been sent yet |
-| Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site ([preorder #12](https://asknine.vercel.app/p/12)). Adding a photo from a phone isn't tested yet |
+| Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site, which was on testnet then (preorder #12). Adding a photo from a phone isn't tested yet |
 | The live site | Has a database since 21 Dec (Neon Postgres): photos, descriptions and delivery addresses are on, and a daily server check moves preorders on too. No emails: there's no email service set up |
-| Warning when a seller pays for their own orders | Live. The site keeps its own record of every payment in the preorders' money (since 14 Dec on the live site), follows the seller's money three steps, and follows orders through the market too. Without a database the browser falls back to the network's last 7 days, two steps. `npm run fakes` plays it on the test network |
+| Warning when a seller pays for their own orders | Live. The site keeps its own record of every payment in the preorders' money (on the live site, since it moved to futurenet on 22 Dec), follows the seller's money three steps, and follows orders through the market too. Without a database the browser falls back to the network's last 7 days, two steps. `npm run fakes` plays it on the live site's network |
 | Real money | No. Not audited |
 
-| On the test network | |
+### Where it runs
+
+| Testnet, where the examples below were played | |
 |---|---|
 | Preorder contract | [`CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR`](https://stellar.expert/explorer/testnet/contract/CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR) |
 | Practice contract | [`CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4`](https://stellar.expert/explorer/testnet/contract/CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4) |
 
+| Futurenet, where the live app runs | |
+|---|---|
+| Preorder contract | [`CC6GYMA3UBUTY5ZN4JJSQU2G5FXMBDFAHKJPEGDNXPOLH642KJG3RS7H`](https://stellar.expert/explorer/futurenet/contract/CC6GYMA3UBUTY5ZN4JJSQU2G5FXMBDFAHKJPEGDNXPOLH642KJG3RS7H) |
+| Practice contract | [`CCWKLBUWTLEB3Z2FAZLWOIQLZCBLLIS3P62NFFEWYKILBWXZW2N75S44`](https://stellar.expert/explorer/futurenet/contract/CCWKLBUWTLEB3Z2FAZLWOIQLZCBLLIS3P62NFFEWYKILBWXZW2N75S44) |
+
+**Why two.** On 22 December the live app couldn't open new preorders on testnet. Storing one would have cost about 610 XLM, and a transaction's fee field can't hold more than about 429. Stellar charges more for storage as the network's stored data grows, and testnet's price had jumped. Everything already there can still be read and checked. So the live app moved to futurenet, Stellar's other public test network, where uploading the preorder contract cost about 2 XLM instead of thousands. The same built files are on both: `preorder` is `f1990586b61c45d832078d93e4536a375c0aab63a59bb42a2ada3719ed9e8956` on each. Stellar can wipe futurenet without notice. If that happens, `npm run deploy` puts it all back.
+
 ### Every step of the three examples, on Stellar
 
-Each link is one transaction. The buyers here are practice buyers run by one contract, so each group's answers land in a single transaction. `npm run play` makes a new set like this, and **Questions > Who picks the nine? > Check a draw** checks any of them in the browser.
+Each link is one transaction. The buyers here are practice buyers run by one contract, so each group's answers land in a single transaction. All of it is on testnet. `cd app && npm run check` reads these three from testnet and works them out again: the drand numbers, the picks and the sealed answers. `npm run play` makes a new set on futurenet, and **Questions > Who picks the nine? > Check a draw** checks those in the browser.
 
 | Step | 1: all came | 2: nothing came | 3: split |
 |---|---|---|---|
@@ -236,9 +246,9 @@ What limits it:
 - **Losing costs the seller.** With a bond, a seller who tries fakes and is refunded anyway pays every real buyer their share of it.
 - **Silence is the real risk, so the app fights it.** Real preorders give buyers 1 to 7 days, the app puts the question in front of each picked buyer, and the seller gets a reminder to send to all buyers.
 
-**The app warns buyers when the shop's money paid for orders.** Fake buyers need money, and the easy place to get it is the seller. On every preorder page the app follows each payment the seller made, then each payment those people made, three steps out, and flags any buyer that money reached. Buyers see "3 of 9 orders were paid for with money from the shop's own account" and the places, before they order and while the nine answer. `cd app && npm run fakes` plays it on the test network: the seller pays two accounts directly and one through an account in between, all three order, and the check flags exactly those three. The code is `app/lib/trail.ts`, with tests in `trail.test.ts`.
+**The app warns buyers when the shop's money paid for orders.** Fake buyers need money, and the easy place to get it is the seller. On every preorder page the app follows each payment the seller made, then each payment those people made, three steps out, and flags any buyer that money reached. Buyers see "3 of 9 orders were paid for with money from the shop's own account" and the places, before they order and while the nine answer. `cd app && npm run fakes` plays it on the live site's network: the seller pays two accounts directly and one through an account in between, all three order, and the check flags exactly those three. The code is `app/lib/trail.ts`, with tests in `trail.test.ts`.
 
-**Waiting a week doesn't hide it.** The network only keeps about 7 days of payments, so a check that reads the network can be beaten by funding the fakes early. The site keeps its own record instead: it reads every payment in the preorders' money as it happens (on every check, and once a day) into its database, and follows the seller's money through that record. On the live site the record starts on 14 Dec, the first day of the hackathon, so it holds every payment of this test money. If the site went more than about 7 days without a check, the record would start again after the gap, and the page says from when. The code is `app/lib/server/payments.ts`; `payments.test.ts` funds a fake, lets the network forget, and checks it's still flagged.
+**Waiting a week doesn't hide it.** The network only keeps about 7 days of payments, so a check that reads the network can be beaten by funding the fakes early. The site keeps its own record instead: it reads every payment in the preorders' money as it happens (on every check, and once a day) into its database, and follows the seller's money through that record. On the live site the record starts on 22 Dec, the day this test money was made, so it holds every payment of it. If the site went more than about 7 days without a check, the record would start again after the gap, and the page says from when. The code is `app/lib/server/payments.ts`; `payments.test.ts` funds a fake, lets the network forget, and checks it's still flagged.
 
 **Going round through the market doesn't hide it either.** Money paid into the market isn't followed out of it, or every refund would look like a fake. So a shop could pay a helper, have the helper order from a preorder the fake account is selling, and let the market pay the fake. The check closes that: an account the shop's money reached that ordered from another preorder counts as paying that preorder's seller, if that preorder went ahead (when the market pays its seller). Every one of the account's orders is read, not just the newest, and buyers see these as "through an order in another preorder".
 

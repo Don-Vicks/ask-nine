@@ -4,7 +4,7 @@ Ask Nine is a preorder app on Stellar. A random jury of nine buyers decides whet
 
 ## Run the demo
 
-The live site is https://asknine.vercel.app. It uses the test network and practice money, and needs no wallet.
+The live site is https://asknine.vercel.app. It runs on futurenet, one of Stellar's test networks, with practice money, and needs no wallet. The proof transactions are on testnet. The README's [Where it runs](README.md#where-it-runs) says why there are two.
 
 To run it locally (Node 22+, no environment variables needed):
 
@@ -19,22 +19,23 @@ cd app && npm install && npm run dev    # then open http://localhost:3000
 | The contracts work as described | `stellar contract build && cargo test` (repo root; needs the `wasm32v1-none` target) | 58 tests pass: 51 in `preorder`, 6 in `account`, 1 in `practice` |
 | The app logic matches the contract | `cd app && npm test && npx tsc --noEmit` | 48 tests pass (1 skipped without DATABASE_URL), no type errors |
 | Each known attack is checked | `cd app && npm run attacks` (needs cargo and the `wasm32v1-none` target) | One line per attack with what happens (REFUSED, FLAGGED, …), ending `41 of 41 checked by a passing test`. The list is `attacks/attacks.json` |
-| A whole preorder runs on the test network | `cd app && npm run play` (or `none`, or `split`) | Prints a transaction link for each step and ends with `Paid` (or `Refunded`). It also re-computes the draw and prints "Worked out again here: the same" |
+| The three finished examples on testnet are real | `cd app && npm run check` (reads only) | Fetches drand's numbers, picks the buyers again, opens every sealed answer, and ends `Everything matches.` |
+| A whole preorder runs on Stellar | `cd app && npm run play` (or `none`, or `split`), on futurenet | Prints a transaction link for each step and ends with `Paid` (or `Refunded`). It also re-computes the draw and prints "Worked out again here: the same" |
 | The nine are picked from a public random number | On the live site: **Questions > Who picks the nine? > Check a draw** | Your browser fetches the drand round, re-picks the buyers, and matches them with what's on Stellar |
 | The contract checks drand's signature itself | Read `contracts/preorder/src/drand.rs`; the test `refuses_the_random_number_from_another_round` | A BLS12-381 pairing check on chain. A wrong round's signature is refused |
 | The seller's bond goes to refunded buyers | The tests under `// --- The seller's bond ---` in `contracts/preorder/src/test.rs`; README example 2 | In example 2, each buyer gets $50 back: $35 locked plus the $15 bond |
 | Buyers are warned when the seller's money paid for orders | `cd app && npm run fakes` | Opens a preorder, has the seller fund three accounts (one through a middle account) that order beside six real buyers, then prints "the check flags 3 of 9 orders" and "it caught exactly the fakes", with a link to the warning on the live site |
 | Nothing has an admin key | Read the header of `contracts/preorder/src/lib.rs` | No admin and no upgrade function. Nobody can move the money outside the rules |
 
-The transactions of three finished examples are linked in the README under "Every step of the three examples, on Stellar". Contract IDs are in `app/lib/network.json`.
+The transactions of three finished examples are linked in the README under "Every step of the three examples, on Stellar". Contract IDs are in `app/lib/network.testnet.json` (testnet) and `app/lib/network.json` (futurenet, the live site).
 
 ## Not finished
 
 - **The live site's database is new.** Since 21 Dec, asknine.vercel.app keeps photos, descriptions and delivery addresses in Neon Postgres (`postgresStore` in `app/lib/server/store.ts`), and a daily cron moves preorders on. No real seller has used it yet, and no emails are sent (no email service). Locally, `npm run dev` keeps the data in `app/.data`.
 - **No real email has been sent.** The code is written and tested with a stub.
-- **One real phone so far.** On 21 Dec a seller signed up with a fingerprint on a real phone and listed preorder #12 on the live site. Photo upload from a phone, and buying from one, aren't tested yet.
-- **The bond doesn't stop a cheat that wins.** If a seller's fake buyers are paid out, the fakes cost almost nothing. The warning for orders paid with the seller's money follows three steps through the site's own record of payments (live since 14 Dec); it follows orders through the market too, but can't follow money through an exchange, and on the test network fakes can use free practice money instead.
-- **Test network only.** Nothing is audited and there's no real money.
+- **One real phone so far.** On 21 Dec a seller signed up with a fingerprint on a real phone and listed preorder #12 on the live site, then on testnet. Photo upload from a phone, and buying from one, aren't tested yet.
+- **The bond doesn't stop a cheat that wins.** If a seller's fake buyers are paid out, the fakes cost almost nothing. The warning for orders paid with the seller's money follows three steps through the site's own record of payments (on the live site since 22 Dec, when it moved to futurenet); it follows orders through the market too, but can't follow money through an exchange, and on the test network fakes can use free practice money instead.
+- **Test networks only.** Nothing is audited and there's no real money.
 
 ## Repo map
 
