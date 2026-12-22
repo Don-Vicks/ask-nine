@@ -41,9 +41,9 @@ export type Saved = {
   runs: Record<string, Run>;
 };
 
-// Someone's account doesn't depend on the preorder contract, so it outlives a
-// new one. Preorders, and the practice around them, belong to the old one.
-const ACCOUNT = "ask-nine:account";
+// Everything belongs to one set of contracts. Test networks get wiped, and the app
+// can move to another one: accounts from before wouldn't exist there.
+const ACCOUNT = `ask-nine:${network.market}:account`;
 const PREORDERS = `ask-nine:${network.market}`;
 const EMPTY: Saved = { payer: "", me: null, opening: null, shop: null, runs: {} };
 const listeners = new Set<() => void>();

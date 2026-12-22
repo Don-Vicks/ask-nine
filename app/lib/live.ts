@@ -142,7 +142,7 @@ export async function signIn(): Promise<Person> {
   const publicKey = address && (await market().chain.accountKey(address));
   if (!publicKey) {
     throw new Error(
-      "That account was never finished, so there’s nothing in it. Finish it on the device you started on, or make a new one.",
+      "That fingerprint’s account isn’t here. It was never finished, or it’s from before 22 December, when this demo moved to a new test network. Finish it on the device you started on, or make a new one.",
     );
   }
   if (!signedBy(publicKey, challenge, signed)) throw new Error("That fingerprint doesn’t open this account.");
