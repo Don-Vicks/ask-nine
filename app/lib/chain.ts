@@ -21,6 +21,8 @@ import { type SavedKey, sign } from "./account.ts";
 import { fromHex, text, toHex } from "./bytes.ts";
 
 export type Network = {
+  /** Where people can look things up on this network. */
+  explorer: string;
   rpc: string;
   passphrase: string;
   market: string;

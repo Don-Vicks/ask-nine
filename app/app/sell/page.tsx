@@ -125,7 +125,7 @@ function Sell({ practice }: { practice: boolean }) {
       // Phones only ask for a fingerprint soon after a tap, so this one can't wait
       // until after. If it doesn't work, the preorder still can.
       if (extras) await session(me!).catch(() => {});
-      // The bond is practice money too, while Ask Nine is on the test network.
+      // The bond is practice money too, while Ask Nine is on a test network.
       if (terms.bond > 0n) await topUp(me!, terms.bond * BigInt(terms.places));
       const { id } = await market().create(me!, terms);
       saveRun(id, { practice, seller: "me", fillTo: 0 });

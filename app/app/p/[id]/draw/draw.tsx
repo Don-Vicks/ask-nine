@@ -13,7 +13,7 @@ import { market, useAutopilot, usePreorder } from "@/lib/live";
 import { dollars } from "@/lib/market";
 import network from "@/lib/network.json";
 
-const explorer = `https://stellar.expert/explorer/testnet/contract/${network.market}`;
+const explorer = `${network.explorer}/contract/${network.market}`;
 const drand = (round: number) =>
   `https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/${round}`;
 

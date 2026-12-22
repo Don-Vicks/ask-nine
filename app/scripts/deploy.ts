@@ -1,6 +1,7 @@
-// Puts the contracts on Stellar's test network and writes lib/network.json.
+// Puts the contracts on one of Stellar's test networks and writes lib/network.json.
 //
-//   stellar contract build && npm run deploy
+//   stellar contract build && npm run deploy            on futurenet, where the live site is
+//   stellar contract build && npm run deploy testnet
 //
 // Makes two throwaway test accounts, used once and not saved: one pays the
 // fees, the other issues practice dollars and then hands that job to the
@@ -10,9 +11,16 @@ import { Address, Asset, Keypair, nativeToScVal, Networks, Operation, xdr } from
 import { toHex } from "../lib/bytes.ts";
 import { Chain } from "../lib/chain.ts";
 
+const NETWORKS = {
+  futurenet: { rpc: "https://rpc-futurenet.stellar.org", passphrase: Networks.FUTURENET as string },
+  testnet: { rpc: "https://soroban-testnet.stellar.org", passphrase: Networks.TESTNET as string },
+};
+const name = process.argv[2] ?? "futurenet";
+if (name !== "futurenet" && name !== "testnet") throw new Error(`No network called ${name}: use futurenet or testnet.`);
+
 const network = {
-  rpc: "https://soroban-testnet.stellar.org",
-  passphrase: Networks.TESTNET as string,
+  explorer: `https://stellar.expert/explorer/${name}`,
+  ...NETWORKS[name],
   market: "",
   practice: "",
   token: "",

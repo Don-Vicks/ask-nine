@@ -213,7 +213,7 @@ export default function Landing() {
 
       <footer className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-8 text-base`}>
         <Logo size={24} />
-        <p className="text-soft">Runs on Stellar’s test network with practice money. Product photos from Unsplash.</p>
+        <p className="text-soft">Runs on Futurenet, one of Stellar’s test networks, with practice money. Product photos from Unsplash.</p>
       </footer>
     </div>
   );
