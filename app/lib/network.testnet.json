@@ -1,5 +1,6 @@
 {
-  "explorer": "https://stellar.expert/explorer/testnet",
+  "contractPage": "https://stellar.expert/explorer/testnet/contract/",
+  "txPage": "https://stellar.expert/explorer/testnet/tx/",
   "rpc": "https://soroban-testnet.stellar.org",
   "passphrase": "Test SDF Network ; September 2015",
   "market": "CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR",

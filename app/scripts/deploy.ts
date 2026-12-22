@@ -12,14 +12,24 @@ import { toHex } from "../lib/bytes.ts";
 import { Chain } from "../lib/chain.ts";
 
 const NETWORKS = {
-  futurenet: { rpc: "https://rpc-futurenet.stellar.org", passphrase: Networks.FUTURENET as string },
-  testnet: { rpc: "https://soroban-testnet.stellar.org", passphrase: Networks.TESTNET as string },
+  // The usual explorer, stellar.expert, doesn't know futurenet's contracts.
+  futurenet: {
+    contractPage: "https://lab.stellar.org/r/futurenet/contract/",
+    txPage: "https://horizon-futurenet.stellar.org/transactions/",
+    rpc: "https://rpc-futurenet.stellar.org",
+    passphrase: Networks.FUTURENET as string,
+  },
+  testnet: {
+    contractPage: "https://stellar.expert/explorer/testnet/contract/",
+    txPage: "https://stellar.expert/explorer/testnet/tx/",
+    rpc: "https://soroban-testnet.stellar.org",
+    passphrase: Networks.TESTNET as string,
+  },
 };
 const name = process.argv[2] ?? "futurenet";
 if (name !== "futurenet" && name !== "testnet") throw new Error(`No network called ${name}: use futurenet or testnet.`);
 
 const network = {
-  explorer: `https://stellar.expert/explorer/${name}`,
   ...NETWORKS[name],
   market: "",
   practice: "",

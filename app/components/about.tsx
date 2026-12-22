@@ -47,7 +47,7 @@ export function About({ p }: { p: Preorder }) {
             Check who was picked
           </Link>
           <a
-            href={`${network.explorer}/contract/${network.market}`}
+            href={`${network.contractPage}${network.market}`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex min-h-11 items-center font-semibold underline"

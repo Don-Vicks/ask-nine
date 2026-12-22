@@ -1,5 +1,6 @@
 {
-  "explorer": "https://stellar.expert/explorer/futurenet",
+  "contractPage": "https://lab.stellar.org/r/futurenet/contract/",
+  "txPage": "https://horizon-futurenet.stellar.org/transactions/",
   "rpc": "https://rpc-futurenet.stellar.org",
   "passphrase": "Test SDF Future Network ; October 2022",
   "market": "CC6GYMA3UBUTY5ZN4JJSQU2G5FXMBDFAHKJPEGDNXPOLH642KJG3RS7H",

@@ -17,7 +17,7 @@ const market = new Market(new Chain(network, Keypair.random().secret()));
 const now = () => Math.floor(Date.now() / 1000);
 const start = now();
 const say = (s: string) => console.log(`${String(now() - start).padStart(4)}s  ${s}`);
-const tx = (hash: string) => `${network.explorer}/tx/${hash}`;
+const tx = (hash: string) => `${network.txPage}${hash}`;
 const price = 50n * DOLLAR;
 
 const seller = await market.chain.openAccount(newBrowserKey());

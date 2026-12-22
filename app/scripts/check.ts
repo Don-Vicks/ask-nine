@@ -14,7 +14,7 @@ const file = { testnet: "../lib/network.testnet.json", live: "../lib/network.jso
 if (!file) throw new Error(`Say testnet or live, not ${where}.`);
 const network: Network = JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
 const market = new Market(new Chain(network, Keypair.random().secret()));
-console.log(`Contract ${network.explorer}/contract/${network.market}`);
+console.log(`Contract ${network.contractPage}${network.market}`);
 
 let wrong = 0;
 const tell = (ok: boolean, what: string) => {
