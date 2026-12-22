@@ -2,14 +2,26 @@
 
 What was checked, when, and what it found. Newest first. Every entry links to something you can open or run.
 
+## 22 December 2026
+
+### The live site moved to futurenet
+
+- **What broke:** while recording the demo, opening a preorder on the live site failed. Testnet wanted about 610 XLM to store it, and a transaction's fee field can't hold more than about 429. Uploading the preorder contract again would have cost 3,285 XLM, and 6,947 an hour or so later. The same upload cost 2.07 XLM on futurenet.
+- **What we did:** put the same built files on futurenet and pointed the live site there. The contracts didn't change: `preorder` is `f1990586…8956` and `practice` is `cb413a4a…ce66` on both networks. Addresses are in [Where it runs](../README.md#where-it-runs).
+- **Testnet still checks out:** `cd app && npm run check` reads the README's three examples from testnet and works them out again. Every random number, pick, sealed answer and count matched.
+- **On futurenet:** the three endings and the fakes demo were played again. Preorders [#1](https://asknine.vercel.app/p/1) (paid), [#2](https://asknine.vercel.app/p/2) (refunded), [#3](https://asknine.vercel.app/p/3) (split, then paid) and [#4](https://asknine.vercel.app/p/4) (three fakes, flagged).
+- **The fakes check, live:** `curl https://asknine.vercel.app/api/preorders/4/trail` returns places 4, 5 and 6, the third through an account in between. Preorder #1, with honest practice buyers, flags none.
+- **On the live site, in a browser:** opened a preorder as a seller (#6), and ordered from a practice one as a buyer (#5).
+
+Entries below this one are from when the live site was on testnet, so their preorder numbers belong to the testnet contract.
+
 ## 21 December 2026
 
 ### The fake-buyer check, on the live site, from its own record of payments
 
 - The site now keeps every payment in the preorders' money in its database, read from Stellar as it happens. On the live site the record starts on 14 Dec 2026.
-- [Preorder #6](https://asknine.vercel.app/p/6) is the fakes demo (`npm run fakes`): the seller paid two accounts directly and a third through an account in between, and all three ordered beside six real buyers. The live check flags exactly places #4, #5 and #6, the third "through 1 other account".
-- To see it yourself: `curl https://asknine.vercel.app/api/preorders/6/trail` returns the three flagged places, `"depth":3` and `"kept":true`.
-- [Preorder #1](https://asknine.vercel.app/p/1), with 20 honest practice buyers, flags none.
+- Preorder #6 was the fakes demo (`npm run fakes`; #4 on the live site now): the seller paid two accounts directly and a third through an account in between, and all three ordered beside six real buyers. The live check flagged exactly places #4, #5 and #6, the third "through 1 other account".
+- Preorder #1, with 20 honest practice buyers, flagged none.
 
 ### Attack suite
 
@@ -18,7 +30,7 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ### First real phone
 
-- A seller signed up with a fingerprint on a real phone and listed [preorder #12](https://asknine.vercel.app/p/12) ("Wool Scarf") on the live site. No photo was added, so photo upload from a phone is still untested.
+- A seller signed up with a fingerprint on a real phone and listed preorder #12 ("Wool Scarf") on the live site. No photo was added, so photo upload from a phone is still untested.
 
 ### The live site's database
 
