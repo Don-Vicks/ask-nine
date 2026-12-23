@@ -16,7 +16,7 @@ export function Me() {
   const router = useRouter();
   const { me, payer } = useSaved();
   // Nobody knows who's here until the page wakes up, so don't guess.
-  if (!payer) return <div className="min-h-dvh bg-pale" />;
+  if (!payer) return <div className="min-h-dvh" />;
   if (!me) {
     return (
       <Stage>
@@ -34,8 +34,8 @@ function SignedIn({ me }: { me: Person }) {
   const sales = useSales();
   const { data: balance } = useBalance(me.address);
   return (
-    <div className="min-h-dvh bg-pale text-lg font-medium leading-[1.42]">
-      <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
+    <div className="min-h-dvh text-[17px] leading-[1.45]">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Nav />
         <main className="mx-auto max-w-[640px] space-y-12 pb-16 pt-5 lg:grid lg:max-w-none lg:grid-cols-2 lg:gap-x-12 lg:gap-y-10 lg:space-y-0">
           <section>
@@ -54,7 +54,7 @@ function SignedIn({ me }: { me: Person }) {
               </ButtonLink>
             </List>
           </section>
-          <section className="border-t-2 border-rule pt-4 lg:col-span-2 lg:max-w-[520px]">
+          <section className="border-t border-rule pt-4 lg:col-span-2 lg:max-w-[520px]">
             <h2 className="sr-only">My account</h2>
             <p className="flex justify-between gap-4">
               <span className="font-semibold">Practice money</span>
@@ -85,7 +85,7 @@ function SignOut({ me }: { me: Person }) {
     );
   }
   return (
-    <div role="group" aria-labelledby="lose" className="mt-5 space-y-3 rounded-box bg-white p-5">
+    <div role="group" aria-labelledby="lose" className="mt-5 space-y-3 rounded-box bg-wall p-5">
       <h3 id="lose" className="text-[26px]">
         You won’t be able to get back in
       </h3>

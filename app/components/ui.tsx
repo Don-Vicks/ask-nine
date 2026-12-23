@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { now as clock } from "@/lib/clock";
 import { dollars } from "@/lib/market";
-import { Icon, Logo } from "./doors";
+import { Icon, Logo } from "./icons";
 
 export { day, left, when } from "@/lib/words";
 
@@ -15,7 +15,7 @@ const LOOKS = {
   line: "border-current bg-transparent",
 };
 const button = (look: keyof typeof LOOKS, extra = "") =>
-  `flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-box border-[1.5px] px-5 py-3 text-center text-base font-semibold leading-tight transition-opacity hover:opacity-85 disabled:opacity-50 ${LOOKS[look]} ${extra}`;
+  `flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] px-6 py-3 text-center text-[17px] font-semibold leading-tight transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-[0.98] disabled:opacity-50 ${LOOKS[look]} ${extra}`;
 
 export function Button({
   look = "lit",
@@ -55,70 +55,72 @@ export function Row({
   big?: boolean;
 }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-dashed border-rule py-3 last:border-0">
+    <div className="flex justify-between gap-4 border-b border-rule py-3.5 last:border-0">
       <dt className={big ? "font-semibold" : "font-medium"}>
         {label}
         {note && <span className="mt-0.5 block text-[14px] font-normal text-soft">{note}</span>}
       </dt>
-      <dd className={`whitespace-nowrap font-mono ${big ? "text-[22px] font-semibold" : "text-base font-medium"}`}>
+      <dd className={`whitespace-nowrap font-semibold ${big ? "text-[22px] leading-tight tracking-[-0.02em]" : "text-base"}`}>
         {value}
       </dd>
     </div>
   );
 }
 
-/** What goes to the seller first and what's held, laid out like a receipt. */
+/** What goes to the seller first and what's held, drawn to size. */
 export function Split({ upfront, locked, bond = 0n }: { upfront: bigint; locked: bigint; bond?: bigint }) {
+  // Never so thin that its words don't fit.
+  const share = Math.max(28, Math.min(50, Number((upfront * 100n) / (upfront + locked))));
   return (
-    <dl className="w-full border-t border-dashed border-[#bdbdb8] pt-1 text-[15px]">
-      <div className="flex justify-between gap-4 py-1.5">
-        <dt>To the shop now, to make it</dt>
-        <dd className="font-mono">{dollars(upfront)}</dd>
-      </div>
-      <div className="flex justify-between gap-4 py-1.5">
-        <dt className="flex items-center gap-1.5 font-semibold">
-          <Icon name="lock" size={16} />
-          Held until buyers confirm
-        </dt>
-        <dd className="font-mono font-semibold">{dollars(locked)}</dd>
+    <dl className="text-[14px] leading-tight">
+      <div className="flex gap-1.5">
+        <div className="flex flex-col-reverse justify-end rounded-l-box rounded-r-md bg-ink px-4 py-3 text-white" style={{ width: `${share}%` }}>
+          <dt className="mt-1">To make it</dt>
+          <dd className="text-[22px] font-semibold tracking-[-0.02em]">{dollars(upfront)}</dd>
+        </div>
+        <div className="flex flex-1 flex-col-reverse justify-end rounded-l-md rounded-r-box bg-held px-4 py-3">
+          <dt className="mt-1">Held until buyers say it came</dt>
+          <dd className="flex items-center gap-1.5 text-[22px] font-semibold tracking-[-0.02em]">
+            {dollars(locked)}
+            <Icon name="lock" size={19} />
+          </dd>
+        </div>
       </div>
       {bond > 0n && (
-        <div className="flex justify-between gap-4 py-1.5 text-soft">
+        <div className="flex justify-between gap-4 px-1 pt-2.5 text-[15px] text-soft">
           <dt>Shop’s bond, yours if it fails you</dt>
-          <dd className="font-mono">+{dollars(bond)}</dd>
+          <dd className="font-semibold">+{dollars(bond)}</dd>
         </div>
       )}
     </dl>
   );
 }
 
+export const Held = ({ amount }: { amount: bigint }) => (
+  <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-held px-3 py-1.5 text-[14px] font-semibold">
+    <Icon name="lock" size={15} />
+    {dollars(amount)} held
+  </span>
+);
+
 export const Note = ({ children }: { children: ReactNode }) => (
-  <div className="space-y-1.5 rounded-box bg-fog px-4 py-3.5 text-[15px] text-ink">{children}</div>
+  <div className="space-y-1.5 rounded-box bg-wall px-4.5 py-4 text-[15px] text-ink">{children}</div>
 );
 
 export const Oops = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className="rounded-box border-2 border-tom bg-white px-4 py-3 font-semibold text-ink">
+  <p role="alert" className="rounded-box bg-[#fbe8e5] px-4.5 py-3.5 text-base font-semibold text-ink">
     {children}
   </p>
 );
 
-const GROUNDS = {
-  white: "bg-white text-ink",
-  wall: "bg-white text-ink",
-  pale: "bg-white text-ink",
-  lit: "bg-white text-ink",
-};
-
-/** One phone screen: picture, words, then what to do at the bottom. */
+/** One screen: picture, words, then what to do at the bottom. */
 export function Screen({
-  ground = "white",
   top,
   back,
   picture,
   children,
   actions,
 }: {
-  ground?: keyof typeof GROUNDS;
   top?: [ReactNode, ReactNode?];
   back?: () => void;
   picture?: ReactNode;
@@ -126,12 +128,10 @@ export function Screen({
   actions?: ReactNode;
 }) {
   return (
-    <main
-      className={`flex w-full flex-1 flex-col overflow-hidden text-[16px] leading-[1.5] ${GROUNDS[ground]}`}
-    >
+    <main className="flex w-full flex-1 flex-col bg-white text-[16px] leading-[1.5] text-ink">
       {(top || back) && (
-        <div className="flex min-h-[66px] items-center justify-between px-6 pb-2 pt-3.5 text-base font-semibold">
-          <div className="flex items-center gap-1">
+        <div className="flex min-h-[66px] items-center justify-between gap-4 px-6 pb-1 pt-3.5 text-base font-semibold">
+          <div className="flex min-w-0 items-center gap-1">
             {back && (
               <button
                 type="button"
@@ -148,8 +148,8 @@ export function Screen({
         </div>
       )}
       {picture}
-      <div className="space-y-3.5 px-6 pt-5">{children}</div>
-      <div className="mt-auto space-y-2.5 px-6 pb-7 pt-5">{actions}</div>
+      <div className="space-y-4 px-6 pt-5">{children}</div>
+      <div className="mt-auto space-y-2.5 px-6 pb-7 pt-6">{actions}</div>
     </main>
   );
 }
@@ -164,7 +164,7 @@ export function Nav({ light = false }: { light?: boolean }) {
   const path = usePathname();
   const at = (href: string) => (path === href ? "page" : undefined);
   return (
-    <nav aria-label="Main" className="flex items-center justify-between gap-x-4 py-4 text-base sm:py-5 sm:text-lg">
+    <nav aria-label="Main" className="flex items-center justify-between gap-x-4 py-4 text-base sm:py-5 sm:text-[17px]">
       <Link href="/" className="flex min-h-11 items-center" aria-label="Ask Nine, home">
         <span className="flex whitespace-nowrap sm:hidden">
           <Logo size={20} light={light} />

@@ -3,7 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useRef } from "react";
 import { BuyerScreen } from "@/components/buyer";
-import { Doors } from "@/components/doors";
+import { ItemPicture } from "@/components/item";
+import { Parcels } from "@/components/parcels";
 import { PracticeControls } from "@/components/practice";
 import { SellerScreen } from "@/components/seller";
 import { About } from "@/components/about";
@@ -38,17 +39,10 @@ function Live({ id }: { id: bigint }) {
     return (
       <Stage>
         <Screen
-          ground="wall"
           actions={isError && <Button onClick={() => refetch()}>Try again</Button>}
-          picture={
-            <Doors
-              alt=""
-              className="mx-auto w-[70%] pt-8"
-              doors={Array.from({ length: 9 }, (_, i) => ({ n: i, state: "empty" }))}
-            />
-          }
         >
           <h1 className="text-[32px]">{isError ? "The connection dropped" : "One moment"}</h1>
+          {!isError && <Nobody />}
         </Screen>
       </Stage>
     );
@@ -58,6 +52,7 @@ function Live({ id }: { id: bigint }) {
   const practice = !!run?.practice;
   return (
     <Stage
+      picture={<ItemPicture p={p} />}
       steps={
         <>
           <PhoneBar practice={practice} />
@@ -84,22 +79,17 @@ function Live({ id }: { id: bigint }) {
   );
 }
 
+/** Nine places with nobody in them. */
+const Nobody = () => <Parcels alt="" parcels={Array.from({ length: 9 }, (_, i) => ({ n: i, state: "empty" }))} />;
+
 const Missing = () => (
   <Stage>
     <Screen
-      ground="pale"
       actions={<ButtonLink href="/try">Try a practice one</ButtonLink>}
-      picture={
-        <Doors
-          alt=""
-          className="mx-auto w-[60%] pt-8"
-          onLight
-          doors={Array.from({ length: 9 }, (_, i) => ({ n: i, state: "empty" }))}
-        />
-      }
     >
       <h1 className="text-[32px]">There’s no preorder with that number</h1>
       <p>Check the link you were sent.</p>
+      <Nobody />
     </Screen>
   </Stage>
 );

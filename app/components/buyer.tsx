@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, openMine, PRACTICE_ANSWER_SECS, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
+import { market, openMine, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
@@ -21,16 +21,16 @@ import {
   type Told,
   tidy,
 } from "./delivery-form";
-import { Doors, LoneDoor, Street } from "./doors";
 import { Fingerprint } from "./fingerprint";
-import { isExample } from "@/lib/photos";
-import { ItemPicture } from "./item";
+import { ItemBanner, ItemLine, YourOrder } from "./item";
+import { Parcel } from "./parcels";
 import { ShopMoney } from "./trail";
 import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule, Tally, useGroup, usePart, Went } from "./results";
 import {
   Button,
   ButtonLink,
   day,
+  Held,
   left,
   Note,
   Oops,
@@ -80,8 +80,8 @@ export function BuyerScreen(props: Props) {
   const locked = p.terms.price - p.terms.upfront;
   const over = p.status === "Paid" || p.status === "Refunded";
   const top: Top = place
-    ? [p.terms.item, over ? null : `${dollars(locked)} held`]
-    : [p.terms.item];
+    ? [<ItemLine key="item" p={p} />, !over && <Held key="held" amount={locked} />]
+    : [<ItemLine key="item" p={p} />];
 
   if (signing) {
     return (
@@ -204,12 +204,12 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
           When the shop says it’s delivered, nine random buyers are asked if theirs came.
           {!practice && ` You’d get ${left(Number(t.answer_secs), 0)} to answer.`}
         </p>
-        <div className="grid grid-cols-[60px_1fr] items-center gap-x-4.5 gap-y-2 pt-1">
-          <LoneDoor n={61} state="open" />
+        <div className="grid grid-cols-[60px_1fr] items-center gap-x-4.5 gap-y-5 py-2">
+          <Parcel state="came" />
           <Case title="7 or more say yes">The shop gets the held money.</Case>
-          <LoneDoor n={64} state="no" />
+          <Parcel state="missing" />
           <Case title="3 or fewer say yes">Everyone gets their {dollars(locked)} back.</Case>
-          <LoneDoor n={32} state="asked" />
+          <Parcel state="asked" />
           <Case title="In between">{secondAsk(t.places)} more buyers are asked.</Case>
         </div>
         <p>
@@ -237,11 +237,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   }
   return (
     <Screen
-      picture={
-        <div className="mx-6 mt-5 h-[220px] shrink-0 overflow-hidden rounded-[18px]">
-          <ItemPicture id={p.id} item={t.item} example={isExample(t.shop, t.answer_secs, PRACTICE_ANSWER_SECS)} />
-        </div>
-      }
+      picture={<ItemBanner p={p} />}
       actions={
         <>
           {selling && <Small>This is what buyers see.</Small>}
@@ -254,10 +250,10 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       }
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="min-w-0 break-words text-[26px]">{t.item}</h1>
-        <span className="font-mono text-[24px] font-semibold">{dollars(t.price)}</span>
+        <h1 className="min-w-0 break-words text-[30px] lg:text-[36px]">{t.item}</h1>
+        <span className="text-[26px] font-semibold tracking-[-0.03em] lg:text-[30px]">{dollars(t.price)}</span>
       </div>
-      <p className="break-words text-soft">
+      <p className="-mt-2! break-words text-soft">
         {t.shop}. Arrives by {day(t.deliver_by)}.
       </p>
       {listing?.description && <p className="whitespace-pre-line break-words">{listing.description}</p>}
@@ -274,14 +270,18 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       )}
       <Taken p={p} closed={!!stop} />
       <ShopMoney p={p} />
-      <Note>
-        <p>
-          <b>How you’re protected.</b> When the shop says it’s delivered, 9 random buyers are asked if theirs
-          came. <b>7 yes</b> and the shop is paid. <b>3 or fewer</b> and you get <b>{dollars(locked + t.bond)} back</b>
-          {t.upfront > t.bond && `, but not ${t.bond > 0n ? "all of " : ""}the ${dollars(t.upfront)} it was paid to make it`}. In
-          between, 12 more buyers are asked.
-        </p>
-      </Note>
+      <div className="flex gap-4 rounded-box bg-wall px-4.5 py-4 text-[15px]">
+        <Parcel state="missing" className="h-11 shrink-0" />
+        <div>
+          <h2 className="mb-1 text-[17px] tracking-[-0.02em]">If it never comes</h2>
+          <p>
+            Nine random buyers are asked if theirs came. <b>7 yes</b> pays the shop. <b>3 or fewer</b>, and you get{" "}
+            <b>{dollars(locked + t.bond)} back</b>
+            {t.upfront > t.bond && `, but not ${t.bond > 0n ? "all of " : ""}the ${dollars(t.upfront)} it was paid to make it`}. In
+            between, up to 12 more are asked.
+          </p>
+        </div>
+      </div>
     </Screen>
   );
 }
@@ -303,9 +303,9 @@ function Taken({ p, closed }: { p: Preorder; closed?: boolean }) {
   const { places, minimum, order_by } = p.terms;
   return (
     <div className="space-y-2">
-      <div className="h-2 overflow-hidden rounded-full bg-dim">
+      <div className="h-2.5 overflow-hidden rounded-full bg-dim">
         <div
-          className="h-full bg-ink transition-[width] duration-500"
+          className="h-full rounded-full bg-ink transition-[width] duration-500"
           style={{ width: `${(p.orders / places) * 100}%` }}
         />
       </div>
@@ -512,14 +512,14 @@ function Waiting({
   const late = now > Number(t.order_by);
   if (p.orders < t.minimum) {
     return late ? (
-      <Screen top={[t.item]} picture={<Street n={place} state="shut" height={270} />} actions={foot}>
+      <Screen picture={<YourOrder p={p} n={place} />} actions={foot}>
         <h1 className="text-[32px]">Not enough people ordered</h1>
         <p>
           {t.shop} needed {t.minimum} and got {p.orders}. All {dollars(t.price)} is being sent back to you now.
         </p>
       </Screen>
     ) : (
-      <Screen picture={<Street n={place} state="shut" height={missing ? 210 : 300} />} actions={actions}>
+      <Screen picture={<YourOrder p={p} n={place} short={missing} />} actions={actions}>
         <h1 className="text-[34px]">You’re in</h1>
         <Taken p={p} closed={practice} />
         <p>If not enough people order, you get all {dollars(t.price)} back.</p>
@@ -529,10 +529,10 @@ function Waiting({
   }
 
   const last = t.deliver_by + t.grace;
-  const top: Top = [t.item, `${dollars(locked)} held`];
+  const top: Top = [<ItemLine key="item" p={p} />, <Held key="held" amount={locked} />];
   if (now > Number(last)) {
     return (
-      <Screen top={top} picture={<Street n={place} state="shut" height={270} />} actions={foot}>
+      <Screen top={top} picture={<YourOrder p={p} n={place} banner={false} />} actions={foot}>
         <h1 className="text-[32px]">It wasn’t delivered in time</h1>
         <p>Your {dollars(locked)} is being sent back to you now.</p>
       </Screen>
@@ -542,7 +542,7 @@ function Waiting({
   return (
     <Screen
       top={top}
-      picture={<Street n={place} state="shut" height={missing ? 210 : 270} />}
+      picture={<YourOrder p={p} n={place} banner={false} />}
       actions={
         <>
           {!overdue && (
@@ -661,7 +661,7 @@ function Asking({
   if (mine) {
     return (
       <Screen
-        picture={<Street n={place} state={said ? "open" : "shut"} height={300} lamp={said} />}
+        picture={<YourOrder p={p} n={place} news={said ? "came" : undefined} />}
         actions={
           <>
             <button type="button" className={quietLink} onClick={() => setChanging(true)}>
@@ -681,9 +681,7 @@ function Asking({
   }
   return (
     <Screen
-      ground="wall"
       top={top}
-      picture={<AskedNow p={p} />}
       actions={
         <>
           {signIn && <Button onClick={signIn}>Ordered this? Sign in</Button>}
@@ -700,6 +698,7 @@ function Asking({
       <p>
         {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. {results}
       </p>
+      <AskedNow p={p} />
       <Rule p={p} />
       <ShopMoney p={p} />
       {signIn && <p>If you ordered this, you could be one of them.</p>}
@@ -754,7 +753,7 @@ function DidItCome({
   return (
     <Screen
       back={busy ? undefined : back}
-      picture={<Street n={place} state="shut" height={270} lamp />}
+      picture={<YourOrder p={p} n={place} news="picked" short />}
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
@@ -815,13 +814,14 @@ function Ended({
 
   if (p.status === "Paid") {
     return (
-      <Screen ground="wall" top={top} picture={<Result p={p} />} actions={check}>
+      <Screen top={top} actions={check}>
         <Tally p={p} />
         <h1 className="text-[32px]">The shop’s been paid</h1>
         <p>
           {p.yes} of {answers(p)} buyers said it came. {needed(answers(p), p.split)} were needed, so {t.shop} got
           the held {dollars(locked * BigInt(p.orders))}.
         </p>
+        <Result p={p} />
         <Went>
           <Row label="Paid up front, to make them" value={dollars(t.upfront * BigInt(p.orders))} />
           <Row big label="Released when buyers said yes" value={dollars(locked * BigInt(p.orders))} />
@@ -841,16 +841,7 @@ function Ended({
   if (!p.batches) {
     return (
       <Screen
-        ground="pale"
-        top={top}
-        picture={
-          <Doors
-            className="mx-auto w-[66%] pt-2"
-            alt="Five doors and four empty spaces"
-            onLight
-            doors={Array.from({ length: 9 }, (_, i) => ({ n: i + 1, state: i < 5 ? "shut" : "empty" }))}
-          />
-        }
+        picture={<ItemBanner p={p} />}
         actions={practice ? <ButtonLink href="/">Done</ButtonLink> : foot}
       >
         <h1 className="text-[34px]">
@@ -864,7 +855,7 @@ function Ended({
     );
   }
   return (
-    <Screen ground="pale" top={top} picture={<Result p={p} onLight />} actions={check}>
+    <Screen top={top} actions={check}>
       <Tally p={p} />
       <h1 className="text-[34px]">
         {place ? `Your ${back} is ${landed ? "back" : "on its way back"}` : "Buyers got their money back"}
@@ -874,6 +865,7 @@ function Ended({
           ? `Only ${answers(p)} of the buyers asked gave an answer. That’s too few to pay the shop.`
           : `Only ${p.yes} of ${answers(p)} buyers said it came. The shop needed ${needed(answers(p), p.split)}, so it wasn’t paid.`}
       </p>
+      <Result p={p} />
       {own && <p>{own}</p>}
       {place ? (
         <dl>

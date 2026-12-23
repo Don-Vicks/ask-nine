@@ -14,8 +14,8 @@ export default function Find() {
   const { runs } = useSaved();
   const mine = Object.keys(runs).reverse().slice(0, 5);
   return (
-    <div className="min-h-dvh bg-pale text-lg font-medium leading-[1.45]">
-      <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
+    <div className="min-h-dvh text-[17px] leading-[1.5]">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Nav />
         <div className="grid gap-12 pb-20 pt-8 lg:grid-cols-[1fr_360px] lg:gap-16">
         <main className="max-w-[640px]">
@@ -41,7 +41,7 @@ export default function Find() {
                 inputMode="numeric"
                 aria-invalid={wrong}
                 aria-describedby={wrong ? "wrong" : undefined}
-                className="mt-1 h-[58px] w-full rounded-box border-2 border-ink bg-white px-4 text-xl font-semibold"
+                className="mt-1 h-14 w-full rounded-box border-[1.5px] border-line bg-white px-4 text-xl font-semibold"
               />
             </label>
             <Button type="submit" className="!w-auto">
@@ -70,10 +70,10 @@ const List = ({ title, items }: { title: string; items: { id: string; what: stri
     <h2 className="mb-3 text-[26px]">{title}</h2>
     <ul>
       {items.map(({ id, what }) => (
-        <li key={id} className="border-t-2 border-rule">
+        <li key={id} className="border-t border-rule">
           <Link href={`/p/${id}/draw`} className="flex min-h-14 items-center justify-between gap-4 hover:underline">
             <span className="font-semibold">{what}</span>
-            <span className="whitespace-nowrap font-bold">Number {id}</span>
+            <span className="whitespace-nowrap font-semibold">Number {id}</span>
           </Link>
         </li>
       ))}
@@ -93,12 +93,12 @@ const STEPS: [string, string][] = [
 
 /** What the check does, beside it on a wide screen. */
 const Steps = () => (
-  <aside className="h-fit rounded-[22px] border border-rule bg-white p-6 text-[15px] font-normal shadow-[0_8px_30px_rgba(17,17,16,0.06)]">
-    <div className="font-mono text-[12px] tracking-[0.08em] text-soft">WHAT YOUR BROWSER DOES</div>
+  <aside className="h-fit rounded-[28px] bg-wall p-7 text-[15px]">
+    <h2 className="text-[22px]">What your browser does</h2>
     <ol className="mt-4 space-y-4">
       {STEPS.map(([title, text], i) => (
         <li key={title} className="flex gap-3">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-[12px] text-white">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-semibold text-white">
             {i + 1}
           </span>
           <span>

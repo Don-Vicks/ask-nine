@@ -7,11 +7,13 @@ import { type HTMLAttributes, Suspense, useEffect, useRef, useState } from "reac
 import { Fingerprint } from "@/components/fingerprint";
 import { DescriptionInput, PhotoInput, Wrong } from "@/components/photo-input";
 import { FEWEST_ANSWERS } from "@/lib/rules";
-import { PhoneBar, Stage } from "@/components/stage";
-import { Button, day, Note, Oops, quietLink, Row, Screen, Small, useTop } from "@/components/ui";
+import { Parcel } from "@/components/parcels";
+import { onPicture, PhoneBar, Stage } from "@/components/stage";
+import { Button, day, Note, Oops, quietLink, Row, Screen, Small, Split, useTop } from "@/components/ui";
 import { text } from "@/lib/bytes";
 import { dates, market, openMine, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
 import { DOLLAR, dollars } from "@/lib/market";
+import { stockPhoto } from "@/lib/photos";
 import { saveRun, useSaved } from "@/lib/saved";
 import { saveListing, session, useReady } from "@/lib/shop";
 
@@ -153,9 +155,18 @@ function Sell({ practice }: { practice: boolean }) {
     }
   }
 
+  const preview = (
+    <Preview
+      item={terms.item}
+      shop={terms.shop}
+      photo={form.photo || (practice ? stockPhoto(terms.item, 1400) : null)}
+      money={wrong.price || wrong.share ? null : { upfront: terms.upfront, locked }}
+    />
+  );
+
   if (made !== null) {
     return (
-      <Stage>
+      <Stage picture={preview}>
         <Screen
           actions={
             <>
@@ -184,7 +195,7 @@ function Sell({ practice }: { practice: boolean }) {
 
   if (step === "sign") {
     return (
-      <Stage>
+      <Stage picture={preview}>
         <Fingerprint back={() => setStep("form")} done={() => setStep("check")}>
           There’s no password. You’ll use it to open a preorder, and to say when it’s delivered.
         </Fingerprint>
@@ -194,7 +205,7 @@ function Sell({ practice }: { practice: boolean }) {
 
   if (step === "check") {
     return (
-      <Stage>
+      <Stage picture={preview}>
         <Screen
           back={busy ? undefined : () => setStep("form")}
           top={practice ? ["Practice"] : busy ? [""] : undefined}
@@ -270,12 +281,12 @@ function Sell({ practice }: { practice: boolean }) {
           {label}
           {extra.optional && <span className="font-medium text-soft"> (optional)</span>}
           <span
-            className={`mt-1 flex h-[50px] items-center rounded-box border-2 bg-white px-3.5 text-lg focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-tom ${shown ? "border-tom" : "border-ink"}`}
+            className={`mt-1 flex h-[54px] items-center rounded-box border-[1.5px] bg-white px-4 text-[17px] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink ${shown ? "border-tom" : "border-line"}`}
           >
             {k === "price" && "$"}
             <input
               id={k}
-              className="w-full min-w-0 bg-transparent font-semibold outline-none placeholder:font-medium placeholder:text-soft/80"
+              className="w-full min-w-0 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-soft/80"
               value={form[k]}
               placeholder={extra.hint}
               inputMode={extra.inputMode ?? "numeric"}
@@ -296,7 +307,7 @@ function Sell({ practice }: { practice: boolean }) {
   const places = BigInt(wrong.places ? 0 : terms.places);
 
   return (
-    <Stage steps={<PhoneBar practice={practice} />}>
+    <Stage steps={<PhoneBar practice={practice} />} picture={preview}>
       <Screen
         actions={
           <>
@@ -342,7 +353,7 @@ function Sell({ practice }: { practice: boolean }) {
               <label className="col-span-2 flex min-h-11 items-start gap-3 text-base">
                 <input
                   type="checkbox"
-                  className="mt-1 size-5 accent-ink"
+                  className="mt-1 size-5 accent-lit"
                   checked={form.bonded === "yes"}
                   onChange={(e) => change({ bonded: e.target.checked ? "yes" : "no" })}
                 />
@@ -367,17 +378,17 @@ function Sell({ practice }: { practice: boolean }) {
               {terms.upfront > 0n && (
                 <div className="flex justify-between gap-3">
                   <dt>You get once {terms.minimum} order, to make them</dt>
-                  <dd className="font-mono">{dollars(terms.upfront * places)}</dd>
+                  <dd className="font-semibold">{dollars(terms.upfront * places)}</dd>
                 </div>
               )}
               <div className="flex justify-between gap-3">
                 <dt>You get when buyers confirm they came</dt>
-                <dd className="font-mono">{dollars(locked * places)}</dd>
+                <dd className="font-semibold">{dollars(locked * places)}</dd>
               </div>
               {terms.bond > 0n && (
                 <div className="flex justify-between gap-3 text-soft">
                   <dt>Your bond, put up now. Back when you’re paid</dt>
-                  <dd className="font-mono">{dollars(terms.bond * places)}</dd>
+                  <dd className="font-semibold">{dollars(terms.bond * places)}</dd>
                 </div>
               )}
             </dl>
@@ -388,6 +399,40 @@ function Sell({ practice }: { practice: boolean }) {
         )}
       </Screen>
     </Stage>
+  );
+}
+
+/** What buyers will see, filled in as it's typed. Only on a wide screen. */
+function Preview({
+  item,
+  shop,
+  photo,
+  money,
+}: {
+  item: string;
+  shop: string;
+  photo: string | null;
+  money: { upfront: bigint; locked: bigint } | null;
+}) {
+  return (
+    <div className="relative h-full">
+      {photo ? (
+        <img src={photo} alt="" className="h-full w-full object-cover object-top" />
+      ) : (
+        <div className="flex h-[62%] items-center justify-center">
+          <Parcel state="shut" className="h-52" />
+        </div>
+      )}
+      <div className={`p-6 ${onPicture}`}>
+        <p className="text-[14px] text-soft">What buyers see</p>
+        <div className="mt-1 flex items-baseline justify-between gap-3 text-[22px] font-semibold tracking-[-0.03em]">
+          <span className="min-w-0 break-words">{item || "Your item"}</span>
+          {money && <span>{dollars(money.upfront + money.locked)}</span>}
+        </div>
+        <p className="mb-4 break-words text-[15px] text-soft">{shop || "Your shop"}</p>
+        {money && money.upfront > 0n && <Split {...money} />}
+      </div>
+    </div>
   );
 }
 

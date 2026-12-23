@@ -53,8 +53,8 @@ export default function Cheat() {
       : "Buyers protected. The $7,000 went back.";
 
   return (
-    <div className="min-h-dvh bg-white text-lg leading-[1.45] text-ink">
-      <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
+    <div className="min-h-dvh text-[17px] leading-[1.45]">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Nav />
         <main className="grid gap-10 pb-16 pt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
           <div>
@@ -76,7 +76,7 @@ export default function Cheat() {
                     setBribed(n);
                     startOver();
                   }}
-                  className={`min-h-[54px] rounded-box border-2 border-lit text-[19px] font-bold ${n === bribed ? "bg-lit text-white" : ""}`}
+                  className={`min-h-[54px] rounded-box border-[1.5px] border-ink text-[19px] font-semibold ${n === bribed ? "bg-ink text-white" : ""}`}
                 >
                   {n}
                 </button>
@@ -95,7 +95,7 @@ export default function Cheat() {
                     setReplies(share);
                     startOver();
                   }}
-                  className={`min-h-[54px] rounded-box border-2 border-lit text-[19px] font-bold ${share === replies ? "bg-lit text-white" : ""}`}
+                  className={`min-h-[54px] rounded-box border-[1.5px] border-ink text-[19px] font-semibold ${share === replies ? "bg-ink text-white" : ""}`}
                 >
                   {name}
                 </button>
@@ -104,16 +104,16 @@ export default function Cheat() {
             <button
               type="button"
               onClick={() => run(1)}
-              className="mt-3.5 min-h-[62px] w-full rounded-box bg-lit text-xl font-bold text-white"
+              className="mt-3.5 min-h-14 w-full rounded-full bg-lit text-[17px] font-semibold text-white"
             >
               Ask nine buyers at random
             </button>
             <div
               aria-live="polite"
-              className={`mt-6 min-h-[132px] rounded-box px-6 py-5 ${!round ? "bg-ink text-white" : round.paid ? "bg-lit text-white" : "bg-tom text-white"}`}
+              className={`mt-6 min-h-[132px] rounded-box px-6 py-5 ${!round ? "bg-ink text-white" : round.paid ? "bg-tom text-white" : "bg-yes text-white"}`}
             >
-              <p className="text-3xl font-bold leading-[1.05] tracking-[-0.04em]">{head}</p>
-              <p className="mt-2 text-[19px] font-bold">
+              <p className="text-3xl font-semibold leading-[1.05] tracking-[-0.04em]">{head}</p>
+              <p className="mt-2 text-[19px] font-semibold">
                 {!round ? (
                   "Nobody knows which nine will be asked."
                 ) : (
@@ -145,7 +145,7 @@ export default function Cheat() {
                 const said = round?.asked.get(i + 1);
                 const isBribed = pocket.has(i + 1);
                 const fill =
-                  said === "yes" ? "bg-lit" : said === "no" ? "bg-tom" : isBribed ? "bg-[#e8b48c]" : "bg-dim";
+                  said === "yes" ? "bg-yes" : said === "no" ? "bg-tom" : isBribed ? "bg-[#e8b48c]" : "bg-dim";
                 return (
                   <span
                     key={i}
@@ -158,7 +158,7 @@ export default function Cheat() {
               {[
                 ["bg-[#e8b48c]", "Would lie"],
                 ["bg-dim", "Honest"],
-                ["bg-lit", "Asked, said yes"],
+                ["bg-yes", "Asked, said yes"],
                 ["bg-tom", "Asked, said no"],
                 ["bg-dim ring-2 ring-ink ring-offset-1", "Asked, didn’t answer"],
               ].map(([fill, what]) => (

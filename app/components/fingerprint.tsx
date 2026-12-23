@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { passkeysWork } from "@/lib/account";
 import { market, openMine, signIn, sorry } from "@/lib/live";
 import { useSaved } from "@/lib/saved";
-import { Icon } from "./doors";
+import { Icon } from "./icons";
 import { Button, Oops, quietLink, Screen, Small } from "./ui";
 
 type Way = "new" | "back" | "browser";
@@ -81,7 +81,7 @@ export function Fingerprint({
         </>
       }
     >
-      <div className="mb-5 mt-8 flex size-[104px] items-center justify-center rounded-full bg-lit text-white">
+      <div className="mb-5 mt-8 flex size-[104px] items-center justify-center rounded-full bg-held text-lit">
         <Icon name="finger" size={58} weight={1.8} />
       </div>
       <h1 className="text-[32px]">

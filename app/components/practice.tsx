@@ -52,7 +52,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
     return (
       <Practice selling={selling} title="Pick an ending: how many really arrive?">
         <p className="text-[14px] text-soft">
-          This decides how the pretend buyers answer. Then tap “They’ve all been delivered” above.
+          This decides how the pretend buyers answer. Then tap “They’ve all been delivered”.
         </p>
         <div role="group" aria-label="How many really arrive?" className="grid grid-cols-3 gap-2">
           {ENDINGS.map((s) => (
@@ -61,7 +61,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
               type="button"
               aria-pressed={run.story === s}
               onClick={() => saveRun(p.id, { story: s })}
-              className="min-h-12 rounded-box border-2 border-ink px-2 font-bold aria-pressed:bg-ink aria-pressed:text-white"
+              className="min-h-12 rounded-full border-[1.5px] border-ink px-2 font-semibold aria-pressed:bg-ink aria-pressed:text-white"
             >
               {STORIES[s].label}
             </button>

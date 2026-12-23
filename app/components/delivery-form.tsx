@@ -12,7 +12,7 @@ export const BLANK: Draft = { name: "", address: "", phone: "", email: "" };
 
 const LIMITS = { name: 100, address: 400, phone: 30, email: 254 };
 const box =
-  "mt-1 block w-full rounded-box border-2 bg-white px-3.5 py-2.5 text-lg font-semibold outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  "mt-1 block w-full rounded-box border-[1.5px] bg-white px-4 py-3 text-[17px] font-medium outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 /** The same checks as the server, which only sees this once they've paid. */
 function check({ name, address, phone, email }: Draft) {
@@ -75,7 +75,7 @@ export function DeliveryForm({
       autoComplete,
       "aria-invalid": !!shown,
       "aria-describedby": shown ? `${k}-wrong` : undefined,
-      className: `${box} ${shown ? "border-tom" : "border-ink"}`,
+      className: `${box} ${shown ? "border-tom" : "border-line"}`,
       onChange: (e: { target: { value: string } }) => change({ ...draft, [k]: e.target.value }),
     };
     return (

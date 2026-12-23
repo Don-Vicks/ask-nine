@@ -2,18 +2,19 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { useSaved } from "@/lib/saved";
 import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing, useReady } from "@/lib/shop";
-import { Terrace } from "./doors";
+import { ItemLine } from "./item";
+import { Places } from "./parcels";
 import { DescriptionInput, PhotoInput } from "./photo-input";
 import { ShopMoney } from "./trail";
 import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule, Tally, Went } from "./results";
-import { Button, ButtonLink, day, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
+import { Button, ButtonLink, day, Held, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
 
 export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   const now = useNow();
@@ -21,6 +22,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   const locked = t.price - t.upfront;
   const all = dollars(locked * BigInt(p.orders));
   const first = dollars(t.upfront * BigInt(p.orders));
+  const top: [ReactNode, ReactNode] = [<ItemLine key="item" p={p} />, <Held key="held" amount={locked * BigInt(p.orders)} />];
   const { runs } = useSaved();
   const practice = runs[String(p.id)]?.practice || t.answer_secs <= PRACTICE_ANSWER_SECS;
 
@@ -30,14 +32,12 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
     if (p.orders < t.minimum || now > Number(t.deliver_by + t.grace)) return <NotGoingAhead p={p} practice={practice} />;
     return <Making p={p} me={me} practice={practice} />;
   }
-  if (p.status === "Drawing") return <Drawing p={p} top={[t.item, `${all} held`]} seller />;
+  if (p.status === "Drawing") return <Drawing p={p} top={top} seller />;
   if (p.status === "Asking") {
-    if (now > Number(p.closes)) return <Counting p={p} top={[t.item, `${all} held`]} />;
+    if (now > Number(p.closes)) return <Counting p={p} top={top} />;
     return (
       <Screen
-        ground="wall"
-        top={[t.item, `${all} held`]}
-        picture={<AskedNow p={p} />}
+        top={top}
         actions={
           <>
             {!practice && <Remind p={p} />}
@@ -54,6 +54,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           {p.sealed} {p.sealed === 1 ? "has" : "have"} answered.{" "}
           {isSoon(p.closes, now) ? `Results in ${left(Number(p.closes), now)}.` : `They have until ${when(p.closes)}.`}
         </p>
+        <AskedNow p={p} />
         <Rule p={p} seller />
         <ShopMoney p={p} seller />
         {!practice && <p>You’re only paid if at least {FEWEST_ANSWERS} answer. A reminder helps.</p>}
@@ -63,12 +64,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   if (p.status === "Paid") {
     return (
       <Screen
-        ground="lit"
-        picture={
-          <div className="bg-wall pb-5 pt-5 text-ink">
-            <Result p={p} />
-          </div>
-        }
+        top={[<ItemLine key="item" p={p} />]}
         actions={
           <>
             <ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>
@@ -83,6 +79,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         <p>
           {p.yes} of {answers(p)} buyers said it came, so the held money is yours.
         </p>
+        <Result p={p} />
         <Went>
           <Row label="At the start, to make them" value={first} />
           <Row label="Once buyers said it came" value={all} />
@@ -95,9 +92,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   if (!p.asked.length) return <NotGoingAhead p={p} practice={practice} />;
   return (
     <Screen
-      ground="pale"
-      top={[t.item]}
-      picture={<Result p={p} onLight />}
+      top={[<ItemLine key="item" p={p} />]}
       actions={
         <>
           <ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>
@@ -117,6 +112,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           : `You needed ${needed(answers(p), p.split)}`}
         , so the held {all} goes back to your buyers.
       </p>
+      <Result p={p} />
       <Went>
         <Row big label="Back to each buyer" value={dollars(p.refund)} />
         {t.upfront > 0n && <Row label="Yours to keep, from the start" value={first} />}
@@ -142,8 +138,7 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
   const late = p.status === "Open" && ahead;
   return (
     <Screen
-      ground="pale"
-      top={[t.item]}
+      top={[<ItemLine key="item" p={p} />]}
       actions={<ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>}
     >
       <h1 className="text-[34px]">
@@ -185,8 +180,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("orders")} />;
   return (
     <Screen
-      ground="wall"
-      top={[t.item]}
+      top={[<ItemLine key="item" p={p} />]}
       actions={
         <>
           <Share p={p} words={words}>
@@ -216,7 +210,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
           ? `${more} more by ${day(t.order_by)} and it goes ahead. If not, buyers get all their money back.`
           : `It’s going ahead. ${places} ${places === 1 ? "place" : "places"} left.`}
       </p>
-      <Terrace taken={p.orders} places={t.places} />
+      <Places taken={p.orders} places={t.places} />
       {more > 0 && (
         <NextSteps
           at={0}
@@ -466,7 +460,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
   }
   return (
     <Screen
-      top={[t.item]}
+      top={[<ItemLine key="item" p={p} />]}
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
@@ -567,7 +561,7 @@ function Addresses({ p, list, back }: { p: Preorder; list: Delivery[]; back: () 
       )}
       <ul>
         {list.map((d, i) => (
-          <li key={i} className="break-words border-b border-current/20 py-3 last:border-0">
+          <li key={i} className="break-words border-b border-rule py-3.5 last:border-0">
             <b>{d.name}</b>
             <span className="block whitespace-pre-line">{d.address}</span>
             {d.phone && <span className="block">{d.phone}</span>}
@@ -591,12 +585,12 @@ function spreadsheet(list: Delivery[]) {
 function NextSteps({ steps, at }: { steps: string[]; at: number }) {
   return (
     <div>
-      <p className="mb-2 font-mono text-[12px] tracking-[0.08em] text-soft">WHAT YOU DO NEXT</p>
-      <ol className="space-y-2">
+      <h2 className="mb-3 text-[20px]">What you do next</h2>
+      <ol className="space-y-3">
         {steps.map((step, i) => (
-          <li key={step} className={`flex gap-3 text-[15px] ${i < at ? "text-soft line-through" : ""}`}>
+          <li key={step} className={`flex gap-3 text-base ${i < at ? "text-soft line-through" : ""}`}>
             <span
-              className={`flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[12px] ${i === at ? "bg-ink text-white" : "border border-dim text-soft"}`}
+              className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${i === at ? "bg-lit text-white" : "bg-wall text-soft"}`}
             >
               {i + 1}
             </span>

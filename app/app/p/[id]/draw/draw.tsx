@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Icon } from "@/components/doors";
+import { Icon } from "@/components/icons";
 import { answers, AskedNow, Result } from "@/components/results";
 import { Offline } from "@/components/stage";
 import { Button, ButtonLink, Nav } from "@/components/ui";
@@ -20,8 +20,8 @@ const drand = (round: number) =>
 export function Draw({ id }: { id: string }) {
   const known = /^\d{1,18}$/.test(id);
   return (
-    <div className="min-h-dvh bg-pale text-lg font-medium leading-[1.45]">
-      <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
+    <div className="min-h-dvh text-[17px] leading-[1.5]">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Nav />
         {known ? <Checked id={BigInt(id)} /> : <h1 className="py-10 text-5xl">No such preorder</h1>}
       </div>
@@ -90,7 +90,7 @@ function Checked({ id }: { id: bigint }) {
 
   return (
     <main className="grid gap-10 pb-16 pt-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14 md:pt-8">
-      <div className="self-start rounded-box bg-wall px-6 pb-7 pt-8 text-ink">
+      <div className="self-start md:sticky md:top-6">
         {over ? <Result p={p} /> : p.status === "Asking" ? <AskedNow p={p} /> : null}
         <p className="mt-5 text-center text-base font-semibold">
           <Link href={`/p/${p.id}`} className="underline">
@@ -103,10 +103,10 @@ function Checked({ id }: { id: bigint }) {
           {t.item}, by {t.shop}
         </p>
         <h1 className="mb-6 mt-2 text-[40px] sm:text-[50px]">{headline}</h1>
-        {work.isFetching && <p className="pb-4 text-xl font-bold">Your browser is checking it now…</p>}
+        {work.isFetching && <p className="pb-4 text-xl font-semibold">Your browser is checking it now…</p>}
         {work.isError && (
           <div className="space-y-3 pb-5">
-            <p className="font-bold">It couldn’t finish: {(work.error as Error).message}</p>
+            <p className="font-semibold">It couldn’t finish: {(work.error as Error).message}</p>
             <Button look="line" onClick={() => work.refetch()}>
               Try again
             </Button>
@@ -173,15 +173,15 @@ function Checked({ id }: { id: bigint }) {
 /** A tick only for what this browser worked out itself. Null means it didn't, or not yet. */
 function Check({ ok, title, children }: { ok: boolean | null; title: string; children: ReactNode }) {
   return (
-    <li className="flex gap-3.5 border-t-2 border-rule py-4.5">
+    <li className="flex gap-3.5 border-t border-rule py-5">
       <span
-        className={`flex size-[30px] shrink-0 items-center justify-center rounded-full ${ok === null ? "border-2 border-rule" : ok ? "bg-lit text-white" : "bg-tom text-white"}`}
+        className={`flex size-[30px] shrink-0 items-center justify-center rounded-full ${ok === null ? "border-2 border-rule" : ok ? "bg-yes text-white" : "bg-tom text-white"}`}
       >
         {ok !== null && <Icon name={ok ? "tick" : "cross"} size={19} weight={3} />}
       </span>
       <div className="min-w-0">
         <h2 className="mb-1.5 mt-1 text-[21px]">{ok !== false ? title : `Doesn’t match: ${title.toLowerCase()}`}</h2>
-        <p className="text-[17px] text-soft">{children}</p>
+        <p className="text-base text-soft">{children}</p>
       </div>
     </li>
   );

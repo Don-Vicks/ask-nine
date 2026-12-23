@@ -3,36 +3,50 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Preorder } from "@/lib/market";
-import { Logo } from "./doors";
+import { Logo } from "./icons";
 import { Nav } from "./ui";
 
-/** A phone screen. On anything wider, the practice controls sit beside it. */
+/** One screen. With room to spare, the product fills the space beside it. */
 export function Stage({
   children,
   steps,
   side,
+  picture,
 }: {
   children: ReactNode;
   steps?: ReactNode;
+  /** Under the screen on a phone. On a wide screen it sits on the picture. */
   side?: ReactNode;
+  picture?: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-pale">
-      <div className="mx-auto max-w-[1120px] sm:px-8">
-        <div className="hidden sm:block">
-          <Nav />
+    <div className="mx-auto max-w-[1240px] sm:px-8">
+      <div className="hidden sm:block">
+        <Nav />
+      </div>
+      <div
+        className={`flex min-h-dvh flex-col sm:mx-auto sm:min-h-0 sm:max-w-[480px] sm:pb-14 ${picture ? "lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start lg:gap-12" : ""}`}
+      >
+        <div className="flex w-full flex-1 flex-col">
+          {steps}
+          {children}
         </div>
-        <div className="flex min-h-dvh flex-col sm:min-h-0 sm:items-center sm:gap-10 sm:pb-14 sm:pt-3 lg:flex-row lg:items-start lg:justify-center lg:gap-14">
-          <div className="flex w-full flex-1 flex-col sm:min-h-[600px] sm:w-[420px] sm:flex-none sm:overflow-hidden sm:rounded-[22px] sm:border sm:border-rule sm:bg-white sm:shadow-[0_8px_30px_rgba(17,17,16,0.06)]">
-            {steps}
-            {children}
+        {picture ? (
+          <div className="contents lg:sticky lg:top-6 lg:order-first lg:block lg:h-[min(760px,calc(100dvh-120px))]">
+            <div className="hidden h-full overflow-hidden rounded-[28px] bg-wall lg:block">{picture}</div>
+            {side}
           </div>
-          {side}
-        </div>
+        ) : (
+          side
+        )}
       </div>
     </div>
   );
 }
+
+/** Where `side` goes when it's on the picture. */
+export const onPicture =
+  "lg:absolute lg:bottom-5 lg:left-5 lg:w-[380px] lg:max-w-[calc(100%-40px)] lg:rounded-[22px] lg:bg-white lg:shadow-[0_6px_20px_rgba(23,19,15,0.1)]";
 
 /** The way home and to your orders, on a phone. Anything wider has the full menu. */
 export function PhoneBar({ practice = false }: { practice?: boolean }) {
@@ -42,7 +56,7 @@ export function PhoneBar({ practice = false }: { practice?: boolean }) {
         <Link href="/" className="flex min-h-11 items-center" aria-label="Ask Nine, home">
           <Logo size={17} />
         </Link>
-        {practice && <span className="rounded-full bg-fog px-2.5 py-0.5 text-[12px] font-semibold text-soft">Practice</span>}
+        {practice && <span className="rounded-full bg-wall px-2.5 py-0.5 text-[12px] font-semibold text-soft">Practice</span>}
       </div>
       {practice ? (
         <Link href="/" className="flex min-h-11 items-center font-medium underline">
@@ -82,7 +96,7 @@ export function Announce() {
 
 /** For when what's on the screen may be out of date. */
 export const Offline = () => (
-  <p role="status" className="bg-fog px-6 py-2 text-[15px] font-semibold text-ink">
+  <p role="status" className="bg-warn px-6 py-2 text-[15px] font-semibold text-ink">
     Can’t reach Stellar. Trying again.
   </p>
 );
@@ -102,7 +116,7 @@ export function Steps({ p }: { p: Preorder }) {
           aria-current={i === at ? "step" : undefined}
           className={`text-[13px] leading-tight ${i === at ? "font-semibold" : "text-soft"}`}
         >
-          <span className={`mb-1.5 block h-1 rounded-full ${i < at || over ? "bg-ink" : i === at ? "bg-tom" : "bg-dim"}`} />
+          <span className={`mb-1.5 block h-1 rounded-full ${i < at || over ? "bg-ink" : i === at ? "bg-lit" : "bg-dim"}`} />
           {name}
         </li>
       ))}
@@ -121,9 +135,9 @@ export function Practice({
   selling?: boolean;
 }) {
   return (
-    <aside className="sticky bottom-0 z-10 w-full space-y-3 border-t border-rule bg-fog px-6 pb-5 pt-4 text-base font-medium leading-snug sm:static sm:w-[410px] sm:rounded-[14px] sm:border-0 sm:py-7 lg:w-[340px]">
+    <aside className={`sticky bottom-0 z-10 w-full space-y-3 bg-wall px-6 pb-5 pt-4 text-base font-medium leading-snug sm:static sm:rounded-[22px] sm:py-6 ${onPicture}`}>
       <p className="text-[13px] font-semibold text-soft">{selling ? "Practice: we play the buyers" : "Practice: we play the shop and the other buyers"}</p>
-      <h2 className="text-[19px]">{title}</h2>
+      <h2 className="text-[20px]">{title}</h2>
       {children}
     </aside>
   );

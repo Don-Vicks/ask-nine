@@ -1,6 +1,5 @@
 "use client";
 
-import { LoneDoor } from "@/components/doors";
 import { Stage } from "@/components/stage";
 import { Button, quietLink, Screen } from "@/components/ui";
 
@@ -8,11 +7,6 @@ export default function Broke({ reset }: { reset: () => void }) {
   return (
     <Stage>
       <Screen
-        picture={
-          <div className="flex justify-center bg-wall pb-4 pt-5">
-            <LoneDoor n={47} state="shut" className="h-[168px]" />
-          </div>
-        }
         actions={
           <>
             <Button onClick={reset}>Try again</Button>

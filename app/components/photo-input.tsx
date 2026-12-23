@@ -63,9 +63,9 @@ export function PhotoInput({
       <p id={`${id}-label`}>
         Photo <span className="font-medium text-soft">(optional)</span>
       </p>
-      {value && <img src={value} alt="Your photo" className="mt-1 h-44 w-full rounded-box bg-pale object-contain" />}
+      {value && <img src={value} alt="Your photo" className="mt-1 h-44 w-full rounded-box bg-wall object-contain" />}
       <div className="mt-1 flex items-center gap-5">
-        <label className="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-box border-2 border-ink px-4 text-base font-bold focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-tom">
+        <label className="flex min-h-14 flex-1 cursor-pointer items-center justify-center rounded-box border-[1.5px] border-dashed border-line bg-wall px-4 text-base font-semibold focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink">
           {busy ? "One moment…" : value ? "Choose another" : "Add a photo"}
           <input
             type="file"
@@ -98,7 +98,7 @@ export function DescriptionInput({ value, onChange }: { value: string; onChange:
     <label className="block text-[15px] font-semibold">
       Description <span className="font-medium text-soft">(optional)</span>
       <textarea
-        className="mt-1 block w-full rounded-box border-2 border-ink bg-white px-3.5 py-2.5 text-lg font-medium leading-snug placeholder:text-soft/80"
+        className="mt-1 block w-full rounded-box border-[1.5px] border-line bg-white px-4 py-3 text-[17px] font-normal leading-snug placeholder:text-soft/80"
         rows={3}
         maxLength={MOST_WORDS}
         placeholder="Sizes, colours, what it’s made of"
@@ -111,7 +111,7 @@ export function DescriptionInput({ value, onChange }: { value: string; onChange:
 
 /** What's wrong with one field, right under it. */
 export const Wrong = ({ id, children }: { id?: string; children: string }) => (
-  <span id={id} role="alert" className="mt-1.5 block border-l-4 border-tom pl-2 text-[15px] font-semibold leading-snug">
+  <span id={id} role="alert" className="mt-1.5 block text-[15px] font-semibold leading-snug text-tom">
     {children}
   </span>
 );

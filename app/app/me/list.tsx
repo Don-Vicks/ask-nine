@@ -4,7 +4,6 @@ import { useQueries } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ItemPicture } from "@/components/item";
-import { isExample } from "@/lib/photos";
 import { Button, quietLink, useNow } from "@/components/ui";
 import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, type useOrders } from "@/lib/live";
@@ -103,17 +102,17 @@ export function List({
             <li key={String(id)}>
               <Link
                 href={`/p/${id}`}
-                className={`flex gap-4 rounded-box px-4 py-4 hover:opacity-90 sm:px-5 ${line.act ? "bg-lit text-white" : "bg-white"}`}
+                className={`flex gap-4 rounded-[22px] p-4 transition-opacity duration-150 hover:opacity-90 ${line.act ? "bg-ink text-white" : "bg-wall"}`}
               >
                 {terms && (
-                  <span className="size-[72px] shrink-0 overflow-hidden rounded-[10px]">
-                    <ItemPicture id={id} item={terms.item} example={isExample(terms.shop, terms.answer_secs, PRACTICE_ANSWER_SECS)} />
+                  <span className="size-[88px] shrink-0 overflow-hidden rounded-[16px]">
+                    <ItemPicture p={{ id, terms }} small />
                   </span>
                 )}
                 <span className="block min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-3">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${line.act ? "bg-tom text-white" : "bg-fog text-ink"}`}
+                    className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${line.act ? "bg-lit text-white" : "bg-white text-ink"}`}
                   >
                     {line.act ? "Your turn" : (stage?.name ?? "…")}
                   </span>
@@ -153,7 +152,7 @@ export function List({
 }
 
 const Loading = () => (
-  <p role="status" className="rounded-box bg-white px-5 py-4 text-soft">
+  <p role="status" className="rounded-box bg-wall px-5 py-4 text-soft">
     One moment
   </p>
 );
