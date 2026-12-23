@@ -71,14 +71,18 @@ const BUSY_FOR = 45_000;
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Tries again when the connection drops. Asking Stellar twice does no harm. */
-async function steady<T>(ask: () => Promise<T>): Promise<T> {
+/** What Stellar's servers answer when they have too much to do: "queue full; retry later". */
+const QUEUE_FULL = -32004;
+
+/** Tries again when the connection drops, or the server's busy. Asking Stellar twice does no harm. */
+export async function steady<T>(ask: () => Promise<T>): Promise<T> {
   for (let wait = 500; ; wait *= 2) {
     try {
       return await ask();
     } catch (e) {
       const offline = e instanceof Error && "isAxiosError" in e;
-      if (!offline || wait > 8000) throw e;
+      const busy = (e as { code?: unknown } | null)?.code === QUEUE_FULL;
+      if (!(offline || busy) || wait > 8000) throw e;
       await pause(wait);
     }
   }
