@@ -20,21 +20,29 @@ export const timeOf = (round: number) => GENESIS + (round - 1) * PERIOD;
 const point = (round: number) =>
   bls.G1.hashToCurve(sha256(uint(round, 8)), { DST });
 
-/** The round's signature (compressed hex), or null if it isn't out yet. */
+/**
+ * The round's signature (compressed hex), or null if it isn't out yet. Asks every
+ * host at once, so one that never answers doesn't hold the others up. It's checked
+ * against drand's key, so it doesn't matter which one answers.
+ */
 export async function fetchSignature(round: number): Promise<string | null> {
-  for (const host of HOSTS) {
-    try {
-      const r = await fetch(`${host}/${CHAIN}/public/${round}`, {
-        signal: AbortSignal.timeout(6000),
-      });
-      if (!r.ok) continue;
-      const { signature } = await r.json();
-      if (verify(round, signature)) return signature;
-    } catch {
-      // Try the next host.
-    }
+  const done = new AbortController();
+  const timer = setTimeout(() => done.abort(), 6000);
+  const ask = async (host: string): Promise<string> => {
+    const r = await fetch(`${host}/${CHAIN}/public/${round}`, { signal: done.signal });
+    if (!r.ok) throw new Error(`${host} answered ${r.status}`);
+    const { signature } = await r.json();
+    if (!verify(round, signature)) throw new Error(`${host} sent a wrong signature`);
+    return signature;
+  };
+  try {
+    return await Promise.any(HOSTS.map(ask));
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    done.abort();
   }
-  return null;
 }
 
 export function verify(round: number, signature: string) {

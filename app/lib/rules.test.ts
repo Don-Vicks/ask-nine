@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { toHex } from "./bytes.ts";
 import beacons from "./beacons.json" with { type: "json" };
-import { randomness, roundAt, seal, timeOf, uncompressed, unseal, verify } from "./drand.ts";
+import { fetchSignature, randomness, roundAt, seal, timeOf, uncompressed, unseal, verify } from "./drand.ts";
 import { pick, readAnswer, writeAnswer } from "./rules.ts";
 
 const CONTRACT = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM";
@@ -18,6 +18,23 @@ test("real random numbers pass, and match drand's site and the contract's form",
   }
   assert.ok(!verify(now.round + 1, now.signature));
   assert.ok(!verify(now.round, later.signature));
+});
+
+test("a random number site that never answers, or lies, doesn't hold up the others", async (t) => {
+  let answers: ((signal: AbortSignal) => Promise<Response>)[] = [];
+  t.mock.method(globalThis, "fetch", (_: string, { signal }: RequestInit) => answers.shift()!(signal!));
+  const never = (signal: AbortSignal) =>
+    new Promise<Response>((_, stop) => signal.addEventListener("abort", () => stop(signal.reason)));
+  const says = (signature: string) => async () => Response.json({ signature });
+  const notYet = async () => new Response(null, { status: 404 });
+
+  answers = [never, says(later.signature), says(now.signature)];
+  const before = Date.now();
+  assert.equal(await fetchSignature(now.round), now.signature);
+  assert.ok(Date.now() - before < 3000);
+
+  answers = [notYet, notYet, says(later.signature)];
+  assert.equal(await fetchSignature(now.round), null);
 });
 
 const python = spawnSync("python3", ["--version"]).status === 0;

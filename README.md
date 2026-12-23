@@ -15,7 +15,7 @@ The money waits in a [Stellar](https://stellar.org) contract that nobody, not th
 [![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
 ![Contract tests](https://img.shields.io/badge/contract%20tests-58%20passing-111110)
-![App tests](https://img.shields.io/badge/app%20tests-48%20passing-111110)
+![App tests](https://img.shields.io/badge/app%20tests-49%20passing-111110)
 [![Attacks checked](https://img.shields.io/badge/attacks%20checked-41-B93C12)](attacks)
 
 **[Live app (test network)](https://asknine.vercel.app)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [41 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
@@ -60,7 +60,7 @@ Someone who doesn't answer is replaced by another buyer picked at random. If eve
 | Part | State |
 |---|---|
 | Contracts | On testnet since 20 December 2026, and the same code on futurenet since 22 December ([why](#where-it-runs)). 58 tests |
-| App | Every screen works against a Stellar test network. 48 tests (one more runs against a real database when given one) |
+| App | Every screen works against a Stellar test network. 49 tests (one more runs against a real database when given one) |
 | Attacks | 41 ways to cheat, each with a test: 30 refused outright, 6 only flagged to buyers, 2 refunded, 1 costs the bond, 1 settles anyway, 1 down to odds. `cd app && npm run attacks` runs them, and CI on every push. See [attacks](attacks) |
 | All three endings | Played on testnet, below. `npm run check` works them out again from what's on Stellar |
 | Photos, descriptions and delivery addresses | On the live site since 21 Dec, in a Neon Postgres database. No real seller has saved one there yet |
