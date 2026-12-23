@@ -15,7 +15,7 @@ import network from "@/lib/network.json";
 
 const explorer = `${network.contractPage}${network.market}`;
 const drand = (round: number) =>
-  `https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/${round}`;
+  `https://api2.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/${round}`;
 
 export function Draw({ id }: { id: string }) {
   const known = /^\d{1,18}$/.test(id);
