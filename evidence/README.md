@@ -4,6 +4,12 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ## 23 December 2026
 
+### The live examples, played again for a clothing shop
+
+- The examples on the live site were a rain jacket. They're now an Ankara two-piece from Palmgrove Studio, a made-up Lagos label, to match who Ask Nine is for first. Same contract, same prices.
+- Preorders [#34](https://asknine.vercel.app/p/34) (9 of 9 yes, paid), [#32](https://asknine.vercel.app/p/32) (0 of 9, every buyer refunded $50), [#33](https://asknine.vercel.app/p/33) (split, so 12 more were asked) and [#31](https://asknine.vercel.app/p/31) (a shop ordering from itself: places 4, 5 and 6 of 9 flagged, the third through an account in between).
+- Testnet's three proof preorders weren't replayed. They still say rain jacket, and `npm run check` still works them out.
+
 ### One of drand's sites was down
 
 - `api.drand.sh` stopped answering: it took a request and returned an error 17 seconds later. The app asked it first and gave it 6 seconds each time, so every draw and every check was slow. `npm run check` took 72 seconds.

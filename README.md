@@ -32,9 +32,9 @@ No wallet, no account, no install. These are finished or open preorders on the l
 
 | Open this | See this |
 |---|---|
-| **[A shop that sent nothing](https://asknine.vercel.app/p/2)** | Nine buyers said no. Every buyer got $50 back: the $35 that was held and the shop's $15 bond |
-| **[The check on who was picked](https://asknine.vercel.app/p/1/draw)** | Your browser fetches the public random number, picks the nine again, opens their sealed answers and gets the same result as the contract |
-| **[A shop ordering from itself](https://asknine.vercel.app/p/11)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
+| **[A shop that sent nothing](https://asknine.vercel.app/p/32)** | Nine buyers said no. Every buyer got $50 back: the $35 that was held and the shop's $15 bond |
+| **[The check on who was picked](https://asknine.vercel.app/p/34/draw)** | Your browser fetches the public random number, picks the nine again, opens their sealed answers and gets the same result as the contract |
+| **[A shop ordering from itself](https://asknine.vercel.app/p/31)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
 
 Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. To check the code instead, [AGENTS.md](AGENTS.md) has a command for each claim.
 
