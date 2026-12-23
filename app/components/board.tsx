@@ -164,7 +164,7 @@ export function Board({ p, you, full = false }: { p: Preorder; you?: number | nu
         shop={
           ahead && t.upfront > 0n && status !== "Refunded"
             ? status === "Paid"
-              ? `And ${dollars(t.upfront)} at the start`
+              ? `And ${dollars(t.upfront)} before`
               : `Has ${dollars(t.upfront)} each`
             : undefined
         }
