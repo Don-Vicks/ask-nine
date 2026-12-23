@@ -4,6 +4,11 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ## 23 December 2026
 
+### Testnet's storage price, checked again
+
+- Simulated only, nothing sent. Opening a preorder on testnet costs about 1.44 XLM again, and adding a practice buyer 1.14. The same two cost 0.37 and 0.21 on futurenet.
+- The price turns steep when testnet's stored data passes its limit, 11 GB today. It held about 7.7 GB and had grown by about 0.1 GB in the last three hours, so at that pace it gets there in days. The live site stays on futurenet: see [docs/networks.md](../docs/networks.md).
+
 ### The fake-buyers example, with a longer window
 
 - Preorder [#4](https://asknine.vercel.app/p/4) stops taking orders on 25 December, so `npm run fakes` now opens its preorder for 60 days and was played again on the live site's network: [#11](https://asknine.vercel.app/p/11). It flagged places 4, 5 and 6 of 9, the third through an account in between, and nobody else.
