@@ -4,21 +4,21 @@
 
 # Ask Nine
 
-### Pay part now. The rest waits until it comes.
+### Pay now. Most of it waits until it comes.
 
 Preorder clothes from a small shop you don't know yet. It gets the rest of the money only when nine buyers, picked at random, say theirs came.<br/>
 The money waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
 
 [![Check](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml/badge.svg)](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml)
 [![Contracts on testnet](https://img.shields.io/badge/contracts-testnet-111110)](https://stellar.expert/explorer/testnet/contract/CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR)
-[![Live app on futurenet](https://img.shields.io/badge/live%20app-futurenet-111110)](https://asknine.vercel.app)
+[![Live app on testnet](https://img.shields.io/badge/live%20app-testnet-111110)](https://asknine.vercel.app)
 [![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
-![Contract tests](https://img.shields.io/badge/contract%20tests-58%20passing-111110)
-![App tests](https://img.shields.io/badge/app%20tests-49%20passing-111110)
+![Contract tests](https://img.shields.io/badge/contract%20tests-59%20passing-111110)
+![App tests](https://img.shields.io/badge/app%20tests-54%20passing-111110)
 [![Attacks checked](https://img.shields.io/badge/attacks%20checked-41-B93C12)](attacks)
 
-**[Live app (test network)](https://asknine.vercel.app)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [41 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
+**[Live app (test network)](https://asknine.vercel.app)** · **[Watch a preorder in 30 seconds](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [41 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
 
 <img src="docs/images/home.png" alt="The Ask Nine home page" width="880" />
 
@@ -32,9 +32,10 @@ No wallet, no account, no install. These are finished or open preorders on the l
 
 | Open this | See this |
 |---|---|
-| **[A shop that sent nothing](https://asknine.vercel.app/p/32)** | Nine buyers said no. Every buyer got $50 back: the $35 that was held and the shop's $15 bond |
-| **[The check on who was picked](https://asknine.vercel.app/p/34/draw)** | Your browser fetches the public random number, picks the nine again, opens their sealed answers and gets the same result as the contract |
-| **[A shop ordering from itself](https://asknine.vercel.app/p/31)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
+| **[A preorder in 30 seconds](https://asknine.vercel.app/watch)** | Three finished preorders played back from Stellar: all came, nothing came, and too close to call. Each step links to its transaction |
+| **[A shop that sent nothing](https://asknine.vercel.app/p/21)** | Nine buyers said no. Every buyer got $50 back: the $35 that was held and the shop's $15 bond |
+| **[The check on who was picked](https://asknine.vercel.app/p/20/draw)** | Your browser fetches the public random number, picks the nine again, opens their sealed answers and gets the same result as the contract |
+| **[A shop ordering from itself](https://asknine.vercel.app/p/24)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
 
 Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. To check the code instead, [AGENTS.md](AGENTS.md) has a command for each claim.
 
@@ -45,13 +46,13 @@ When you preorder from a small shop, you pay first and hope. When a shop takes p
 1. **The shop gets part of the price up front, to make it,** never more than half. The app offers a bond the same size, ticked by default, so a buyer who's refunded loses nothing.
 2. **The rest is held in a Stellar contract.** Not the shop, not us: no one can move it outside the rules.
 3. **When the shop says it's delivered, nine buyers are picked at random** with a public random number that doesn't exist until then, and asked one question: did yours come? Answers stay sealed until asking closes, so nobody can follow the crowd.
-4. **Seven yes and the shop is paid. Three or fewer and buyers get the held money back.** Four to six asks 12 more.
+4. **Seven yes and the shop is paid. Three or fewer and buyers get the held money back.** Four to six asks up to 12 more.
 
 | Of the nine | What happens |
 |---|---|
 | 7 or more say yes | The seller is paid |
 | 3 or fewer say yes | Every buyer gets their held money back |
-| 4 to 6 say yes | 12 more are asked, and 14 of 21 decides |
+| 4 to 6 say yes | Up to 12 more are asked, and two in three decide: 14 of 21, or 14 of 20 in a 20-order preorder |
 
 Someone who doesn't answer is replaced by another buyer picked at random. If everyone's been asked, or eight groups have, two in three of the answers decides. With fewer than seven answers, buyers are always refunded.
 
@@ -59,48 +60,49 @@ Someone who doesn't answer is replaced by another buyer picked at random. If eve
 
 | Part | State |
 |---|---|
-| Contracts | On testnet since 20 December 2026, and the same code on futurenet since 22 December ([why](#where-it-runs)). 58 tests |
-| App | Every screen works against a Stellar test network. 49 tests (one more runs against a real database when given one) |
+| Contracts | On testnet since 20 December 2026. 59 tests, one of which plays 80 made-up preorders and checks that every dollar in comes out again |
+| App | Every screen works against a Stellar test network. 54 tests (one more runs against a real database when given one) |
 | Attacks | 41 ways to cheat, each with a test: 30 refused outright, 6 only flagged to buyers, 2 refunded, 1 costs the bond, 1 settles anyway, 1 down to odds. `cd app && npm run attacks` runs them, and CI on every push. See [attacks](attacks) |
 | All three endings | Played on testnet, below. `npm run check` works them out again from what's on Stellar |
 | Photos, descriptions and delivery addresses | On the live site since 21 Dec, in a Neon Postgres database. No real seller has saved one there yet |
+| Notification when you're picked | Live since 23 Dec, on browsers that allow it. The site sends it itself, with no other company to sign up with. In a test with real Chrome it showed up in about 2 seconds. On an iPhone, add the site to your Home Screen first; that isn't tested yet |
 | Email when you're picked, paid or refunded | Built, but there's no email service set up, so no real email has been sent |
-| Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site (on testnet then). Buying, and adding a photo, from a phone aren't tested yet |
-| The live site | On futurenet since 22 Dec. A daily server check moves preorders on too |
-| Warning when a seller pays for their own orders | Live, from the site's own record of payments. `npm run fakes` plays it on the live site's network. [What it can't see](docs/fake-buyers.md) |
+| Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site. Buying, and adding a photo, from a phone aren't tested yet |
+| The live site | On testnet, with practice money. A daily server check moves preorders on too |
+| Warning when a seller pays for their own orders | Live, from the site's own record of payments. `npm run fakes` plays it. [What it can't see](docs/fake-buyers.md) |
 | Real money | No. Not audited |
 
 ### Where it runs
 
-| Testnet, where the examples below were played | |
+Everything's on Stellar's testnet: the live app, the examples and the proof.
+
+| | |
 |---|---|
 | Preorder contract | [`CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR`](https://stellar.expert/explorer/testnet/contract/CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR) |
 | Practice contract | [`CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4`](https://stellar.expert/explorer/testnet/contract/CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4) |
 
-| Futurenet, where the live app runs | |
-|---|---|
-| Preorder contract | [`CC6GYMA3UBUTY5ZN4JJSQU2G5FXMBDFAHKJPEGDNXPOLH642KJG3RS7H`](https://lab.stellar.org/r/futurenet/contract/CC6GYMA3UBUTY5ZN4JJSQU2G5FXMBDFAHKJPEGDNXPOLH642KJG3RS7H) |
-| Practice contract | [`CCWKLBUWTLEB3Z2FAZLWOIQLZCBLLIS3P62NFFEWYKILBWXZW2N75S44`](https://lab.stellar.org/r/futurenet/contract/CCWKLBUWTLEB3Z2FAZLWOIQLZCBLLIS3P62NFFEWYKILBWXZW2N75S44) |
-
-**Why two.** On 22 December testnet's storage price jumped, and a new preorder would have cost about 610 XLM, more than a transaction's fee field can hold. So the live app moved to futurenet, Stellar's other public test network. The same built files are on both, and everything on testnet can still be read and checked. Stellar can wipe futurenet without notice; if it does, `npm run deploy` puts it all back. More in [docs/networks.md](docs/networks.md).
+The same built files are on futurenet too, as a spare. The app ran there on 22 and 23 December, while testnet's storage price was too high to open a preorder. The addresses, and what happened, are in [docs/networks.md](docs/networks.md).
 
 ### Every step of the three examples, on Stellar
 
-Each link is one transaction, for a rain jacket from a made-up shop. The buyers here are practice buyers run by one contract, so each group's answers land in a single transaction. All of it is on testnet. `cd app && npm run check` reads these three from testnet and works them out again: the drand numbers, the picks and the sealed answers.
+Each link is one transaction, for an Ankara two-piece from a made-up shop. We ran the shop and the buyers: practice buyers are run by one contract, so each group's answers land in a single transaction. `cd app && npm run check` reads all three from Stellar and works them out again: the drand numbers, the picks and the sealed answers.
 
-| Step | 1: all came | 2: nothing came | 3: split |
+| Step | [1: all came](https://asknine.vercel.app/p/22) | [2: nothing came](https://asknine.vercel.app/p/21) | [3: split](https://asknine.vercel.app/p/20) |
 |---|---|---|---|
-| Opened, seller locks a $15 bond a place | [tx](https://stellar.expert/explorer/testnet/tx/84e49dc073d8045c046d1a36245d534228f1282db89775dc32c32a86605f3119) | [tx](https://stellar.expert/explorer/testnet/tx/1a488af0a99bcce272de08bdbb574686c49646ead4f7ff78b3ab6453618874b0) | [tx](https://stellar.expert/explorer/testnet/tx/52505db2d164d96859f351a5adcf0511c2168003d84040c2c37e803c574f996a) |
-| 20th order: minimum reached | [tx](https://stellar.expert/explorer/testnet/tx/28f12711c9ce0807e7230ad6a86fdde70109b62135f2878a1aefef05f1ded644) | [tx](https://stellar.expert/explorer/testnet/tx/c13fbcd8a0a165b0ea187eb66a38f30879a3705f48c9f12ceb361a15a845431d) | [tx](https://stellar.expert/explorer/testnet/tx/ce3e9c7ef9dfe62f5367ce84add5b4f4cda4f7f36578ce21a6c82d4d22ae71f5) |
-| Seller says delivered; the draw is fixed to a future drand round | [tx](https://stellar.expert/explorer/testnet/tx/82dc91fba7acf4188f8f173703143eba52f93dcdabf7a39e219d44a4cff290d7) | [tx](https://stellar.expert/explorer/testnet/tx/e7e25b48d3560267ec5d419c6543d03a7216616a48b0fb49d1b3161ed037a572) | [tx](https://stellar.expert/explorer/testnet/tx/67a8b93cfcaeeba0cd92283cab454988c8ef430409d0737f5fcf911401b8d846) |
-| Nine drawn, drand signature checked by the contract | [tx](https://stellar.expert/explorer/testnet/tx/effdaa9477e7a43f858f7a05286cf82dc05b2690bb55ed8a53c2beafb6b54393) | [tx](https://stellar.expert/explorer/testnet/tx/07595a1bda1f5f7492f8e63e9bf17642b732af715a0a9771c8ccd41490f7ba98) | [tx](https://stellar.expert/explorer/testnet/tx/534f13e689cd096064e5f20f53ed001e40fa5b840e22401e19fca9c352be112a) |
-| Answers sent, sealed | [tx](https://stellar.expert/explorer/testnet/tx/b4664b4aed263a0aac89f1df5bece28b2f919fc0d09c34393ac601f632e6c5da) | [tx](https://stellar.expert/explorer/testnet/tx/d9c85021b40f63af1766f46ee4a0c34c0d2e0434b7bdbb78d3ff4dae0bb21253) | [tx](https://stellar.expert/explorer/testnet/tx/8659d150764adb7cb97b471c6d322d8969584def09de0f4cb8ce03c2632da5c1) |
-| Answers opened and matched to their hashes | [tx](https://stellar.expert/explorer/testnet/tx/2975367e76cf4ee0f287a46a5904da9b2a8ba44270ba48d54f692aadea88547a) | [tx](https://stellar.expert/explorer/testnet/tx/8f01db0e1eb853ca24b22f122e3763fb5ca4118d9b8385d80647b12a30e9bee4) | [tx](https://stellar.expert/explorer/testnet/tx/47f1f7015d435c9aabec698c327e293fa982eef0b799a5393526e805f631db80) |
-| Four to six said yes: 12 more to be drawn | — | — | [tx](https://stellar.expert/explorer/testnet/tx/c38f9f7a63dcb1446b5a13ee6512a3156f0508438082bf259dc3dfee77ae78b1) |
-| 12 more drawn, signature checked | — | — | [tx](https://stellar.expert/explorer/testnet/tx/03f3dba298a6bb273f3527fc6ab1f0d44f41c613b850c7d0302bcd30e98fb379) |
-| 12 more answers sent, sealed | — | — | [tx](https://stellar.expert/explorer/testnet/tx/22a2d06125f19006d4133add825462109908a7e7037ea7aefd8565d4bcca56bc) |
-| 12 more opened | — | — | [tx](https://stellar.expert/explorer/testnet/tx/8b99b9bd3895b36ce7c8274b970af3fa0d98c09dbc712556c0a15bc9e2fdefc9) |
-| Ended | [paid, bond back](https://stellar.expert/explorer/testnet/tx/5874d8ad52eca8efb32096d2b0998fafd1bfd09b3b4662b62d56fe4753601642) | [refunded, $50 each: $35 held + $15 bond](https://stellar.expert/explorer/testnet/tx/3e542e00189938e4e2279f4c8accd3850d88cafab82f1ae7c3d08e90377dcdae) | [paid, bond back](https://stellar.expert/explorer/testnet/tx/82c1ac69ce2cd0be4ddc2ce066665100dd0def963c7151a13cce43102044a80e) |
+| Opened, seller locks a $15 bond a place | [tx](https://stellar.expert/explorer/testnet/tx/b948fc8cdd967e48ba3ab964eb304575e40d20d7cc241acb18e44a69a553ec97) | [tx](https://stellar.expert/explorer/testnet/tx/f5311a7217c3848ce5187505d43a6f0289e01e8c500d5f9ac7002f11a2eb0a47) | [tx](https://stellar.expert/explorer/testnet/tx/21f2389e572c349d286ed50c106fc0ad1b19b6a33081aa9d0c6c4b64e18af598) |
+| 20th order: minimum reached, the shop gets $15 each | [tx](https://stellar.expert/explorer/testnet/tx/22c59ae6e36de5d51d91a10753579dd281506b1a8a14cdbaeaa043129dc446fd) | [tx](https://stellar.expert/explorer/testnet/tx/096d4726beb27e40d576aefd1fd4d56a5e09906b2dcaf208c757c3393494e84d) | [tx](https://stellar.expert/explorer/testnet/tx/a14c5f72a611dbe8ebbbb03b518d29f677ba7967d0a4898fdfaca53f43907d5c) |
+| Seller says delivered; the draw is fixed to a future drand round | [tx](https://stellar.expert/explorer/testnet/tx/fc634a642356360d3cbffc87c2e8ce67233ceac5d79c42c6a0a6c15904d9b62b) | [tx](https://stellar.expert/explorer/testnet/tx/66251d260b6ffe386d7ecc75db58d07b904dea7cd49dd953df8de2ea3f66c9d6) | [tx](https://stellar.expert/explorer/testnet/tx/4019ba055025ea739f26a5892aac5f123bcc6a0db8cbfd4657723ef86d59c2ff) |
+| Nine drawn, drand signature checked by the contract | [tx](https://stellar.expert/explorer/testnet/tx/e893436326451305a9eebb83296d7dffd14224e3511324f593c0acd3591d6d0d) | [tx](https://stellar.expert/explorer/testnet/tx/e39acde0f743796eaa9991884dab2c785d3df7f3948a623a142583c960989dd7) | [tx](https://stellar.expert/explorer/testnet/tx/5a189f0de728c1ae230d4be7da382266a8e24c094fb78f4383b08f735801da9a) |
+| Answers sent, sealed | [tx](https://stellar.expert/explorer/testnet/tx/9db7a6a5bedaa81fed6db9187cd6048e2d0e7739a40769c03030379d8869b1a4) | [tx](https://stellar.expert/explorer/testnet/tx/99b7e85b6fbbf19b3571362c414bbd3bcdd6247b94830bb8167f3ee7245cfb07) | [tx](https://stellar.expert/explorer/testnet/tx/51b726ea063b15c5cc039c9c8cece2252245b6fab78307836c25c3d9780e694b) |
+| Answers opened and matched to their hashes | [tx](https://stellar.expert/explorer/testnet/tx/56dca5ffd64083577dcca75b8cc460ac08ac16ba73df0c6f85f80e243f121338) | [tx](https://stellar.expert/explorer/testnet/tx/9b9db04fca86421c525f131aa7418695b29aaa50a96bd8307d8ec5a5d0c817ac) | [tx](https://stellar.expert/explorer/testnet/tx/779ce4e37fea5125e2cc9ae9f47c55067c895140df13d560c9b37e0f94aa3a7d) |
+| Four to six said yes: 12 more to be drawn | — | — | [tx](https://stellar.expert/explorer/testnet/tx/387efb240c84193ac833c3251fa1ac1e33a1563ca7eb96542126f9213c56c54c) |
+| 12 more drawn, signature checked | — | — | [tx](https://stellar.expert/explorer/testnet/tx/26dbfd52b95c191b8e4a9bbd18c4e893252194212f72881b9ed499017746ddbb) |
+| 12 more answers sent, sealed | — | — | [tx](https://stellar.expert/explorer/testnet/tx/02e1b3a4e551e3e442361459fb873426be37b27cdff9f3ac202146e15b98b5b5) |
+| 12 more opened | — | — | [tx](https://stellar.expert/explorer/testnet/tx/49b9746bd55c0d9c0d481988c0b0192233b4edc017ca3d5133e1d01180b9f5c9) |
+| Counted | [paid, bond back](https://stellar.expert/explorer/testnet/tx/60f9a01b19d6f44ecf41a2a884ccde9d4949d67b03aa12c0a6275d0245e1730f) | [refund set: $50 each](https://stellar.expert/explorer/testnet/tx/4d9fce37838570d28cb93783b774aa320907e80f716c7b244d80c3e79f303829) | [paid, bond back](https://stellar.expert/explorer/testnet/tx/be609b38c1e15a94b7e55829398d37d77de71acb48dd3e16fb5a283cf062f420) |
+| Refunds sent, $50 a buyer: $35 held + $15 bond | — | [tx](https://stellar.expert/explorer/testnet/tx/a6fd7dd88271626b49c22b45e02c2e42dfc37927631ed89119f968c3de9616c5) | — |
+
+Network fees for a whole 20-order preorder, from opening to the last payment, came to about 5 XLM on testnet, around $0.60. The app's throwaway accounts pay them now. With real money the site would pay them out of its fee.
 
 ## See it
 
@@ -124,11 +126,18 @@ Each link is one transaction, for a rain jacket from a made-up shop. The buyers 
 
 | | Pay the shop up front | Ask Nine |
 |---|---|---|
-| **If it never comes** | You chase the shop, or your bank. | You get the held money back, plus the shop's bond if it put one up. |
+| **If the orders never come** | You chase the shop, or your bank. | Buyers say so, and everyone gets the held money back, plus the shop's bond if it put one up. |
 | **Who says it came** | The shop. | Nine buyers, picked at random after the shop says "delivered". |
 | **Who holds the money** | The shop, from day one. | A Stellar contract, until buyers say it came. |
 | **What the shop gets first** | Everything. | Part of it, to make it: never more than half. |
 | **For the shop** | Strangers won't pay in full, or drop out while it sews. | Every order is paid for before it cuts the fabric. |
+
+## What exists already, and what's new here
+
+- **Escrow** holds the money too, but a company decides who's right, one buyer at a time. Escrow.com's minimum fee is [$50](https://www.escrow.com/fee-calculator), the price of the whole two-piece.
+- **Random juries on a blockchain** aren't new either: [Kleros](https://kleros.io) draws jurors who stake a token and rule on disputes from evidence.
+- **What's new here is who's on the jury.** The jurors are the buyers themselves. They don't weigh evidence: each knows if their own parcel came. Nobody has to open a dispute, because every preorder ends with the question.
+- **Two things make that hold up on Stellar.** The contract checks drand's signature itself (BLS12-381, on chain), so nobody can steer the pick. And answers are sealed to a future drand round, so buyers answer once and nobody sees a vote early.
 
 ## Who it's for first
 
@@ -181,6 +190,7 @@ Or play a whole preorder from the command line. It checks the draw and prints ea
 npm run play          # they all came: the seller is paid
 npm run play none     # nothing came: buyers are refunded
 npm run play split    # the first nine are split: 12 more are asked
+npm run fakes         # a shop orders from itself, and the check catches it
 ```
 
 The contract tests need Rust, the `wasm32v1-none` target and the Stellar CLI. Build first:
@@ -200,7 +210,7 @@ stellar contract build && cargo test
 | [app/lib/check.ts](app/lib/check.ts) | Works a finished preorder out again from scratch |
 | [app/lib/live.ts](app/lib/live.ts) | Does the next step when it's due, from any browser that's looking |
 | [app/lib/trail.ts](app/lib/trail.ts), [server/payments.ts](app/lib/server/payments.ts) | Follows the seller's money to spot fake buyers, from the site's own record of payments |
-| [app/lib/server](app/lib/server), [app/app/api](app/app/api) | Photos, encrypted addresses, the payment record and email. It never touches money. [.env.example](app/.env.example) lists what it needs |
+| [app/lib/server](app/lib/server), [app/app/api](app/app/api) | Photos, encrypted addresses, the payment record, notifications and email. It never touches money. [.env.example](app/.env.example) lists what it needs |
 | [attacks](attacks) | 41 ways to cheat, what happens to each, and the test. `npm run attacks` |
 | [tools/pick.py](tools/pick.py) | The pick written a third time, in plain Python. The tests check the browser against it |
 
@@ -226,7 +236,15 @@ The seller delivers nothing, and some of the 200 buyers are fakes who say it cam
 | 80 | 3% | 30% | 71% | always |
 | 100 | 13% | 65% | 93% | always |
 
-Small preorders are easier to cheat: 7 fakes of 20 win 7% of the time when half the rest answer. Silence hurts honest sellers too: with 20 buyers and only 3 in 10 replying, a seller who delivered everything is paid 39% of the time. The rules are in [odds.ts](app/lib/odds.ts), and [docs/fake-buyers.md](docs/fake-buyers.md#small-preorders-and-silence) has more.
+Most first preorders will be small, so here's the same thing when half of the real buyers answer:
+
+| Share that are fake | 20 buyers | 50 buyers | 100 buyers | 200 buyers |
+|---|---|---|---|---|
+| 1 in 5 | under 0.1% | 0.3% | 0.6% | 0.8% |
+| About 1 in 3 | 7% | 15% | 15% | 17% |
+| Half | 68% | 69% | 67% | 65% |
+
+ Silence hurts honest sellers too: with 20 buyers and only 3 in 10 replying, a seller who delivered everything is paid 39% of the time. The rules are in [odds.ts](app/lib/odds.ts), and [docs/fake-buyers.md](docs/fake-buyers.md#small-preorders-and-silence) has more.
 
 ## The seller's bond
 
@@ -251,9 +269,10 @@ How the check works, and what doesn't stop a cheat, is in [docs/fake-buyers.md](
 - **It doesn't judge quality.** Buyers are asked if it came, not if it's good.
 - **It doesn't cover one lost parcel.** If yours is one of a few that never came, the seller is still paid.
 - **It can't always spot [fake buyers](#fake-buyers).**
-- **Buyers can lie.** If 4 in 10 of 25 buyers lie, an honest seller is paid about 41% of the time.
+- **Buyers can lie.** If 10 of 25 buyers falsely say no, an honest seller is paid about 28% of the time. With 5 of 25, always.
+- **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came.
 - **The seller can stop after it goes ahead.** Buyers get the held part and any bond; the seller keeps the upfront part.
-- **Who was picked is public, by place number.** The app never shows the seller which number is whose.
+- **Who was picked is public, by place number and Stellar account.** The app never shows the seller which number is whose, but a shop that works it out could bribe or pressure them before asking closes. Nothing on chain stops that.
 - **Somebody has to start each step.** Any browser with the preorder open does, and our server once a day for some. If nobody does, the money stays held.
 - **It doesn't get you dollars.** The way in from naira isn't built.
 - **An account is one fingerprint key.** Lose the key and the account is gone.
@@ -264,6 +283,6 @@ The detail on each is in [docs/limits.md](docs/limits.md). There's no admin and 
 
 Stellar smart contracts (soroban-sdk 26), Stellar passkey signatures, the Stellar asset contract, stellar-sdk, drand quicknet, noble-curves and Next.js. Written with Claude Code.
 
-The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples and practice runs and the landing page's examples, always labelled; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Palmgrove Studio, and Northgate Goods in the older examples, are made-up shops.
+The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples and practice runs and the landing page's examples, always labelled; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Palmgrove Studio is a made-up shop.
 
 MIT licence.
