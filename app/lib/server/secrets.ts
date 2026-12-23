@@ -24,6 +24,11 @@ export class Secrets {
     return createHmac("sha256", this.#key("alias")).update(value).digest("hex").slice(0, 24);
   }
 
+  /** The key our notifications are signed with. */
+  bell() {
+    return this.#key("bell");
+  }
+
   // Signing in
 
   session(address: string, now: number) {

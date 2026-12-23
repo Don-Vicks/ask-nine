@@ -60,9 +60,11 @@ async function setUp(change: Partial<Preorder> = {}) {
     });
   }
   const sent: Letter[] = [];
+  const rung: string[] = [];
   const server: Server = {
     shelf,
     site: "https://shop.example",
+    ring: async (at) => (rung.push(at), "rang"),
     send: async (letters) => void sent.push(...letters),
     market: {
       preorder: async () => ({ ...p }),
@@ -76,7 +78,7 @@ async function setUp(change: Partial<Preorder> = {}) {
   const run = () =>
     follow(server, p.id, time.now + 180, () => time.now, async (secs) => void (time.now += secs));
   const to = () => sent.map((s) => s.to).sort();
-  return { p, time, shelf, sent, server, run, to };
+  return { p, time, shelf, sent, rung, server, run, to };
 }
 
 test("the shop hears once that it's going ahead", async () => {
@@ -103,6 +105,32 @@ test("it waits for a draw that's a minute away, then asks only who was picked, o
   assert.equal(p.status, "Asking");
   assert.deepEqual(to(), ["buyer2@mail.example"]);
   assert.match(sent[0].text, /Answer by .* UTC:\nhttps:\/\/shop\.example\/p\/\d+/);
+});
+
+test("picked buyers who asked for it get one notification each, with or without email", async () => {
+  const { p, shelf, server, rung, run } = await setUp({ status: "Asking", batches: 1, asked: [2, 3, 4], closes: BigInt(START + 9000) });
+  server.send = null;
+  for (const n of [1, 2, 3]) await shelf.saveBell(p, `BUYER${n}`, `phone ${n}`);
+  await run();
+  await run();
+  assert.deepEqual(rung.sort(), ["phone 2", "phone 3"]);
+});
+
+test("a notification that fails goes again, and one that's turned off is forgotten", async () => {
+  const { p, shelf, server, run } = await setUp({ status: "Asking", batches: 1, asked: [2], closes: BigInt(START + 9000) });
+  await shelf.saveBell(p, "BUYER2", "phone 2");
+  const answers = [new Error("busy"), "gone"] as const;
+  let tries = 0;
+  server.ring = async () => {
+    const answer = answers[tries++];
+    if (answer instanceof Error) throw answer;
+    return answer;
+  };
+  await run();
+  await run();
+  await run();
+  assert.equal(tries, 2);
+  assert.equal(await shelf.bell(p.id, "BUYER2"), null);
 });
 
 test("someone who has answered isn't asked again", async () => {
@@ -177,10 +205,12 @@ test("emails never say where anyone lives, and a shop's name can't be a link", a
 
 test("people's details go a month after it ends", async () => {
   const { p, time, shelf, run } = await setUp({ status: "Paid", batches: 1, yes: 9, no: 0 });
+  await shelf.saveBell(p, "BUYER1", "phone 1");
   await run();
   time.now += 29 * 86_400;
   assert.equal((await shelf.people(p.id)).buyers.size, 3);
   time.now += 2 * 86_400;
   assert.equal((await shelf.people(p.id)).buyers.size, 0);
+  assert.equal(await shelf.bell(p.id, "BUYER1"), null);
   assert.equal((await shelf.listing(p.id))?.description, "Warm and dry");
 });

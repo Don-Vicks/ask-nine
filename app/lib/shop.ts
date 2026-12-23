@@ -20,7 +20,7 @@ export type NewListing = {
 /** Where to send it. Only that preorder's seller can read these. */
 export type Delivery = { name: string; address: string; phone?: string; email?: string };
 /** What the server has been set up to do. */
-export type Ready = { store: boolean; email: boolean };
+export type Ready = { store: boolean; email: boolean; /** The key notifications come from. Null when they can't be sent. */ bell: string | null };
 
 export const photoUrl = (id: bigint) => `/api/preorders/${id}/photo`;
 
@@ -100,13 +100,48 @@ export const saveDelivery = (me: Person, id: bigint, to: Delivery) =>
   as<{ ok: true }>(me, `/preorders/${id}/delivery`, "PUT", to);
 /** What this buyer gave, so they can check or change it. */
 export const myDelivery = (me: Person, id: bigint) => as<Delivery | null>(me, `/preorders/${id}/delivery`);
+const saveBell = (me: Person, id: bigint, endpoint: string) =>
+  as<{ ok: true }>(me, `/preorders/${id}/bell`, "PUT", { endpoint });
+
+const bellKey = (id: bigint, me: Person) => `ask-nine:bell:${id}:${me.address}`;
+/** What this browser can do about telling someone they've been picked. */
+export function bellState(id: bigint, me: Person): "on" | "off" | "blocked" | "home-screen" | "no" {
+  if (!("PushManager" in window) || !("serviceWorker" in navigator)) {
+    // An iPhone only allows it for sites added to the Home Screen.
+    return /iPhone|iPad/.test(navigator.userAgent) ? "home-screen" : "no";
+  }
+  if (Notification.permission === "denied") return "blocked";
+  try {
+    return Notification.permission === "granted" && localStorage.getItem(bellKey(id, me)) ? "on" : "off";
+  } catch {
+    return "off";
+  }
+}
+/** Asks the person, then tells our server where this browser can be reached. */
+export async function turnOnBell(me: Person, id: bigint, key: string) {
+  if ((await Notification.requestPermission()) !== "granted") return;
+  await navigator.serviceWorker.register("/sw.js");
+  const { pushManager } = await navigator.serviceWorker.ready;
+  const from = { userVisibleOnly: true, applicationServerKey: key };
+  // One made with an older key can't be reached any more.
+  const reach = await pushManager.subscribe(from).catch(async () => {
+    await (await pushManager.getSubscription())?.unsubscribe();
+    return pushManager.subscribe(from);
+  });
+  await saveBell(me, id, reach.endpoint);
+  try {
+    localStorage.setItem(bellKey(id, me), "on");
+  } catch {
+    // It still works. This browser just won't remember that it does.
+  }
+}
 /** Seller only. In name order, never by place number, so nobody learns who was picked. */
 export const getDeliveries = (me: Person, id: bigint) => as<Delivery[]>(me, `/preorders/${id}/deliveries`);
 /** Tells the server something may have changed. It looks on Stellar itself, then emails whoever's waiting. */
 export const nudge = (id: bigint) => call<{ ok: true }>(`/preorders/${id}/nudge`, { method: "POST" }).catch(() => null);
 
 export const useReady = () =>
-  useQuery({ queryKey: ["ready"], queryFn: ready, staleTime: Infinity, retry: false }).data ?? { store: false, email: false };
+  useQuery({ queryKey: ["ready"], queryFn: ready, staleTime: Infinity, retry: false }).data ?? { store: false, email: false, bell: null };
 export const useListing = (id: bigint) =>
   useQuery({
     queryKey: ["listing", String(id)],

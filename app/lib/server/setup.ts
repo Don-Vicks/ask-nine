@@ -6,6 +6,7 @@ import { Market } from "../market.ts";
 import network from "../network.json";
 import { Refused } from "./forms.ts";
 import { resend } from "./mail.ts";
+import { Bell } from "./push.ts";
 import { Secrets } from "./secrets.ts";
 import { Shelf } from "./shelf.ts";
 import { fileStore, postgresStore, redisStore, type Store } from "./store.ts";
@@ -30,7 +31,10 @@ function open(): Shelf | null {
 }
 const find = () => (kept === undefined ? (kept = open()) : kept);
 
-export const ready = () => ({ store: !!find(), email: !!find() && !!sender() });
+/** For notifications. Needs nothing set up beyond the server's own secret. */
+export const bell = () => new Bell(shelf().secrets.bell(), home() ?? "https://asknine.vercel.app");
+
+export const ready = () => ({ store: !!find(), email: !!find() && !!sender(), bell: find() ? bell().publicKey : null });
 
 export function shelf() {
   const found = find();
@@ -57,12 +61,12 @@ export const mover = () =>
 
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
-/** Where links in emails go. */
-export function site(request: Request) {
-  const here = new URL(request.url).origin;
+function home() {
   if (env.SITE_URL) return env.SITE_URL.replace(/\/$/, "");
-  return env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : here;
+  return env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : null;
 }
+/** Where links in emails go. */
+export const site = (request: Request) => home() ?? new URL(request.url).origin;
 
 /** The addresses this site really has. What a request says about itself doesn't count, except on your own computer. */
 export function origins(request: Request) {

@@ -72,6 +72,20 @@ export class Shelf {
     if (email) await this.#lock(p, SELLER, email);
     else await this.store.removeIn(this.#at("people", p.id), SELLER);
   }
+  /** Where to send a notification if this buyer's picked. Kept apart from what the shop can see. */
+  async saveBell(p: Preorder, buyer: string, endpoint: string) {
+    const at = this.#at("bells", p.id);
+    await this.store.setIn(at, buyer, this.secrets.lock(endpoint, `${at}:${buyer}`), gone(p));
+    await this.#follow(p.id);
+  }
+  async bell(id: bigint, buyer: string) {
+    const at = this.#at("bells", id);
+    const locked = await this.store.getIn(at, buyer);
+    return locked && this.secrets.unlock<string>(locked, `${at}:${buyer}`);
+  }
+  async removeBell(id: bigint, buyer: string) {
+    await this.store.removeIn(this.#at("bells", id), buyer);
+  }
   async people(id: bigint) {
     const { [SELLER]: seller, ...buyers } = await this.store.all(this.#at("people", id));
     return {
@@ -94,10 +108,11 @@ export class Shelf {
   /** It's over and everyone's been told, so start forgetting people. */
   async finish(id: bigint, now: number) {
     await this.store.forgetAt(this.#at("people", id), Math.floor(now) + KEEP_AFTER_END);
+    await this.store.forgetAt(this.#at("bells", id), Math.floor(now) + KEEP_AFTER_END);
     await this.store.removeIn(this.#at("live"), String(id));
   }
 
-  // Emails already sent
+  // Emails and notifications already sent
 
   async sent(id: bigint) {
     return new Set(Object.keys(await this.store.all(this.#at("sent", id))));

@@ -4,6 +4,7 @@ import { ContractError } from "../chain.ts";
 import { timeOf } from "../drand.ts";
 import type { Market, Preorder } from "../market.ts";
 import * as mail from "./mail.ts";
+import type { Ring } from "./push.ts";
 import type { Shelf } from "./shelf.ts";
 
 export type Server = {
@@ -11,6 +12,7 @@ export type Server = {
   shelf: Shelf;
   /** Null when email hasn't been set up. */
   send: mail.Send | null;
+  ring: Ring;
   site: string;
 };
 
@@ -39,7 +41,7 @@ export async function follow(server: Server, id: bigint, until: number, now = cl
         }
         moved = left;
       } else {
-        await tell(server, p, now());
+        await Promise.all([tell(server, p, now()), ringPicked(server, p, now())]);
         // Someone's browser may have moved it on while this waited for a turn.
         moved = await shelf.turn(async () => market.moveOn((await market.preorder(id)) ?? p, Math.floor(now())));
       }
@@ -57,6 +59,27 @@ export async function follow(server: Server, id: bigint, until: number, now = cl
     misses += 1;
     await wait(Math.max(left + 1, PAUSE));
   }
+}
+
+/** Notifies everyone who's been picked and hasn't answered, once. */
+async function ringPicked({ market, shelf, ring }: Server, p: Preorder, now: number) {
+  if (p.status !== "Asking" || now >= Number(p.closes)) return;
+  const batch = await market.batch(p.id, p.batches);
+  await Promise.all(
+    (batch?.places ?? []).map(async (n) => {
+      const [place, answer] = await Promise.all([market.place(p.id, n), market.answer(p.id, n)]);
+      if (!place || answer) return;
+      const to = await shelf.bell(p.id, place.buyer);
+      const once = `rang:${place.buyer}`;
+      if (!to || !(await shelf.claimSend(p, once))) return;
+      try {
+        if ((await ring(to, now)) === "gone") await shelf.removeBell(p.id, place.buyer);
+      } catch (e) {
+        await shelf.unclaimSend(p.id, once);
+        throw e;
+      }
+    }),
+  ).catch((e: Error) => console.warn(`Notifications for preorder ${p.id} didn’t all go: ${e.message}`));
 }
 
 /** Emails everyone who's due one, once. Says whether they all went. Trouble here mustn't hold up money. */
