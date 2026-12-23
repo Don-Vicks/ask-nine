@@ -104,7 +104,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
     >
       <Tally p={p} />
       <h1 className="text-[34px]">
-        {answers(p) < FEWEST_ANSWERS ? "Too few buyers answered" : `Only ${p.yes} of ${answers(p)} said it came`}
+        {answers(p) < FEWEST_ANSWERS ? "Too few buyers answered" : `${p.yes ? `Only ${p.yes}` : "None"} of ${answers(p)} said it came`}
       </h1>
       <p>
         {answers(p) < FEWEST_ANSWERS

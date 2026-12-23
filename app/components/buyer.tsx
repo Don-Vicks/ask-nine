@@ -863,7 +863,7 @@ function Ended({
       <p>
         {answers(p) < FEWEST_ANSWERS
           ? `Only ${answers(p)} of the buyers asked gave an answer. That’s too few to pay the shop.`
-          : `Only ${p.yes} of ${answers(p)} buyers said it came. The shop needed ${needed(answers(p), p.split)}, so it wasn’t paid.`}
+          : `${p.yes ? `Only ${p.yes} of ${answers(p)}` : `None of the ${answers(p)}`} buyers said it came. The shop needed ${needed(answers(p), p.split)}, so it wasn’t paid.`}
       </p>
       <Result p={p} />
       {own && <p>{own}</p>}
