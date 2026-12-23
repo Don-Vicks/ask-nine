@@ -22,6 +22,7 @@ Not on this list because nothing stops them, see the README under [What it doesn
 - Funding fake buyers through an exchange, or through four or more accounts in a row. The money check can't follow that.
 - On the test network, fakes can use the free practice money and need nothing from the shop at all. With real money there's no free source.
 - Real buyers lying, or staying silent.
+- A shop bribing or pressuring the picked buyers after the draw. Their places and Stellar accounts are public, and a buyer can prove how they voted.
 
 <!-- table -->
 | # | Who | Tries to | What happens | How | Test |
