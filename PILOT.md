@@ -4,7 +4,7 @@ For one real shop and a few of its customers to try Ask Nine on the test network
 
 ## Who
 
-- **One shop** that makes things after people pay: clothes, shoes, bags, furniture, cakes. Selling on Instagram or WhatsApp is ideal.
+- **One shop** that makes clothes after people order, a batch of one design at a time. Selling on Instagram or WhatsApp is ideal, and a shop in Lagos is best.
 - **3 to 5 of its customers**, or friends standing in for them.
 
 ## What the shop does (about 10 minutes)
@@ -26,7 +26,7 @@ For one real shop and a few of its customers to try Ask Nine on the test network
 Send these back (a voice note is fine), and we add them to [evidence](evidence) with the shop's permission:
 
 - Did anything confuse you, or stop you? Where?
-- Shop: would you use this to take preorders for real? What would stop you?
+- Shop: would you use this for your next design? What would stop you? Would you put up the bond?
 - Customer: would you preorder from a shop you don't know if it used this? Why or why not?
 - Could we quote you, and by what name (a first name or the shop's name)?
 

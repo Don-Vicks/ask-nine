@@ -2,14 +2,24 @@
 
 The short version is in the [README](../README.md#who-its-for-first).
 
-## Small shops in Lagos first
+## Small clothing labels in Lagos first
 
-Small shops in Lagos that sell on Instagram and WhatsApp and take preorders: custom furniture, tailored clothes, hair, imported phones. Over half of Nigerian small businesses surveyed by the GSMA sell only through Facebook, Instagram and WhatsApp ([GSMA, October 2023](https://www.gsma.com/mobilefordevelopment/resources/webinar-e-commerce-in-nigeria-unleashing-the-opportunity-for-msmes/)). Both ways of paying fail them today:
+**The shop** posts one design on Instagram and WhatsApp, takes 20 to 200 orders, then sews them all. **The buyer** saw the post, wants the piece, and has never bought from that shop.
+
+Why them:
+
+- **Selling this way isn't new to them.** Zikoko's list of Nigerian brands that sell out describes limited runs, drops and pieces made to order ([Zikoko](https://www.zikoko.com/pop/nigerian-fashion-brands-sell-out/)). Those labels are already trusted. Ask Nine is for the ones that aren't yet.
+- **It fits the rules.** A preorder needs at least 20 orders for the same thing and a day when orders close.
+- **Cloth and sewing come before the money does,** so a part of the price up front helps.
+
+Who it doesn't suit: one-off tailoring and furniture, which never reach 20 orders of the same thing, and resellers of imported goods, who usually have to pay their supplier more than the half we allow up front. That last point is our reading, not a measured figure.
+
+Over half of Nigerian small businesses surveyed by the GSMA sell only through Facebook, Instagram and WhatsApp ([GSMA, October 2023](https://www.gsma.com/mobilefordevelopment/resources/webinar-e-commerce-in-nigeria-unleashing-the-opportunity-for-msmes/)). Both ways of paying fail them today:
 
 - **Pay first, and buyers get burned.** Fact-checkers at Dubawa found vendors who take full payment, then block the buyer. Nigeria had the most posts on X about such marketplace scams, and Instagram was the main channel ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)). In November 2026 Lagos's consumer agency opened complaint channels for providers who abandon work after collecting payment, citing tailors who take clothes to sew and never deliver ([MSME Africa, November 2026](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)).
 - **Pay on delivery, and sellers get burned.** At a Lagos Business School forum, Konga's COO said pay-on-delivery doesn't work in Nigeria, because buyers may not have the money on the day ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)). Yet that is what a zonal official of the federal consumer regulator, the FCCPC, advised buyers to prefer ([Guardian Nigeria](https://guardian.ng/?p=2952171)): a made-to-order shop can't afford to work that way.
 
-Ask Nine is the middle: every order is paid for before the seller makes anything, and the buyers as a group decide whether the seller gets the rest. We haven't run it with a real shop yet.
+Ask Nine is the middle: every order is paid for before the seller makes anything, and the buyers as a group decide whether the seller gets the rest. Buyers can't back out while the shop sews. We haven't run it with a real shop yet.
 
 ## Beyond Lagos
 
@@ -21,8 +31,10 @@ Buyers pay in a dollar token on Stellar. On the test network the app gives out p
 
 ## How it would make money
 
-Not built yet. The plan is a small fee on the money released to the shop, around 1.5%, and nothing on refunds, so Ask Nine only earns when a buyer says their order came. Escrow.com charges 2.6% with a $50 minimum ([fee calculator](https://www.escrow.com/fee-calculator)), which rules it out for a $50 jacket; Nigeria's Vesicash charged local customers 2.5% ([Techpoint, 2021](https://techpoint.africa/2021/03/23/vesicash-escrow-services/)).
+Not built yet. The plan is a small fee on the money released to the shop, around 1.5%, and nothing on refunds, so Ask Nine only earns when a buyer says their order came. Escrow.com charges 2.6% with a $50 minimum ([fee calculator](https://www.escrow.com/fee-calculator)), which rules it out for a $50 two-piece; Nigeria's Vesicash charged local customers 2.5% ([Techpoint, 2021](https://techpoint.africa/2021/03/23/vesicash-escrow-services/)).
 
 ## What makes it hard for small shops
 
 A preorder needs at least 20 places, and at least 7 of the picked buyers must answer. A shop with a handful of customers can't use it yet, and a shop whose buyers don't reply is paid less often (see [Chance a cheat is paid](../README.md#chance-a-cheat-is-paid)). Both numbers are fixed in the contract.
+
+The bond asks a lot of a small label too. It's locked when the preorder opens, for every place, and by default it's as much as the upfront part: a shop selling 20 at $50 puts up $300, then gets $300 when the 20th person orders. It's back where it started until buyers confirm. The shop can turn the bond off and keep the cash, and buyers then see that the upfront part isn't covered.

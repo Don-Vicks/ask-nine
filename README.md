@@ -6,7 +6,7 @@
 
 ### Pay part now. The rest waits until it comes.
 
-Preorders where the shop is paid only when nine buyers, picked at random, say theirs came.<br/>
+Preorder clothes from a small shop you don't know yet. It gets the rest of the money only when nine buyers, picked at random, say theirs came.<br/>
 The money waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
 
 [![Check](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml/badge.svg)](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml)
@@ -86,7 +86,7 @@ Someone who doesn't answer is replaced by another buyer picked at random. If eve
 
 ### Every step of the three examples, on Stellar
 
-Each link is one transaction. The buyers here are practice buyers run by one contract, so each group's answers land in a single transaction. All of it is on testnet. `cd app && npm run check` reads these three from testnet and works them out again: the drand numbers, the picks and the sealed answers.
+Each link is one transaction, for a rain jacket from a made-up shop. The buyers here are practice buyers run by one contract, so each group's answers land in a single transaction. All of it is on testnet. `cd app && npm run check` reads these three from testnet and works them out again: the drand numbers, the picks and the sealed answers.
 
 | Step | 1: all came | 2: nothing came | 3: split |
 |---|---|---|---|
@@ -128,20 +128,29 @@ Each link is one transaction. The buyers here are practice buyers run by one con
 | **Who says it came** | The shop. | Nine buyers, picked at random after the shop says "delivered". |
 | **Who holds the money** | The shop, from day one. | A Stellar contract, until buyers say it came. |
 | **What the shop gets first** | Everything. | Part of it, to make it: never more than half. |
-| **For the shop** | Buyers who've been burned before won't pay. | A way to be trusted on day one, and paid without chasing anyone. |
+| **For the shop** | Strangers won't pay in full, or drop out while it sews. | Every order is paid for before it cuts the fabric. |
 
 ## Who it's for first
 
-Small shops in Lagos that sell on Instagram and WhatsApp and take preorders: custom furniture, tailored clothes, hair, imported phones. Both ways of paying fail them today:
+**The shop:** a small clothing label in Lagos that sells on Instagram and WhatsApp. It posts one design, takes 20 to 200 orders, then sews them all. People like the clothes, but strangers won't pay it in full yet.
 
-- **Pay first, and buyers get burned.** Fact-checkers found vendors who take full payment, then block the buyer ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)).
+**The buyer:** someone who saw the post, wants the piece, and has never bought from that shop.
+
+Some Lagos labels already sell in limited, made-to-order runs ([Zikoko](https://www.zikoko.com/pop/nigerian-fashion-brands-sell-out/)). Those are the well-known ones. This is for the ones that aren't yet. Both usual ways of paying fail them:
+
+- **Pay first, and buyers get burned.** In November 2026 Lagos's consumer agency opened complaint channels, citing tailors who take clothes to sew and never deliver ([MSME Africa](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)). Fact-checkers found vendors who take full payment, then block the buyer ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)).
 - **Pay on delivery, and sellers get burned.** Konga's COO said it doesn't work in Nigeria, because buyers may not have the money on the day ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)).
+
+With Ask Nine every order is paid for before the shop cuts the fabric, and buyers can't back out while it sews.
+
+It doesn't suit one-off tailoring or furniture, which never reach 20 orders of the same thing, or resellers who need more than half the price up front.
 
 Anywhere people pay for something that doesn't exist yet has the same problem: about 9% of funded Kickstarter projects never delivered ([Mollick, Wharton, 2015](https://repository.upenn.edu/mgmt_papers/210)).
 
 **What's still open:**
 
 - No real shop has used it yet.
+- With the bond on, a shop has to put up as much as it gets at the start, before anyone orders. It wins buyers' trust, but it's no help to a shop short of cash. The bond can be turned off, and buyers then see that the upfront part isn't covered.
 - We couldn't confirm a Stellar service that takes a Lagos buyer from naira to a dollar token today.
 - A preorder needs at least 20 places and 7 answers, so a shop with a handful of customers can't use it.
 - The plan to earn, a fee of around 1.5% on money released to the shop and nothing on refunds, isn't built.
@@ -255,6 +264,6 @@ The detail on each is in [docs/limits.md](docs/limits.md). There's no admin and 
 
 Stellar smart contracts (soroban-sdk 26), Stellar passkey signatures, the Stellar asset contract, stellar-sdk, drand quicknet, noble-curves and Next.js. Written with Claude Code.
 
-The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples and practice runs and the landing page's examples, always labelled; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Northgate Goods is a made-up shop.
+The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples and practice runs and the landing page's examples, always labelled; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Palmgrove Studio, and Northgate Goods in the older examples, are made-up shops.
 
 MIT licence.
