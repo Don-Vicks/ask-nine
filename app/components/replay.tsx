@@ -1,0 +1,198 @@
+"use client";
+
+// A finished preorder from Stellar, played back in about half a minute.
+import { useEffect, useState } from "react";
+import network from "@/lib/network.json";
+import replays from "@/lib/replays.json";
+import { MoneyTrack, type Spot, type Tile, Tiles } from "./board";
+import { Icon } from "./icons";
+import { ButtonLink } from "./ui";
+
+type Replay = (typeof replays)[number] & { refunded?: string };
+type Scene = {
+  title: string;
+  what: string;
+  tiles: Tile[];
+  at: Spot;
+  amount: string;
+  /** What the shop has so far. */
+  shop?: string;
+  tx?: string;
+  tone?: "yes" | "tom";
+};
+
+const PRICE = 50;
+const UPFRONT = 15;
+const BOND = 15;
+const HELD = PRICE - UPFRONT;
+const NUMBERS: Record<number, string> = { 9: "Nine", 12: "Twelve" };
+const NAMES = ["They all came", "Nothing came", "It’s close"];
+/** How long each scene stays, in milliseconds. */
+const STAY = 4000;
+
+/** Every scene comes from what happened on Stellar. Nothing's made up on the way. */
+function scenes(r: Replay): Scene[] {
+  const said = new Map<number, Tile["state"]>();
+  const everyone = (asked: number[] = []): Tile[] =>
+    Array.from({ length: r.orders }, (_, i) => ({ n: i + 1, state: asked.includes(i + 1) ? "asked" : (said.get(i + 1) ?? "shut") }));
+  const held = { at: "held" as const, amount: `$${HELD} each`, shop: `Has $${UPFRONT} each` };
+  const list: Scene[] = [
+    {
+      title: `${r.orders} people pay $${PRICE} each`,
+      what: `The shop gets $${UPFRONT} from each to make them. The other $${HELD} is held, and nobody can move it early.`,
+      tiles: everyone(),
+      ...held,
+      tx: r.goesAhead,
+    },
+    {
+      title: "The shop says it’s delivered",
+      what: "Nobody’s been picked yet, not even in secret. The random number that picks them comes out a minute later.",
+      tiles: everyone(),
+      ...held,
+      tx: r.delivered,
+    },
+  ];
+  let yes = 0;
+  let all = 0;
+  r.groups.forEach((g, i) => {
+    const places = [...g.places].sort((a, b) => a - b);
+    const state = (of: (n: number) => Tile["state"]) => places.map((n) => ({ n, state: of(n) }));
+    yes += g.yes.length;
+    all += places.length;
+    const picked = everyone(places);
+    for (const n of places) said.set(n, g.yes.includes(n) ? "came" : "missing");
+    list.push(
+      {
+        title: i ? `Too close, so ${places.length} more are asked` : `${NUMBERS[places.length]} are picked at random`,
+        what: i ? "A new random number picks them, from everyone who hasn’t been asked." : "Each gets one question: did yours come?",
+        tiles: picked,
+        ...held,
+        tx: g.draw,
+      },
+      {
+        title: "They answer, sealed",
+        what: "Nobody can read an answer until time’s up, so nobody can follow the crowd.",
+        tiles: state(() => "sealed"),
+        ...held,
+        tx: g.sealed,
+      },
+      {
+        title: `${g.yes.length} of ${places.length} say it came`,
+        what: i ? `With the first nine, that’s ${yes} of ${all}. Two in three is enough.` : g.yes.length >= 7 ? "Seven is enough." : g.yes.length <= 3 ? "Three or fewer means buyers get their money back." : "Four, five or six is too close to call.",
+        tiles: state((n) => (g.yes.includes(n) ? "came" : "missing")),
+        ...held,
+        tx: g.opened,
+      },
+    );
+  });
+  const last = list[list.length - 1].tiles;
+  list.push(
+    r.paid
+      ? { title: "The shop gets the rest", what: `$${HELD} from each buyer, and its own bond back.`, tiles: last, at: "shop", amount: `$${HELD} each`, shop: `And $${UPFRONT} before`, tx: r.settled, tone: "yes" }
+      : { title: "Every buyer gets $50 back", what: `The $${HELD} that was held, and $${BOND} from the bond the shop put up.`, tiles: last, at: "buyers", amount: `$${HELD + BOND} each`, tx: r.refunded, tone: "tom" },
+  );
+  return list;
+}
+
+export function ReplayPlayer() {
+  const [which, setWhich] = useState(0);
+  const [at, setAt] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const list = scenes(replays[which]);
+  const scene = list[at];
+  const over = at === list.length - 1;
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
+  }, []);
+  useEffect(() => {
+    if (!playing || over) return;
+    const t = setTimeout(() => setAt(at + 1), STAY);
+    return () => clearTimeout(t);
+  }, [playing, over, at, which]);
+
+  const go = (n: number) => {
+    setPlaying(false);
+    setAt(n);
+  };
+  const start = (n: number) => {
+    setWhich(n);
+    setAt(0);
+    setPlaying(true);
+  };
+  const tone = scene.tone === "yes" ? "bg-yes text-white" : scene.tone === "tom" ? "bg-tom text-white" : "bg-sun text-ink";
+  const round = "flex size-12 items-center justify-center rounded-full border-[1.5px] border-line disabled:opacity-30";
+
+  return (
+    <div>
+      <div role="group" aria-label="Choose how it ends" className="grid max-w-[560px] grid-cols-3 gap-1 rounded-full bg-wall p-1">
+        {replays.map((r, i) => (
+          <button
+            key={r.id}
+            type="button"
+            aria-pressed={i === which}
+            onClick={() => start(i)}
+            className={`min-h-11 rounded-full px-2 text-[15px] font-semibold leading-tight ${i === which ? "bg-ink text-white" : "text-ink"}`}
+          >
+            {NAMES[i]}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 grid gap-x-14 gap-y-4 sm:mt-5 lg:grid-cols-[1.25fr_1fr] lg:grid-rows-[1fr_auto]">
+        <div className={`order-2 flex h-[max(300px,min(400px,calc(100dvh-490px)))] flex-col gap-4 rounded-[28px] p-4 transition-colors duration-500 sm:h-[max(440px,min(600px,calc(100dvh-270px)))] sm:gap-5 sm:rounded-[32px] sm:p-7 lg:order-1 lg:row-span-2 ${tone}`}>
+          <div className="min-h-0 flex-1">
+            <Tiles fill alt={scene.title} tiles={scene.tiles} />
+          </div>
+          <MoneyTrack at={scene.at} amount={scene.amount} shop={scene.shop} light={!!scene.tone} />
+        </div>
+
+        <div className="order-1 lg:order-2">
+          <ol aria-label="Steps" className="flex gap-1">
+            {list.map((s, i) => (
+              <li key={s.title + i} className="flex-1">
+                <button type="button" onClick={() => go(i)} aria-label={s.title} aria-current={i === at ? "step" : undefined} className="flex h-11 w-full items-center">
+                  <span className={`h-1.5 w-full rounded-full ${i <= at ? "bg-ink" : "bg-dim"}`} />
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div aria-live="polite" className="mt-1 min-h-[164px] sm:mt-3 sm:min-h-[200px]">
+            <h2 className="text-[28px] sm:text-[44px]">{scene.title}</h2>
+            <p className="mt-2 max-w-[460px] text-[16px] leading-[1.4] text-soft sm:mt-3 sm:text-[18px]">{scene.what}</p>
+            {scene.tx && (
+              <a href={`${network.txPage}${scene.tx}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center text-[16px] font-medium underline">
+                See this step on Stellar
+              </a>
+            )}
+          </div>
+        </div>
+        <div className="order-3">
+          <div className="flex items-center gap-2.5">
+            <button type="button" className={round} onClick={() => go(at - 1)} disabled={!at} aria-label="Back">
+              <Icon name="back" size={22} />
+            </button>
+            <button
+              type="button"
+              className="min-h-12 min-w-[108px] rounded-full border-[1.5px] border-ink bg-ink px-6 text-[16px] font-semibold text-white"
+              onClick={() => (over ? start(which) : setPlaying(!playing))}
+            >
+              {over ? "Replay" : playing ? "Pause" : "Play"}
+            </button>
+            <button type="button" className={`${round} [&>svg]:rotate-180`} onClick={() => go(at + 1)} disabled={over} aria-label="Next">
+              <Icon name="back" size={22} />
+            </button>
+          </div>
+          <div className="mt-6 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row">
+            <ButtonLink href="/try" look={over ? "sun" : "line"}>
+              Try it yourself
+            </ButtonLink>
+            <ButtonLink href={`/p/${replays[which].id}/draw`} look="line">
+              Check this one
+            </ButtonLink>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

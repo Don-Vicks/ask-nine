@@ -31,8 +31,8 @@ export default function Landing() {
                 <ButtonLink href="/try" className="sm:w-auto sm:px-8">
                   Try it with practice money
                 </ButtonLink>
-                <ButtonLink href="/sell" look="line" className="sm:w-auto sm:px-8">
-                  Sell something
+                <ButtonLink href="/watch" look="line" className="sm:w-auto sm:px-8">
+                  Watch one in 30 seconds
                 </ButtonLink>
               </div>
             </div>
