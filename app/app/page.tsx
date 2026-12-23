@@ -171,7 +171,7 @@ function Hero() {
   return (
     <header className="mx-auto max-w-[1240px] px-3 sm:px-8">
       <div className="relative flex min-h-[700px] flex-col justify-end overflow-hidden rounded-[28px] bg-[#141614] text-white sm:rounded-[32px] lg:min-h-[600px] lg:flex-row lg:items-end lg:justify-between">
-        <picture>
+        <picture className="absolute inset-0">
           <source media="(min-width: 1024px)" srcSet={photo("raincoat", 2000)} />
           <img
             src={closeUp("raincoat", 1100)}
