@@ -1,0 +1,14 @@
+# The seller's bond
+
+The short version is in the [README](../README.md#the-sellers-bond).
+
+A seller can lock a bond for every place when they open a preorder. The app offers one the same size as the upfront part, and ticks it by default, so a buyer who's refunded loses nothing.
+
+| What happens | The bond |
+|---|---|
+| The seller is paid | All of it goes back to the seller |
+| Buyers are refunded after it went ahead: most said no, too few answered, it wasn't delivered in time, or the seller gave up | Each buyer gets their place's share on top of the held part |
+| It never went ahead (too few orders), or no random number came for two weeks | All of it goes back to the seller |
+| Places nobody ordered | Back to the seller |
+
+It costs honest sellers something too: if everything came but too few buyers answer, the bond still goes to buyers. Every preorder shows buyers whether it has a bond and what it covers. The rules are `give_back` and `bond_back` in [lib.rs](../contracts/preorder/src/lib.rs), with 5 tests of their own.

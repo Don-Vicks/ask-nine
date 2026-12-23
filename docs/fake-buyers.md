@@ -1,0 +1,29 @@
+# Fake buyers
+
+The short version is in the [README](../README.md#fake-buyers).
+
+This is the weak point, so here it is plainly. A seller can order from themselves with other accounts. It costs almost nothing, because if the cheat works the held money comes back to them, and the fakes can also fill the minimum.
+
+What limits it:
+- **Fakes have to be a big share.** The nine are drawn from every buyer, so a few fakes rarely land on the jury. To be paid for nothing, a seller with 200 real buyers needs about 40 fakes *and* most real buyers staying silent ([the odds table](../README.md#chance-a-cheat-is-paid)).
+- **One "no" round isn't the end.** Four to six yes votes brings in 12 more jurors, and seven answers is the least that can ever pay a seller.
+- **Losing costs the seller.** With a bond, a seller who tries fakes and is refunded anyway pays every real buyer their share of it.
+- **Silence is the real risk, so the app fights it.** Real preorders give buyers 1 to 7 days, the app puts the question in front of each picked buyer, and the seller gets a reminder to send to all buyers.
+
+**The app warns buyers when the shop's money paid for orders.** Fake buyers need money, and the easy place to get it is the seller. On every preorder page the app follows each payment the seller made, then each payment those people made, three steps out, and flags any buyer that money reached. Buyers see "3 of 9 orders were paid for with money from the shop's own account" and the places, before they order and while the nine answer. `cd app && npm run fakes` plays it on the live site's network: the seller pays two accounts directly and one through an account in between, all three order, and the check flags exactly those three. The code is `app/lib/trail.ts`, with tests in `trail.test.ts`.
+
+**Waiting a week doesn't hide it.** The network only keeps about 7 days of payments, so a check that reads the network can be beaten by funding the fakes early. The site keeps its own record instead: it reads every payment in the preorders' money as it happens (on every check, and once a day) into its database, and follows the seller's money through that record. On the live site the record reaches back to 15 Dec, before this test money was made on 22 Dec, so it holds every payment of it. If the site went more than about 7 days without a check, the record would start again after the gap, and the page says from when. The code is `app/lib/server/payments.ts`; `payments.test.ts` funds a fake, lets the network forget, and checks it's still flagged.
+
+**Going round through the market doesn't hide it either.** Money paid into the market isn't followed out of it, or every refund would look like a fake. So a shop could pay a helper, have the helper order from a preorder the fake account is selling, and let the market pay the fake. The check closes that: an account the shop's money reached that ordered from another preorder counts as paying that preorder's seller, if that preorder went ahead (when the market pays its seller). Every one of the account's orders is read, not just the newest, and buyers see these as "through an order in another preorder".
+
+What it can't see: money passed through an exchange, or through four or more accounts in a row, isn't followed. On the test network anyone can get free practice money, so fakes there don't need the shop's money at all; with real money there's no free source. Without a database the browser reads the network's last 7 days, two steps out. A clean result means nothing was found, not that there are no fakes.
+
+What doesn't stop it:
+- Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
+- A bond doesn't stop a cheat that wins. Fakes still cost almost nothing when it works.
+
+## Small preorders and silence
+
+Small preorders are easier to cheat: 7 fakes of 20 win 7% of the time when half the rest answer. The rules are in [odds.ts](../app/lib/odds.ts), and **Test the protection** (`/cheat`) runs them in front of you.
+
+Silence hurts honest sellers too. If everything came but only 3 in 10 of the people asked reply, a seller with 20 buyers is paid 39% of the time, with 30 buyers 84%, and with 40 buyers 97%. So real preorders give people days to answer, and the app gives the seller a reminder to send to everyone.
