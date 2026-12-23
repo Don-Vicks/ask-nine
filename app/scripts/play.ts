@@ -3,6 +3,8 @@
 //   npm run play          everyone's came, so the seller is paid
 //   npm run play none     nobody's came, so buyers are refunded
 //   npm run play split    the first nine are split, so 12 more are asked
+//
+// On testnet, where the live site is. Add futurenet at the end to play it there.
 import { readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { newBrowserKey } from "../lib/account.ts";
@@ -12,9 +14,8 @@ import { DOLLAR, dollars, Market, type Preorder } from "../lib/market.ts";
 import { drawSeed, pick } from "../lib/rules.ts";
 
 const story = process.argv[2] ?? "all";
-const network: Network = JSON.parse(
-  readFileSync(new URL("../lib/network.json", import.meta.url), "utf8"),
-);
+const file = process.argv[3] === "futurenet" ? "../lib/network.futurenet.json" : "../lib/network.json";
+const network: Network = JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
 const market = new Market(new Chain(network, Keypair.random().secret()));
 const now = () => Math.floor(Date.now() / 1000);
 const start = now();

@@ -191,7 +191,7 @@ export default function Landing() {
           </ButtonLink>
           <div className="mt-16 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-[15px]">
             <Logo size={22} onSun />
-            <p>Runs on Futurenet, one of Stellar’s test networks, with practice money. Photos from Unsplash.</p>
+            <p>Runs on Stellar’s test network, with practice money. Photos from Unsplash.</p>
           </div>
         </div>
       </footer>

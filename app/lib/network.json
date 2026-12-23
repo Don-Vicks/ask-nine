@@ -1,10 +1,10 @@
 {
-  "contractPage": "https://lab.stellar.org/r/futurenet/contract/",
-  "txPage": "https://horizon-futurenet.stellar.org/transactions/",
-  "rpc": "https://rpc-futurenet.stellar.org",
-  "passphrase": "Test SDF Future Network ; October 2022",
-  "market": "CC6GYMA3UBUTY5ZN4JJSQU2G5FXMBDFAHKJPEGDNXPOLH642KJG3RS7H",
-  "practice": "CCWKLBUWTLEB3Z2FAZLWOIQLZCBLLIS3P62NFFEWYKILBWXZW2N75S44",
-  "token": "CA5RZEAS37IPKDLW7G6M2VA5QKSES42M76UAKEGO5ASXAKENVI36OMHN",
+  "contractPage": "https://stellar.expert/explorer/testnet/contract/",
+  "txPage": "https://stellar.expert/explorer/testnet/tx/",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "passphrase": "Test SDF Network ; September 2015",
+  "market": "CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR",
+  "practice": "CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4",
+  "token": "CDND76XAJOD3PBQXGAJY5L32LI5PZQ6A7TETXWK63BBLO7P6FZ2F4LCI",
   "accountCode": "638bdddac0ce690b1648637f1c2a11f178aa241fd208802fcad9d68c606ccc93"
 }

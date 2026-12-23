@@ -1,7 +1,7 @@
 // Puts the contracts on one of Stellar's test networks and writes lib/network.json.
 //
-//   stellar contract build && npm run deploy            on futurenet, where the live site is
-//   stellar contract build && npm run deploy testnet
+//   stellar contract build && npm run deploy            on testnet, where the live site is
+//   stellar contract build && npm run deploy futurenet
 //
 // Makes two throwaway test accounts, used once and not saved: one pays the
 // fees, the other issues practice dollars and then hands that job to the
@@ -26,7 +26,7 @@ const NETWORKS = {
     passphrase: Networks.TESTNET as string,
   },
 };
-const name = process.argv[2] ?? "futurenet";
+const name = process.argv[2] ?? "testnet";
 if (name !== "futurenet" && name !== "testnet") throw new Error(`No network called ${name}: use futurenet or testnet.`);
 
 const network = {
