@@ -106,6 +106,11 @@ Network fees for a whole 20-order preorder, from opening to the last payment, ca
 
 ## See it
 
+<div align="center">
+<a href="https://asknine.vercel.app/watch"><img src="docs/images/watch.png" alt="A finished preorder played back, with the nine buyers who were picked" width="880" /></a><br/>
+<sub><b><a href="https://asknine.vercel.app/watch">Watch a preorder in 30 seconds</a>.</b> Played back from what happened on Stellar.</sub>
+</div>
+
 <table>
   <tr>
     <td width="50%"><img src="docs/images/preorder.png" alt="A preorder page with the price split, progress and the shop's terms" /><br/><sub><b>A preorder.</b> What goes to the shop now, what's held, and a warning when the shop's own money paid for orders.</sub></td>
