@@ -80,7 +80,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
 
   if (p.status === "Open") {
     return (
-      <Practice selling={selling} title="Skip to delivery day. How many jackets really arrived?">
+      <Practice selling={selling} title="Skip to delivery day. How many really arrived?">
         <p className="text-[14px] text-soft">This decides how the pretend buyers answer. Then nine are picked.</p>
         {problem && <Oops>{problem}</Oops>}
         {busy ? (

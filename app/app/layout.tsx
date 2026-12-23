@@ -16,7 +16,7 @@ const instrument = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL("https://asknine.vercel.app"),
   title: { default: "Ask Nine", template: "%s · Ask Nine" },
-  description: "Preorder together. The shop gets paid when buyers say it came.",
+  description: "Preorder clothes from small shops. The shop gets the rest when buyers say it came.",
   // Each page's own title and description fill in the rest.
   openGraph: { type: "website", siteName: "Ask Nine", locale: "en_GB" },
   twitter: { card: "summary" },

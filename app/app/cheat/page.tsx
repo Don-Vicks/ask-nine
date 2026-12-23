@@ -60,7 +60,7 @@ export default function Cheat() {
           <div>
             <h1 className="text-[34px] sm:text-[56px]">Test the protection</h1>
             <p className="mb-7 mt-4 text-[19px]">
-              A shop takes 200 orders for jackets and sends none. It has $3,000 from the start, and $7,000
+              A shop takes 200 orders and sends none. It has $3,000 from the start, and $7,000
               is held. Say how many buyers it gets to lie for it, and watch the random pick at work.
             </p>
             <p id="bribe" className="mb-2.5 text-[17px] font-semibold">

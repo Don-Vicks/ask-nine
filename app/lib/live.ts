@@ -5,6 +5,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { preconnect } from "react-dom";
+import { EXAMPLE } from "./example";
 import { findPasskey, newBrowserKey, newPasskey, signedBy } from "./account";
 import { fromHex, toHex } from "./bytes";
 import { addressOf, Chain, ContractError, type Person } from "./chain";
@@ -200,14 +201,13 @@ export async function practicePreorder() {
   const shop = await openShop();
   await topUp(shop, 20n * 15n * DOLLAR);
   const { id } = await market().create(shop, {
-    item: "Harbour rain jacket",
-    shop: "Northgate Goods",
+    ...EXAMPLE,
     price: 50n * DOLLAR,
     upfront: 15n * DOLLAR,
     bond: 15n * DOLLAR,
     places: 20,
     minimum: 20,
-    ...dates(14, 56, PRACTICE_ANSWER_SECS),
+    ...dates(14, 42, PRACTICE_ANSWER_SECS),
   });
   saveRun(id, { practice: true, seller: "shop", fillTo: 10 });
   return id;

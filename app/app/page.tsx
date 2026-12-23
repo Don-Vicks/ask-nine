@@ -24,8 +24,8 @@ export default function Landing() {
                 Pay part now. The rest waits until it comes.
               </h1>
               <p className="mt-6 max-w-[500px] text-[19px] leading-[1.4] sm:text-[22px]">
-                Preorder from a small shop. Nine buyers, picked at random, say if theirs came. Only then does the shop
-                get the rest.
+                Preorder clothes from a small shop you don’t know yet. Nine buyers, picked at random, say if theirs
+                came. Only then does the shop get the rest.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/try" className="sm:w-auto sm:px-8">
@@ -50,7 +50,7 @@ export default function Landing() {
               title="You order. The shop gets $15 to make it."
               art={
                 <div className="relative overflow-hidden rounded-[32px]">
-                  <img src={closeUp("raincoat", 1100)} alt="A yellow rain jacket, an example" loading="lazy" className="aspect-square w-full object-cover sm:aspect-[5/4]" />
+                  <img src={closeUp("suit", 1100)} alt="A man in an Ankara two-piece, an example" loading="lazy" className="aspect-square w-full object-cover object-top sm:aspect-[5/4]" />
                   <div className="absolute inset-x-4 bottom-4 rounded-[24px] bg-white p-3 sm:inset-x-6 sm:bottom-6">
                     <Split upfront={15n * DOLLAR} locked={35n * DOLLAR} />
                   </div>
@@ -94,12 +94,15 @@ export default function Landing() {
 
         <section className={section}>
           <div className="flex items-end justify-between gap-4">
-            <h2 className={`${heading} max-w-[800px]`}>For things made after you order</h2>
+            <h2 className={`${heading} max-w-[800px]`}>For clothes sewn after you order</h2>
             <span className="pb-2 text-[15px] text-soft">Examples</span>
           </div>
-          <ul className="mt-10 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 md:grid-cols-4">
+          <p className="mt-5 max-w-[640px] text-[18px] text-soft">
+            Made first for small shops in Lagos: post one design, take 20 to 200 orders, then sew them all.
+          </p>
+          <ul className="mt-10 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 md:grid-cols-3">
             {GOODS.map(([name, item, price, how, at]) => (
-              <li key={name}>
+              <li key={name} className="max-md:last:hidden">
                 <img
                   src={photo(name, 700)}
                   alt={`${item}, an example`}
@@ -119,16 +122,16 @@ export default function Landing() {
         <section className={section}>
           <div className="grid overflow-hidden rounded-[32px] bg-ink text-white md:grid-cols-2">
             <div className="flex flex-col p-7 pb-9 sm:p-14">
-              <h2 className={heading}>Got a shop? Get paid to make it, before you make it.</h2>
+              <h2 className={heading}>Make clothes? Every order is paid before you cut the fabric.</h2>
               <p className="mb-8 mt-5 max-w-[440px] text-[18px] text-white/80">
-                Part of every order comes to you up front. The rest is yours once buyers say it came, so people who
-                don’t know you yet have a reason to trust you.
+                Buyers can’t back out while you sew. Take part of the price up front, and the rest is yours once they
+                say it came. Put up a bond of your own, and buyers who don’t know you yet risk less.
               </p>
               <ButtonLink href="/sell?practice" look="sun" className="mt-auto sm:w-fit sm:px-8">
                 Try selling
               </ButtonLink>
             </div>
-            <img src={photo("suit", 1100)} alt="" loading="lazy" className="order-first h-[300px] w-full object-cover object-[50%_16%] md:order-none md:h-full md:max-h-[560px]" />
+            <img src={photo("maker", 1100)} alt="A woman sewing at a machine, a tape measure around her neck" loading="lazy" className="order-first h-[300px] w-full object-cover object-[50%_45%] md:order-none md:h-0 md:min-h-full" />
           </div>
         </section>
 
@@ -247,8 +250,7 @@ function Question({ ask, children }: { ask: string; children: ReactNode }) {
 }
 
 const GOODS: [Photo, string, string, string, string][] = [
-  ["suit", "Ankara two-piece", "$80", "Tailored to your size", "object-[50%_20%]"],
-  ["dress", "Wax-print dress", "$60", "Sewn after you order", "object-[50%_25%]"],
-  ["bag", "Weekend bag", "$95", "Stitched in one batch", ""],
-  ["sneakers", "Custom sneakers", "$70", "Made in your colours", ""],
+  ["suit", "Ankara two-piece", "$50", "20 orders and they’re sewn", "object-[50%_20%]"],
+  ["shirt", "Print shirt", "$35", "One print, one batch", "object-[50%_30%]"],
+  ["dress", "Wax-print dress", "$60", "Sewn after orders close", "object-[50%_25%]"],
 ];

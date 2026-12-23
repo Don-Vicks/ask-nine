@@ -44,8 +44,8 @@ export default function Try() {
         <p>About 30 seconds. While you wait, here’s what you’ll do:</p>
         <ol className="space-y-3.5">
           {[
-            ["Preorder a jacket", "with practice money. Most of it is held, not paid."],
-            ["Skip to delivery day", "and choose how many jackets really arrived."],
+            ["Preorder an Ankara two-piece", "with practice money. Most of it is held, not paid."],
+            ["Skip to delivery day", "and choose how many really arrived."],
             ["Watch nine buyers vote.", "7 yes pays the shop. 3 or fewer and you get the held part back. In between, more buyers are asked."],
           ].map(([what, more], i) => (
             <li key={what} className="flex gap-3">

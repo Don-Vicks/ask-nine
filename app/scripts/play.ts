@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { newBrowserKey } from "../lib/account.ts";
 import { Chain, type Network } from "../lib/chain.ts";
+import { EXAMPLE } from "../lib/example.ts";
 import { DOLLAR, dollars, Market, type Preorder } from "../lib/market.ts";
 import { drawSeed, pick } from "../lib/rules.ts";
 
@@ -29,8 +30,7 @@ const places = story === "split" ? 40 : 20;
 const bond = 15n * DOLLAR;
 await market.money(seller.address, bond * BigInt(places));
 const { id, hash } = await market.create(seller, {
-  item: "Harbour rain jacket",
-  shop: "Northgate Goods",
+  ...EXAMPLE,
   price: 50n * DOLLAR,
   upfront: 15n * DOLLAR,
   bond,

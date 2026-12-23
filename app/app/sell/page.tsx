@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { type HTMLAttributes, Suspense, useEffect, useRef, useState } from "react";
 import { Fingerprint } from "@/components/fingerprint";
 import { DescriptionInput, PhotoInput, Wrong } from "@/components/photo-input";
+import { EXAMPLE } from "@/lib/example";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { Parcel } from "@/components/parcels";
 import { PhoneBar, Stage } from "@/components/stage";
@@ -24,7 +25,7 @@ const EMPTY = {
   places: "20",
   minimum: "20",
   orderDays: "14",
-  deliverDays: "56",
+  deliverDays: "42",
   share: "30",
   bonded: "yes",
   answerDays: "2",
@@ -32,7 +33,7 @@ const EMPTY = {
   description: "",
   photo: "",
 };
-const PRACTICE = { ...EMPTY, item: "Harbour rain jacket", shop: "Northgate Goods" };
+const PRACTICE = { ...EMPTY, ...EXAMPLE };
 type Form = typeof EMPTY;
 type Field = Exclude<keyof Form, "description" | "photo" | "bonded">;
 
@@ -328,7 +329,7 @@ function Sell({ practice }: { practice: boolean }) {
       >
         <h1 className="text-[32px]">What are you selling?</h1>
         {practice && <p>This is practice. We’ve filled it in, and pretend buyers will order.</p>}
-        {field("item", "Item", { inputMode: "text", hint: "Wool scarf" })}
+        {field("item", "Item", { inputMode: "text", hint: "Ankara two-piece" })}
         {field("shop", "Your shop", { inputMode: "text", hint: "The name buyers know" })}
         <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
           {field("price", "Price", { inputMode: "decimal" })}
@@ -353,13 +354,14 @@ function Sell({ practice }: { practice: boolean }) {
               <label className="col-span-2 flex min-h-11 items-start gap-3 text-base">
                 <input
                   type="checkbox"
-                  className="mt-1 size-5 accent-lit"
+                  className="mt-1 size-5 accent-ink"
                   checked={form.bonded === "yes"}
                   onChange={(e) => change({ bonded: e.target.checked ? "yes" : "no" })}
                 />
                 <span>
-                  <b>Back it with a bond.</b> You put up the same amount now. If buyers end up refunded, it pays back
-                  what they paid up front, so buyers trust you more. You get it back when you’re paid.
+                  <b>Back it with a bond.</b> You put up the same amount of your own money now. If buyers end up
+                  refunded, it pays back what they paid up front, so buyers who don’t know you take less of a risk.
+                  You get it back when you’re paid.
                 </span>
               </label>
             )}
@@ -392,6 +394,12 @@ function Sell({ practice }: { practice: boolean }) {
                 </div>
               )}
             </dl>
+            {terms.bond > 0n && (
+              <p>
+                The bond is as much as you get to make them, so you need that much of your own to start. No spare
+                cash? Turn it off in More options. Buyers will see that the first {dollars(terms.upfront)} isn’t covered.
+              </p>
+            )}
             {!practice && !wrong.minimum && terms.minimum < 40 && (
               <p>At least {FEWEST_ANSWERS} buyers must answer when asked if it came, so plan to remind them.</p>
             )}

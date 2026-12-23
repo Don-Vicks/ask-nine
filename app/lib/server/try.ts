@@ -8,6 +8,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { newBrowserKey, sign } from "../account.ts";
 import { toHex } from "../bytes.ts";
 import { Chain, type Network, type Person } from "../chain.ts";
+import { EXAMPLE } from "../example.ts";
 import { DOLLAR, Market } from "../market.ts";
 import * as shop from "../shop.ts";
 import { proofOf } from "./proof.ts";
@@ -68,8 +69,7 @@ await refused("a contract that isn't an account", 401, signIn(network.market, st
 await refused("no contract at all", 401, signIn("CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM", stranger));
 
 const { id } = await market.create(seller, {
-  item: "Harbour rain jacket",
-  shop: "Northgate Goods",
+  ...EXAMPLE,
   price: 50n * DOLLAR,
   upfront: 15n * DOLLAR,
   bond: 0n,

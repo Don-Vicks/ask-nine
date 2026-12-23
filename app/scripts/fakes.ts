@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { newBrowserKey } from "../lib/account.ts";
 import { Chain, type Network } from "../lib/chain.ts";
+import { EXAMPLE } from "../lib/example.ts";
 import { DOLLAR, dollars, Market, type Preorder } from "../lib/market.ts";
 import { traceSeller } from "../lib/trail.ts";
 
@@ -23,8 +24,7 @@ const price = 50n * DOLLAR;
 const seller = await market.chain.openAccount(newBrowserKey());
 await market.money(seller.address, 200n * DOLLAR);
 const { id, hash } = await market.create(seller, {
-  item: "Harbour rain jacket",
-  shop: "Northgate Goods",
+  ...EXAMPLE,
   price,
   upfront: 15n * DOLLAR,
   bond: 0n,
