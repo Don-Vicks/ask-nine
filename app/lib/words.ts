@@ -67,7 +67,8 @@ export type Mine = { asked: boolean; answered: boolean; refunded: boolean };
 
 export function orderLine(p: Preorder, mine: Mine, now: number, zone?: string): Line {
   const { terms: t } = p;
-  const locked = dollars(t.price - t.upfront);
+  // Late is the shop's doing, so its bond comes too.
+  const back = dollars(t.price - t.upfront + t.bond);
   const by = (time: Time) => day(time, now, zone);
 
   if (p.status === "Open") {
@@ -79,8 +80,8 @@ export function orderLine(p: Preorder, mine: Mine, now: number, zone?: string): 
     const last = t.deliver_by + t.grace;
     if (now < Number(t.deliver_by)) return { text: `Being made. Arrives by ${by(t.deliver_by)}.` };
     return now < Number(last)
-      ? { text: `Running late. If it isn’t delivered by ${by(last)}, you get ${locked} back.` }
-      : { text: `It wasn’t delivered in time. Open this to get your ${locked} back.`, act: true };
+      ? { text: `Running late. If it isn’t delivered by ${by(last)}, you get ${back} back.` }
+      : { text: `It wasn’t delivered in time. Open this to get your ${back} back.`, act: true };
   }
   if (p.status === "Drawing" || p.status === "Asking") return checking(p, mine, now, zone);
   if (p.status === "Paid") {

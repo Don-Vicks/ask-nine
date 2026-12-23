@@ -538,7 +538,7 @@ function Waiting({
     return (
       <Screen top={top} actions={foot}>
         <h1 className="text-[32px]">It wasn’t delivered in time</h1>
-        <p>Your {dollars(locked)} is being sent back to you now.</p>
+        <p>Your {dollars(locked + t.bond)} is being sent back to you now.</p>
       </Screen>
     );
   }
