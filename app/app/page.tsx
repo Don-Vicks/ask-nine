@@ -1,158 +1,105 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Door, type DoorState, Logo } from "@/components/doors";
-import { LiveReceipt, Reveal } from "@/components/landing-motion";
-import { type Photo, photo } from "@/lib/photos";
+import { Icon, Logo } from "@/components/icons";
+import { LiveCard } from "@/components/landing-motion";
+import { Parcel, type ParcelState } from "@/components/parcels";
 import { ButtonLink, Nav } from "@/components/ui";
+import { closeUp, type Photo, photo } from "@/lib/photos";
 
-const wrap = "mx-auto max-w-[1120px] px-5 sm:px-8";
-const section = `${wrap} py-14 sm:py-20`;
+const wrap = "mx-auto max-w-[1240px] px-5 sm:px-8";
+const section = `${wrap} pt-20 sm:pt-28`;
+const heading = "text-[34px] sm:text-[48px]";
 
 export default function Landing() {
   return (
-    <div className="bg-pale text-lg leading-[1.5]">
+    <div className="text-[17px] leading-[1.5]">
+      <div className={wrap}>
+        <Nav />
+      </div>
       <main>
-        <header className="overflow-hidden bg-white">
-          <div className={wrap}>
-            <Nav />
-            <div className="grid items-center gap-10 pb-14 pt-6 sm:pt-12 lg:grid-cols-[1fr_400px] lg:gap-16">
-              <div>
-                <h1 className="text-[34px] sm:text-[64px]">Pay part now. The rest waits until it comes.</h1>
-                <p className="mb-8 mt-5 max-w-[600px] text-lg text-soft sm:text-xl">
-                  The shop gets part of the price to make it. The rest is held until nine buyers, picked at random,
-                  say theirs came. If it never comes, buyers get the held money back, plus the shop’s bond if it put
-                  one up.
-                </p>
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <ButtonLink href="/try" className="sm:w-[200px]">
-                    Try buying
-                  </ButtonLink>
-                  <ButtonLink href="/sell" look="line" className="sm:w-[200px]">
-                    Sell something
-                  </ButtonLink>
+        <Hero />
+
+        <section className={`${wrap} pt-14 sm:pt-20`}>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-[28px] sm:text-[36px]">Made after you order</h2>
+            <span className="text-[15px] text-soft">Examples</span>
+          </div>
+          <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 md:grid-cols-4">
+            {GOODS.map(([name, item, price, how, at]) => (
+              <li key={name}>
+                <img
+                  src={photo(name, 700)}
+                  alt={`${item}, an example`}
+                  loading="lazy"
+                  className={`aspect-[4/5] w-full rounded-[22px] bg-wall object-cover ${at}`}
+                />
+                <div className="mt-3 flex items-baseline justify-between gap-2 text-[15px] font-semibold sm:text-[17px]">
+                  <span>{item}</span>
+                  <span>{price}</span>
                 </div>
-                <p className="mt-4 text-[15px] text-soft">Practice money. Nothing to install.</p>
-              </div>
-              <LiveReceipt />
-            </div>
-          </div>
-        </header>
-
-        <section className="border-y border-rule bg-white">
-          <div className={`${wrap} grid gap-8 py-10 sm:grid-cols-3 sm:py-12`}>
-            <Stat n="9" title="buyers picked at random" note="After the shop says it’s delivered, never before." />
-            <Stat n="7" title="yes answers to pay the shop" note="Answers stay sealed until all are in." />
-            <Stat n="0" title="people who can move the held money" note="Not the shop, and not us. Stellar holds it." />
-          </div>
-        </section>
-
-        <section className={`${section} pb-0 sm:pb-0`}>
-          <div className="font-mono text-[12px] tracking-[0.08em] text-soft">MADE TO ORDER, PAID FOR FIRST</div>
-          <h2 className="mt-2 text-[34px] sm:text-[44px]">For anything a shop makes after you pay</h2>
-          <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-            {GOODS.map(([name, item, price, shop], i) => (
-              <Reveal key={name} delay={i * 90}>
-                <li className="relative overflow-hidden rounded-[18px] border border-rule bg-white">
-                  <img src={photo(name, 600)} alt={`${item}, an example`} loading="lazy" className="aspect-[4/5] w-full object-cover" />
-                  <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.08em] text-ink">
-                    EXAMPLE
-                  </span>
-                  <div className="p-3.5 sm:p-4">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <b className="text-[15px] leading-tight sm:text-[17px]">{item}</b>
-                      <span className="font-mono text-[15px] font-semibold">{price}</span>
-                    </div>
-                    <div className="mt-0.5 text-[13px] text-soft sm:text-[14px]">{shop}</div>
-                  </div>
-                </li>
-              </Reveal>
+                <div className="text-[15px] text-soft">{how}</div>
+              </li>
             ))}
           </ul>
         </section>
 
         <section className={section}>
-          <h2 className="mb-8 text-[34px] sm:text-[44px]">How it works</h2>
-          <ol className="grid gap-10 md:grid-cols-3">
-            <Step art={<Money />} title="1. You preorder">
-              Part goes to the shop to make it, never more than half. The rest is held until buyers say it came.
+          <h2 className={heading}>How it works</h2>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3 md:gap-5">
+            <Step art={<Money />} title="You pay part now">
+              The shop gets up to half, to make it. The rest is held, and nobody can move it. Not the shop, and not us.
             </Step>
-            <Step
-              art={<Four doors={[[3, "shut"], [60, "asked"], [32, "shut"], [61, "asked"]]} />}
-              title="2. Nine buyers are asked"
-            >
-              When the shop says it’s delivered, nine random buyers are asked: did yours come?
+            <Step art={<Few states={["shut", "asked", "shut", "asked"]} />} title="Nine buyers are asked">
+              When the shop says it’s delivered, nine buyers are picked at random: did yours come?
             </Step>
-            <Step
-              art={<Four doors={[[61, "open"], [60, "open"], [35, "open"], [64, "no"]]} />}
-              title="3. Paid, or refunded"
-            >
-              Seven yes and the shop gets the held money. Three or fewer, and buyers get it back. In between, 12 more are asked.
+            <Step art={<Few states={["came", "came", "came", "missing"]} />} title="Paid, or refunded">
+              Seven yes pays the shop. Three or fewer, and buyers get the held money back. In between, up to 12 more
+              are asked.
             </Step>
           </ol>
         </section>
 
-        <section className="bg-white">
-          <div className={`${section} grid gap-8 lg:grid-cols-[320px_1fr] lg:gap-16`}>
-            <h2 className="text-[34px] sm:text-[40px]">Why not just pay the shop?</h2>
-            <Compare />
-          </div>
+        <section className={`${section} grid gap-8 lg:grid-cols-[1fr_1.7fr] lg:gap-14`}>
+          <h2 className={heading}>Why not just pay the shop?</h2>
+          <Compare />
         </section>
 
-        <section className="bg-[#f6ece6]">
-          <div className={section}>
-            <div className="font-mono text-[12px] tracking-[0.08em] text-tom">ONE PREORDER, START TO FINISH</div>
-            <h2 className="mt-2 max-w-[700px] text-[34px] sm:text-[44px]">Ada orders a rain jacket from a shop she found on Instagram</h2>
-            <ol className="mt-10 grid gap-4 md:grid-cols-4">
-              {STORY.map(([day, title, text], i) => (
-                <Reveal key={day} delay={i * 120} className="h-full">
-                  <li className="flex h-full flex-col rounded-[18px] bg-white p-5 shadow-[0_8px_30px_rgba(17,17,16,0.05)]">
-                    <span className="w-fit rounded-full bg-ink px-2.5 py-0.5 font-mono text-[12px] tracking-[0.06em] text-white">
-                      {day}
-                    </span>
-                    <b className="mt-3 text-[19px] leading-tight">{title}</b>
-                    <span className="mt-2 text-[16px] text-soft">{text}</span>
-                  </li>
-                </Reveal>
-              ))}
-            </ol>
-          </div>
+        <section className={`${section} grid gap-4 md:grid-cols-2 md:gap-5`}>
+          <Pitch
+            name="dress"
+            at="object-[50%_20%]"
+            who="For buyers"
+            title="Order early without the gamble"
+            points={[
+              "Most of what you pay waits until buyers say it came.",
+              "If it never comes, that part comes back to you.",
+              "Picked to answer? It’s one tap.",
+            ]}
+            href="/try"
+            go="Try buying"
+          />
+          <Pitch
+            name="suit"
+            at="object-[50%_16%]"
+            who="For shops"
+            title="Get paid to make it, before you make it"
+            points={[
+              "Part of every order comes to you up front.",
+              "People who don’t know you yet have a reason to trust you.",
+              "The rest is yours once buyers say it came.",
+            ]}
+            href="/sell?practice"
+            go="Try selling"
+          />
         </section>
 
-        <section className={section}>
-          <div className="grid gap-5 md:grid-cols-2">
-            <Pitch
-              who="FOR BUYERS"
-              title="Order early without the gamble"
-              points={[
-                "Most of what you pay waits until buyers say it came.",
-                "If it never comes, that part comes back to you.",
-                "Picked to answer? It’s one tap: did yours come?",
-              ]}
-              href="/try"
-              go="Try buying"
-            />
-            <Pitch
-              who="FOR SHOPS"
-              title="Get paid to make it, before you make it"
-              points={[
-                "Part of every order comes to you up front, to make them.",
-                "Buyers who’ve been let down before can trust you on day one.",
-                "The rest is paid to you once buyers confirm. No chasing.",
-              ]}
-              href="/sell?practice"
-              go="Try selling"
-            />
-          </div>
-        </section>
-
-        <section className="bg-white">
-          <div className={`${section} grid gap-6 lg:grid-cols-[320px_1fr] lg:gap-16`}>
-            <h2 className="text-[34px] sm:text-[40px]">Questions</h2>
-            <div>
+        <section className={`${section} grid gap-6 lg:grid-cols-[1fr_1.7fr] lg:gap-14`}>
+          <h2 className={heading}>Questions</h2>
+          <div>
             <Question ask="What stops a shop faking it?">
               <p>
                 Nobody knows which nine will be asked until after the shop says it’s delivered, and nobody sees an
-                answer until all are in. So a shop can’t know whose word to buy.
+                answer until time is up. So a shop can’t know whose word to buy.
               </p>
               <p>
                 It can put up a bond it loses if buyers say no, and we warn buyers when the shop’s own money paid
@@ -170,7 +117,9 @@ export default function Landing() {
                 A public random number that doesn’t exist until after the shop says “delivered”. Anyone can
                 check it.
               </p>
-              <More href="/draw">Check a draw</More>
+              <Link href="/draw" className="inline-flex min-h-11 items-center font-semibold text-ink underline">
+                Check a draw
+              </Link>
             </Question>
             <Question ask="Who holds the money?">
               <p>
@@ -184,100 +133,112 @@ export default function Landing() {
                 came, the shop is still paid. And buyers are asked if it came, not if they like it.
               </p>
             </Question>
-            </div>
           </div>
         </section>
-        <section className="bg-ink text-white">
-          <div className={section}>
-            <h2 className="text-[32px] sm:text-[44px]">See it work in three minutes</h2>
-            <p className="mt-3 text-white/70">
-              Play it with practice money. We play everyone else, so you see a whole preorder from order to payout.
-            </p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/try" look="line" className="border-white! bg-white! text-ink! sm:w-[200px]">
-                Try buying
+
+        <section className={section}>
+          <div className="relative overflow-hidden rounded-[28px] bg-[#f0a202] sm:rounded-[32px]">
+            <img
+              src={photo("sneakers", 1400)}
+              alt=""
+              loading="lazy"
+              className="h-[260px] w-full object-cover md:absolute md:inset-y-0 md:right-0 md:h-full md:w-[56%]"
+            />
+            <div className="relative p-7 pb-9 sm:p-14 md:w-[56%]">
+              <h2 className={heading}>See a whole preorder in three minutes</h2>
+              <p className="mt-4 max-w-[400px]">
+                Order with practice money. We play the shop and the other buyers, and you choose how it ends.
+              </p>
+              <ButtonLink href="/try" look="ink" className="mt-7 sm:w-fit sm:px-8">
+                Try it with practice money
               </ButtonLink>
-              <ButtonLink href="/sell?practice" look="line" className="border-white! bg-transparent! text-white! sm:w-[200px]">
-                Try selling
-              </ButtonLink>
-            </div>
-            <p className="mt-8 font-mono text-[12px] tracking-[0.08em] text-white/60">CHECK ANY RESULT YOURSELF</p>
-            <div className="mt-1 flex flex-wrap gap-x-6">
-              <Link href="/draw" className="inline-flex min-h-11 items-center font-semibold underline">
-                Check who was picked
-              </Link>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-8 text-base`}>
-        <Logo size={24} />
-        <p className="text-soft">Runs on Futurenet, one of Stellar’s test networks, with practice money. Product photos from Unsplash.</p>
+      <footer className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-12 text-[15px]`}>
+        <Logo size={22} />
+        <p className="text-soft">
+          Runs on Futurenet, one of Stellar’s test networks, with practice money. Photos from Unsplash.
+        </p>
       </footer>
     </div>
   );
 }
 
+function Hero() {
+  return (
+    <header className="mx-auto max-w-[1240px] px-3 sm:px-8">
+      <div className="relative flex min-h-[700px] flex-col justify-end overflow-hidden rounded-[28px] bg-[#141614] text-white sm:rounded-[32px] lg:min-h-[600px] lg:flex-row lg:items-end lg:justify-between">
+        <picture>
+          <source media="(min-width: 1024px)" srcSet={photo("raincoat", 2000)} />
+          <img
+            src={closeUp("raincoat", 1100)}
+            alt=""
+            fetchPriority="high"
+            className="absolute inset-x-0 top-0 h-[68%] w-full object-cover object-top lg:inset-auto lg:bottom-[-22%] lg:left-[-6%] lg:h-auto lg:w-[150%] lg:max-w-none"
+          />
+        </picture>
+        <div className="absolute inset-0 bg-linear-to-t from-[#141614] from-40% via-[#141614]/70 via-55% to-transparent to-80% lg:bg-linear-to-r lg:from-[#141614]/80 lg:from-0% lg:via-[#141614]/45 lg:via-45% lg:to-70%" />
+        <div className="relative max-w-[620px] p-6 pb-7 sm:p-12 lg:self-center">
+          <h1 className="text-[42px] leading-[1.0] tracking-[-0.045em] sm:text-[68px]">
+            Pay part now. The rest waits until it comes.
+          </h1>
+          <p className="mt-5 max-w-[460px] text-lg leading-[1.45] text-white/90 sm:text-xl">
+            Nine buyers, picked at random, say if theirs came. Only then does the shop get the rest.
+          </p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink href="/try" className="sm:w-auto sm:px-8">
+              Try it with practice money
+            </ButtonLink>
+            <ButtonLink href="/sell" look="line" className="sm:w-auto sm:px-8">
+              Sell something
+            </ButtonLink>
+          </div>
+        </div>
+        <LiveCard className="relative m-7 hidden w-[330px] shrink-0 lg:block" />
+      </div>
+      <LiveCard className="mt-3 bg-wall! lg:hidden" />
+    </header>
+  );
+}
+
 function Step({ art, title, children }: { art: ReactNode; title: string; children: ReactNode }) {
   return (
-    <li>
-      <Reveal>
-        <div className="flex h-[130px] items-center sm:h-[170px]">{art}</div>
-        <h3 className="mb-2 mt-4 text-[22px]">{title}</h3>
-        <p className="text-soft">{children}</p>
-      </Reveal>
+    <li className="rounded-[24px] bg-wall p-6 sm:p-7">
+      <div aria-hidden className="flex h-[84px] items-center">
+        {art}
+      </div>
+      <h3 className="mb-2 mt-6 text-[24px]">{title}</h3>
+      <p className="text-soft">{children}</p>
     </li>
   );
 }
 
-function Question({ ask, children }: { ask: string; children: ReactNode }) {
-  return (
-    <details className="group border-t border-rule last:border-b">
-      <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-        {ask}
-        <span aria-hidden className="text-3xl leading-none transition-transform group-open:rotate-45">
-          +
-        </span>
-      </summary>
-      <div className="space-y-2 pb-5 text-soft">{children}</div>
-    </details>
-  );
-}
-
-const More = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Link href={href} className="inline-flex min-h-11 items-center font-bold text-ink underline">
-    {children}
-  </Link>
+const Few = ({ states }: { states: ParcelState[] }) => (
+  <div className="flex w-full justify-between">
+    {states.map((state, i) => (
+      <Parcel key={i} state={state} className="h-16" />
+    ))}
+  </div>
 );
 
-function Four({ doors }: { doors: [number, DoorState][] }) {
-  return (
-    <svg aria-hidden viewBox="0 30 460 124" className="h-[90px] w-full">
-      {doors.map(([n, state], i) => (
-        <g key={n} transform={`translate(${i * 120} 0)`}>
-          <Door n={n} state={state} />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 /** Step one's picture: where the $50 goes. */
-function Money() {
-  return (
-    <div aria-hidden className="flex w-full gap-2 font-mono">
-      <div className="flex-[3] rounded-[12px] border border-rule bg-white p-3">
-        <div className="text-[11px] tracking-[0.08em] text-soft">TO THE SHOP</div>
-        <div className="mt-1 text-[26px] font-semibold">$15</div>
-      </div>
-      <div className="flex-[7] rounded-[12px] bg-ink p-3 text-white">
-        <div className="text-[11px] tracking-[0.08em] text-white/60">HELD</div>
-        <div className="mt-1 text-[26px] font-semibold">$35</div>
-      </div>
+const Money = () => (
+  <div className="flex w-full gap-1.5 leading-tight">
+    <div className="w-[36%] rounded-l-box rounded-r-md bg-ink px-4 py-3.5 text-white">
+      <div className="text-[26px] font-semibold tracking-[-0.02em]">$15</div>
+      <div className="text-[14px]">To make it</div>
     </div>
-  );
-}
+    <div className="flex-1 rounded-l-md rounded-r-box bg-held px-4 py-3.5">
+      <div className="flex items-center gap-2 text-[26px] font-semibold tracking-[-0.02em]">
+        $35 <Icon name="lock" size={21} />
+      </div>
+      <div className="text-[14px]">Held</div>
+    </div>
+  </div>
+);
 
 const ROWS: [string, string, string][] = [
   ["If it never comes", "You chase the shop, or your bank.", "You get the held money back."],
@@ -287,67 +248,90 @@ const ROWS: [string, string, string][] = [
 ];
 
 /** Paying a shop up front, next to Ask Nine. */
-function Compare() {
-  return (
-    <div className="overflow-hidden rounded-[22px] border border-rule bg-white text-[14px] sm:text-[16px]">
-      <div className="grid grid-cols-[1fr_1fr_1fr] gap-3 border-b border-rule bg-fog px-4 py-3 sm:gap-4 sm:px-5 font-mono text-[12px] tracking-[0.08em] text-soft">
-        <span />
-        <span>PAY UP FRONT</span>
-        <span className="text-ink">ASK NINE</span>
-      </div>
+const Compare = () => (
+  <table className="w-full table-fixed text-left align-top text-[15px] leading-snug sm:text-[17px]">
+    <thead>
+      <tr>
+        <td className="w-[27%]" />
+        <th scope="col" className="px-3 pb-4 align-bottom font-normal text-soft sm:px-5">
+          Pay up front
+        </th>
+        <th scope="col" className="rounded-t-[22px] bg-held px-3 pb-4 pt-5 align-bottom font-semibold sm:px-5">
+          Ask Nine
+        </th>
+      </tr>
+    </thead>
+    <tbody>
       {ROWS.map(([what, usual, ours]) => (
-        <div key={what} className="grid grid-cols-[1fr_1fr_1fr] gap-3 border-b border-rule px-4 py-4 last:border-0 sm:gap-4 sm:px-5">
-          <span className="font-semibold">{what}</span>
-          <span className="text-soft">{usual}</span>
-          <span className="font-semibold">{ours}</span>
-        </div>
+        <tr key={what} className="group border-t border-rule align-top">
+          <th scope="row" className="py-4.5 pr-2 font-semibold">
+            {what}
+          </th>
+          <td className="px-3 py-4.5 text-soft sm:px-5">{usual}</td>
+          <td className="bg-held px-3 py-4.5 font-semibold group-last:rounded-b-[22px] sm:px-5">{ours}</td>
+        </tr>
       ))}
-    </div>
-  );
-}
+    </tbody>
+  </table>
+);
 
-function Pitch({ who, title, points, href, go }: { who: string; title: string; points: string[]; href: string; go: string }) {
+function Pitch({
+  name,
+  at,
+  who,
+  title,
+  points,
+  href,
+  go,
+}: {
+  name: Photo;
+  /** Which part of the photo to keep. */
+  at: string;
+  who: string;
+  title: string;
+  points: string[];
+  href: string;
+  go: string;
+}) {
   return (
-    <div className="flex flex-col rounded-[22px] border border-rule bg-white p-7 shadow-[0_8px_30px_rgba(17,17,16,0.06)]">
-      <div className="font-mono text-[12px] tracking-[0.08em] text-soft">{who}</div>
-      <h3 className="mt-2 text-[26px] sm:text-[30px]">{title}</h3>
-      <ul className="mb-6 mt-4 space-y-2.5">
-        {points.map((p) => (
-          <li key={p} className="flex gap-3 text-soft">
-            <span aria-hidden className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-ink" />
-            {p}
-          </li>
-        ))}
-      </ul>
-      <ButtonLink href={href} look="line" className="mt-auto sm:w-[200px]">
-        {go}
-      </ButtonLink>
-    </div>
-  );
-}
-
-const STORY: [string, string, string][] = [
-  ["DAY 1", "Ada preorders", "$15 goes to the shop to make it. The other $35 is held. She can see exactly where it is."],
-  ["DAY 3", "It’s going ahead", "Twenty people have ordered, so the shop starts making them. Its bond is held too."],
-  ["DAY 12", "Nine are picked", "The shop says they’re delivered. A random number nobody knew picks nine buyers. Ada is one."],
-  ["DAY 13", "Seven say yes", "Ada taps “It came”, and so do six others. The shop gets the held money, without chasing anyone."],
-];
-
-function Stat({ n, title, note }: { n: string; title: string; note: string }) {
-  return (
-    <Reveal>
-      <div className="flex items-baseline gap-4">
-        <span className="font-mono text-[64px] font-semibold leading-none tracking-[-0.04em] sm:text-[80px]">{n}</span>
-        <span className="text-[20px] font-semibold leading-tight">{title}</span>
+    <div className="flex flex-col overflow-hidden rounded-[28px] bg-wall">
+      <img src={photo(name, 1100)} alt="" loading="lazy" className={`h-[260px] w-full object-cover sm:h-[320px] ${at}`} />
+      <div className="flex flex-1 flex-col p-6 sm:p-9">
+        <p className="text-soft">{who}</p>
+        <h3 className="mt-1 text-[28px] sm:text-[34px]">{title}</h3>
+        <ul className="mb-7 mt-5 space-y-2.5">
+          {points.map((p) => (
+            <li key={p} className="flex gap-3">
+              <Icon name="tick" size={20} weight={3} className="mt-0.5 text-yes" />
+              {p}
+            </li>
+          ))}
+        </ul>
+        <ButtonLink href={href} look="ink" className="mt-auto sm:w-fit sm:px-8">
+          {go}
+        </ButtonLink>
       </div>
-      <p className="mt-2 text-[16px] text-soft">{note}</p>
-    </Reveal>
+    </div>
   );
 }
 
-const GOODS: [Photo, string, string, string][] = [
-  ["suit", "Ankara two-piece", "$80", "Tailored to your size"],
-  ["dress", "Wax-print dress", "$60", "Sewn after you order"],
-  ["bag", "Leather weekend bag", "$95", "Hand-stitched in a batch of 30"],
-  ["sneakers", "Custom sneakers", "$70", "Made in your colours"],
+function Question({ ask, children }: { ask: string; children: ReactNode }) {
+  return (
+    <details className="group border-t border-rule last:border-b">
+      <summary className="flex min-h-[68px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-[19px] font-semibold [&::-webkit-details-marker]:hidden">
+        {ask}
+        <span aria-hidden className="text-3xl font-normal leading-none transition-transform duration-200 group-open:rotate-45">
+          +
+        </span>
+      </summary>
+      <div className="max-w-[640px] space-y-2 pb-6 text-soft">{children}</div>
+    </details>
+  );
+}
+
+const GOODS: [Photo, string, string, string, string][] = [
+  ["suit", "Ankara two-piece", "$80", "Tailored to your size", "object-[50%_20%]"],
+  ["dress", "Wax-print dress", "$60", "Sewn after you order", "object-[50%_25%]"],
+  ["bag", "Weekend bag", "$95", "Stitched in one batch", ""],
+  ["sneakers", "Custom sneakers", "$70", "Made in your colours", ""],
 ];
