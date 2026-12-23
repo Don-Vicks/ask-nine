@@ -36,7 +36,7 @@ No wallet, no account, no install. These are finished or open preorders on the l
 | **[The check on who was picked](https://asknine.vercel.app/p/1/draw)** | Your browser fetches the public random number, picks the nine again, opens their sealed answers and gets the same result as the contract |
 | **[A shop ordering from itself](https://asknine.vercel.app/p/11)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
 
-Got five minutes? Tap **Try buying** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. To check the code instead, [AGENTS.md](AGENTS.md) has a command for each claim.
+Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. To check the code instead, [AGENTS.md](AGENTS.md) has a command for each claim.
 
 ## The idea
 
@@ -160,7 +160,7 @@ Then open http://localhost:3000.
 
 | Do this | See this |
 |---|---|
-| **Try buying** | Your own practice preorder. Order, choose how many really arrive, and watch it end. About 5 minutes |
+| **Try it with practice money** | Your own practice preorder. Order, choose how many really arrive, and watch it end. About 5 minutes |
 | **Sell something** | Open a real preorder, then open its link in another browser and order from it |
 | **Sell something > Practise first** | The seller's side, with practice buyers who order and answer |
 | **Questions > Who picks the nine? > Check a draw** | Your browser picks the buyers again and opens the answers, then compares them with what's on Stellar |
