@@ -3,34 +3,35 @@
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ink: #111110; /* Ink: words */
-  --color-wall: #f3f2ee; /* Paper: pictures and panels */
-  --color-dim: #dcdbd5;
-  --color-lit: #111110; /* The one thing to press, and yes */
-  --color-tom: #b93c12; /* No, and where things are now */
-  --color-pale: #ededea; /* The ground */
-  --color-fog: #f3f2ee; /* Notes */
-  --color-soft: #5e5e58;
-  --color-rule: #dcdbd5;
+  --color-ink: #17130f; /* Words, and what's done */
+  --color-soft: #6b635b; /* Quieter words */
+  --color-wall: #f7f3ee; /* Panels */
+  --color-rule: #ece6df; /* Thin lines */
+  --color-dim: #e2dad1; /* Not yet */
+  --color-line: #94897e; /* Edges of things to type in */
+  --color-lit: #dc380c; /* The one thing to press, and where things are now */
+  --color-held: #ffe3d8; /* Money that's waiting */
+  --color-yes: #137a4b; /* It came */
+  --color-tom: #c4261d; /* It didn't, and mistakes */
+  --color-warn: #fff0d1; /* Worth knowing before you pay */
   --color-transparent: transparent;
   --color-current: currentColor;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-mono-face), ui-monospace, monospace;
-  --radius-box: 14px;
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --radius-box: 18px;
 }
 
 @layer base {
   html {
-    background: var(--color-pale);
+    background: var(--color-white);
     color: var(--color-ink);
     -webkit-text-size-adjust: 100%;
   }
   h1,
   h2,
   h3 {
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.08;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.06;
     text-wrap: balance;
   }
   a {
@@ -60,26 +61,12 @@
   }
 }
 
-@keyframes light-on {
+/* Something new to look at: a parcel's answer, or a result. Never invisible, even if it's paused. */
+@keyframes pop {
   from {
-    opacity: 0;
+    scale: 0.75;
   }
 }
-.light-on {
-  animation: light-on 0.6s ease-out both;
-}
-
-/* A rubber stamp coming down on the receipt. */
-@keyframes stamp {
-  from {
-    opacity: 0;
-    scale: 1.6;
-  }
-  60% {
-    opacity: 1;
-    scale: 0.95;
-  }
-}
-.stamp {
-  animation: stamp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both;
+.pop {
+  animation: pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

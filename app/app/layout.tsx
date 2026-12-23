@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-mono-face" });
+const instrument = localFont({
+  variable: "--font-instrument",
+  src: [
+    { path: "../fonts/instrument-sans-400.woff2", weight: "400" },
+    { path: "../fonts/instrument-sans-500.woff2", weight: "500" },
+    { path: "../fonts/instrument-sans-600.woff2", weight: "600 700" },
+  ],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://asknine.vercel.app"),
@@ -19,7 +25,7 @@ export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable}`}>
+    <html lang="en" className={instrument.variable}>
       <body className="font-sans">
         <Providers>{children}</Providers>
       </body>
