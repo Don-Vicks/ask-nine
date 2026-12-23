@@ -2,6 +2,12 @@
 
 What was checked, when, and what it found. Newest first. Every entry links to something you can open or run.
 
+## 23 December 2026
+
+### The fake-buyers example, with a longer window
+
+- Preorder [#4](https://asknine.vercel.app/p/4) stops taking orders on 25 December, so `npm run fakes` now opens its preorder for 60 days and was played again on the live site's network: [#11](https://asknine.vercel.app/p/11). It flagged places 4, 5 and 6 of 9, the third through an account in between, and nobody else.
+
 ## 22 December 2026
 
 ### The live site moved to futurenet

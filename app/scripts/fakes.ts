@@ -30,8 +30,9 @@ const { id, hash } = await market.create(seller, {
   bond: 0n,
   places: 20,
   minimum: 20,
-  order_by: BigInt(now() + 3 * 86400),
-  deliver_by: BigInt(now() + 6 * 86400),
+  // Long enough that the warning is still up when someone follows a link to it weeks later.
+  order_by: BigInt(now() + 60 * 86400),
+  deliver_by: BigInt(now() + 75 * 86400),
   grace: 86400n,
   answer_secs: 86400n,
 });
