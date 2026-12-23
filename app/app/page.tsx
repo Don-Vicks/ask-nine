@@ -21,7 +21,7 @@ export default function Landing() {
           <div className="grid items-center gap-10 pb-12 pt-6 sm:pb-20 lg:grid-cols-[1.12fr_1fr] lg:gap-16 lg:pt-8">
             <div>
               <h1 className="text-[50px] leading-[0.95] tracking-[-0.05em] sm:text-[84px] lg:text-[66px] xl:text-[84px]">
-                Pay part now. The rest waits until it comes.
+                Pay now. Most of it waits until it comes.
               </h1>
               <p className="mt-6 max-w-[500px] text-[19px] leading-[1.4] sm:text-[22px]">
                 Preorder clothes from a small shop you don’t know yet. Nine buyers, picked at random, say if theirs
@@ -141,7 +141,8 @@ export default function Landing() {
             <Question ask="What stops a shop faking it?">
               <p>
                 Nobody knows which nine will be asked until after the shop says it’s delivered, and nobody sees an
-                answer until time is up. So a shop can’t know whose word to buy.
+                answer until time is up. So a shop can’t line up the right people before it says so. It could still
+                try to win them over afterwards, and nothing on Stellar can stop that.
               </p>
               <p>
                 It can put up a bond it loses if buyers say no, and we warn buyers when the shop’s own money paid

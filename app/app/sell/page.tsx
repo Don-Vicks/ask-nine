@@ -240,12 +240,12 @@ function Sell({ practice }: { practice: boolean }) {
                 note={`Once ${terms.minimum} people order`}
               />
             )}
-            <Row label="You get when buyers confirm" value={`${dollars(locked)} each`} note="Once 7 of the 9 asked say it came" />
+            <Row label="You get when buyers confirm" value={`${dollars(locked)} each`} note="Once 7 of the 9 asked say it came. If it’s close, more are asked and two in three decide" />
             {terms.bond > 0n && (
               <Row
                 label="Your bond"
                 value={dollars(terms.bond * BigInt(terms.places))}
-                note={`${dollars(terms.bond)} a place, held from now. Back to you when you’re paid. If buyers are refunded after it goes ahead, each gets ${dollars(terms.bond)} of it.`}
+                note={`${dollars(terms.bond)} a place, held from now. Back to you when you’re paid. If buyers are refunded after it goes ahead, each gets ${dollars(terms.bond)} of it. That includes when fewer than ${FEWEST_ANSWERS} answer.`}
               />
             )}
             <Row
@@ -484,7 +484,7 @@ function check(form: Form): Partial<Record<Field, string>> {
   if (!whole("places", 20, 200)) wrong.places = "From 20 to 200.";
   else if (!whole("minimum", 20, Number(form.places)))
     wrong.minimum = form.places === "20" ? "It has to be 20." : `From 20 to ${form.places}.`;
-  if (!whole("share", 0, 50)) wrong.share = "From 0 to 50%.";
+  if (!whole("share", 0, 49)) wrong.share = "From 0 to 49%, so most of it is held.";
   else if (form.bonded === "yes" && (price * Number(form.share) * Number(form.places)) / 100 > 10_000)
     wrong.share = "With a bond, the up-front part for every place can be $10,000 at most for now. Lower it, or turn the bond off.";
   // The contract stops at 90 days, by its own clock. This leaves room for a fast one.
