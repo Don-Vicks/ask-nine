@@ -51,7 +51,7 @@ export const ItemBanner = ({ p }: { p: Preorder }) => (
 /** What this is about, in one line, on screens where something else is the point. */
 export const ItemLine = ({ p }: { p: Preorder }) => (
   <span className="flex min-w-0 items-center gap-3">
-    <span className="size-11 shrink-0 overflow-hidden rounded-[12px] lg:hidden">
+    <span className="size-11 shrink-0 overflow-hidden rounded-[12px] bg-wall lg:hidden">
       <ItemPicture p={p} small />
     </span>
     <span className="min-w-0 leading-tight">
