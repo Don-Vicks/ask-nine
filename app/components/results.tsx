@@ -3,7 +3,7 @@
 // Screens both sides see once nine buyers are being asked.
 import { type ReactNode, useState } from "react";
 import { type Asked, useAsked } from "@/lib/live";
-import { needed, type Preorder } from "@/lib/market";
+import { needed, type Preorder, secondAsk } from "@/lib/market";
 import { timeOf } from "@/lib/drand";
 import { Parcels } from "./parcels";
 import { left, Screen, useNow, when } from "./ui";
@@ -19,7 +19,7 @@ export function Rule({ p, seller = false }: { p: Preorder; seller?: boolean }) {
     <p className="text-[15px] text-soft">
       {p.split || p.batches > 1
         ? `Two in three yes answers pays ${who}. Otherwise buyers get their money back.`
-        : `7 yes pays ${who}. 3 or fewer, and buyers get their money back. In between, 12 more are asked.`}
+        : `7 yes pays ${who}. 3 or fewer, and buyers get their money back. In between, ${secondAsk(p.orders)} more are asked.`}
     </p>
   );
 }
@@ -94,13 +94,13 @@ export function Drawing({
   const out = timeOf(Number(p.round));
   const { now, late } = useWait(out);
   // Empty places: the pick isn't made until the random number is out.
-  const seats = p.split ? 12 : 9;
+  const seats = p.split ? secondAsk(p.orders) : 9;
   return (
     <Screen top={top} actions={actions}>
       <h1 className="text-[32px]">Picking {p.batches ? "more" : "nine"} buyers</h1>
       <p>
         {p.split
-          ? `${p.yes} of ${answers(p)} said it came. That’s short of 7 but more than 3, so up to 12 more buyers will be asked.`
+          ? `${p.yes} of ${answers(p)} said it came. That’s short of 7 but more than 3, so ${secondAsk(p.orders)} more buyers will be asked.`
           : p.batches > 0
             ? "Not everyone replied, so others are being picked."
             : seller
