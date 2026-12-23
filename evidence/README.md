@@ -4,6 +4,11 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ## 23 December 2026
 
+### One of drand's sites was down
+
+- `api.drand.sh` stopped answering: it took a request and returned an error 17 seconds later. The app asked it first and gave it 6 seconds each time, so every draw and every check was slow. `npm run check` took 72 seconds.
+- The app now asks all three of drand's addresses at once and takes the first answer that passes the signature check. The same command took 10 seconds, with `api.drand.sh` still down. The test is `a random number site that never answers, or lies, doesn't hold up the others`.
+
 ### Testnet's storage price, checked again
 
 - Simulated only, nothing sent. Opening a preorder on testnet costs about 1.44 XLM again, and adding a practice buyer 1.14. The same two cost 0.37 and 0.21 on futurenet.
