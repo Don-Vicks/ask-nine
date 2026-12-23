@@ -22,10 +22,11 @@ import {
   tidy,
 } from "./delivery-form";
 import { Fingerprint } from "./fingerprint";
+import { Board } from "./board";
 import { ItemBanner, ItemLine, YourOrder } from "./item";
 import { Parcel } from "./parcels";
 import { ShopMoney } from "./trail";
-import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule, Tally, useGroup, usePart, Went } from "./results";
+import { answers, Counting, Drawing, isSoon, Rule, Tally, useGroup, usePart, Went } from "./results";
 import {
   Button,
   ButtonLink,
@@ -117,7 +118,7 @@ export function BuyerScreen(props: Props) {
   }
   if (p.status === "Drawing") return <Picking p={p} place={place} top={top} practice={practice} foot={foot} />;
   if (p.status === "Asking") {
-    if (now > Number(p.closes)) return <Counting p={p} top={top} actions={foot} />;
+    if (now > Number(p.closes)) return <Counting p={p} you={place} top={top} actions={foot} />;
     return <Asking {...props} {...ways} top={top} now={now} />;
   }
   return <Ended p={p} place={place} top={top} now={now} practice={practice} foot={foot} />;
@@ -238,10 +239,10 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   return (
     <Screen
       picture={<ItemBanner p={p} />}
+      next={order}
       actions={
         <>
           {selling && <Small>This is what buyers see.</Small>}
-          {order}
           <button type="button" className={quietLink} onClick={() => setStep("whatif")}>
             How is it decided?
           </button>
@@ -512,16 +513,19 @@ function Waiting({
   const late = now > Number(t.order_by);
   if (p.orders < t.minimum) {
     return late ? (
-      <Screen picture={<YourOrder p={p} n={place} />} actions={foot}>
+      <Screen top={[<ItemLine key="item" p={p} />]} actions={foot}>
         <h1 className="text-[32px]">Not enough people ordered</h1>
         <p>
           {t.shop} needed {t.minimum} and got {p.orders}. All {dollars(t.price)} is being sent back to you now.
         </p>
       </Screen>
     ) : (
-      <Screen picture={<YourOrder p={p} n={place} short={missing} />} actions={actions}>
+      <Screen top={[<ItemLine key="item" p={p} />]} actions={actions}>
         <h1 className="text-[34px]">You’re in</h1>
-        <Taken p={p} closed={practice} />
+        <p>
+          You’re buyer {place}. {t.minimum - p.orders} more {t.minimum - p.orders === 1 ? "order" : "orders"} and it goes ahead.
+        </p>
+        <Board p={p} you={place} />
         <p>If not enough people order, you get all {dollars(t.price)} back.</p>
         {!practice && <Remind p={p} told={told} email={ready.email} now={now} />}
       </Screen>
@@ -532,7 +536,7 @@ function Waiting({
   const top: Top = [<ItemLine key="item" p={p} />, <Held key="held" amount={locked} />];
   if (now > Number(last)) {
     return (
-      <Screen top={top} picture={<YourOrder p={p} n={place} banner={false} />} actions={foot}>
+      <Screen top={top} actions={foot}>
         <h1 className="text-[32px]">It wasn’t delivered in time</h1>
         <p>Your {dollars(locked)} is being sent back to you now.</p>
       </Screen>
@@ -542,7 +546,6 @@ function Waiting({
   return (
     <Screen
       top={top}
-      picture={<YourOrder p={p} n={place} banner={false} />}
       actions={
         <>
           {!overdue && (
@@ -562,6 +565,7 @@ function Waiting({
           ? `It should have arrived by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, you get ${dollars(locked + t.bond)} back.`
           : `It should arrive by ${day(t.deliver_by)}. Then nine buyers are asked if it came. You might be one.`}
       </p>
+      <Board p={p} you={place} />
       {!practice && <Remind p={p} told={told} email={ready.email} now={now} />}
     </Screen>
   );
@@ -612,7 +616,7 @@ function Picking({
 }) {
   const part = usePart(p, place);
   return (
-    <Drawing p={p} top={top} actions={foot}>
+    <Drawing p={p} you={place} top={top} actions={foot}>
       {!practice && part && (
         <p>{part === "not picked" ? "You could be one of them, so come back in a few minutes." : PART[part]}</p>
       )}
@@ -661,7 +665,7 @@ function Asking({
   if (mine) {
     return (
       <Screen
-        picture={<YourOrder p={p} n={place} news={said ? "came" : undefined} />}
+        top={top}
         actions={
           <>
             <button type="button" className={quietLink} onClick={() => setChanging(true)}>
@@ -675,7 +679,8 @@ function Asking({
           {said === undefined ? "You’ve answered" : `Thanks. You said ${said ? "yes" : "no"}.`}
         </h1>
         {said === undefined && <p>Your answer is sealed until the end, so we can’t show you what you said.</p>}
-        <p>{results}</p>
+        <p>That’s all you need to do. {results}</p>
+        <Board p={p} you={place} />
       </Screen>
     );
   }
@@ -698,7 +703,7 @@ function Asking({
       <p>
         {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. {results}
       </p>
-      <AskedNow p={p} />
+      <Board p={p} you={place} />
       <Rule p={p} />
       <ShopMoney p={p} />
       {signIn && <p>If you ordered this, you could be one of them.</p>}
@@ -753,7 +758,7 @@ function DidItCome({
   return (
     <Screen
       back={busy ? undefined : back}
-      picture={<YourOrder p={p} n={place} news="picked" short />}
+      picture={<YourOrder n={place} />}
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
@@ -821,7 +826,7 @@ function Ended({
           {p.yes} of {answers(p)} buyers said it came. {needed(answers(p), p.split)} were needed, so {t.shop} got
           the held {dollars(locked * BigInt(p.orders))}.
         </p>
-        <Result p={p} />
+        <Board p={p} you={place} />
         <Went>
           <Row label="Paid up front, to make them" value={dollars(t.upfront * BigInt(p.orders))} />
           <Row big label="Released when buyers said yes" value={dollars(locked * BigInt(p.orders))} />
@@ -841,8 +846,8 @@ function Ended({
   if (!p.batches) {
     return (
       <Screen
-        picture={<ItemBanner p={p} />}
-        actions={practice ? <ButtonLink href="/">Done</ButtonLink> : foot}
+        top={top}
+        actions={!practice && foot}
       >
         <h1 className="text-[34px]">
           {place
@@ -850,6 +855,7 @@ function Ended({
             : `Buyers get ${back} back`}
         </h1>
         <p>{whyOff(p, now)}</p>
+        <Board p={p} you={place} />
         {place && spent && <dl>{spent}</dl>}
       </Screen>
     );
@@ -865,7 +871,7 @@ function Ended({
           ? `Only ${answers(p)} of the buyers asked gave an answer. That’s too few to pay the shop.`
           : `${p.yes ? `Only ${p.yes} of ${answers(p)}` : `None of the ${answers(p)}`} buyers said it came. The shop needed ${needed(answers(p), p.split)}, so it wasn’t paid.`}
       </p>
-      <Result p={p} />
+      <Board p={p} you={place} />
       {own && <p>{own}</p>}
       {place ? (
         <dl>

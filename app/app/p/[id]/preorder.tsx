@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useRef } from "react";
 import { BuyerScreen } from "@/components/buyer";
+import { Board } from "@/components/board";
 import { ItemPicture } from "@/components/item";
 import { Parcels } from "@/components/parcels";
 import { PracticeControls } from "@/components/practice";
@@ -50,9 +51,13 @@ function Live({ id }: { id: bigint }) {
   const selling = p.terms.seller === me?.address;
   const run = runs[String(id)];
   const practice = !!run?.practice;
+  // Someone deciding whether to buy sees the product. After that, it's about what's happening.
+  const mine = selling && !asBuyer;
+  const showing = p.status !== "Open" || !!place || mine;
+  const you = mine ? null : p.status === "Asking" && run?.playing && p.asked.includes(run.playing) ? run.playing : place;
   return (
     <Stage
-      picture={<ItemPicture p={p} />}
+      picture={showing ? <Board p={p} you={you} full /> : <ItemPicture p={p} />}
       steps={
         <>
           <PhoneBar practice={practice} />
@@ -63,7 +68,7 @@ function Live({ id }: { id: bigint }) {
       }
       side={run?.practice ? <PracticeControls p={p} run={run} place={place ?? null} /> : <About p={p} />}
     >
-      {selling && !asBuyer ? (
+      {mine ? (
         <SellerScreen p={p} me={me} />
       ) : (
         <BuyerScreen

@@ -10,10 +10,11 @@ import { FEWEST_ANSWERS } from "@/lib/rules";
 import { useSaved } from "@/lib/saved";
 import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing, useReady } from "@/lib/shop";
 import { ItemLine } from "./item";
-import { Places } from "./parcels";
+import { Board } from "./board";
+import { PickEnding } from "./practice";
 import { DescriptionInput, PhotoInput } from "./photo-input";
 import { ShopMoney } from "./trail";
-import { answers, AskedNow, Counting, Drawing, isSoon, Result, Rule, Tally, Went } from "./results";
+import { answers, Counting, Drawing, isSoon, Rule, Tally, Went } from "./results";
 import { Button, ButtonLink, day, Held, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
 
 export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
@@ -54,7 +55,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           {p.sealed} {p.sealed === 1 ? "has" : "have"} answered.{" "}
           {isSoon(p.closes, now) ? `Results in ${left(Number(p.closes), now)}.` : `They have until ${when(p.closes)}.`}
         </p>
-        <AskedNow p={p} />
+        <Board p={p} />
         <Rule p={p} seller />
         <ShopMoney p={p} seller />
         {!practice && <p>You’re only paid if at least {FEWEST_ANSWERS} answer. A reminder helps.</p>}
@@ -67,7 +68,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         top={[<ItemLine key="item" p={p} />]}
         actions={
           <>
-            <ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>
+            {!practice && <ButtonLink href="/sell">Start another preorder</ButtonLink>}
             <Link href={`/p/${p.id}/draw`} className={quietLink}>
               Check who was picked
             </Link>
@@ -79,7 +80,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         <p>
           {p.yes} of {answers(p)} buyers said it came, so the held money is yours.
         </p>
-        <Result p={p} />
+        <Board p={p} />
         <Went>
           <Row label="At the start, to make them" value={first} />
           <Row label="Once buyers said it came" value={all} />
@@ -95,7 +96,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
       top={[<ItemLine key="item" p={p} />]}
       actions={
         <>
-          <ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>
+          {!practice && <ButtonLink href="/sell">Start another preorder</ButtonLink>}
           <Link href={`/p/${p.id}/draw`} className={quietLink}>
             Check who was picked
           </Link>
@@ -112,7 +113,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
           : `You needed ${needed(answers(p), p.split)}`}
         , so the held {all} goes back to your buyers.
       </p>
-      <Result p={p} />
+      <Board p={p} />
       <Went>
         <Row big label="Back to each buyer" value={dollars(p.refund)} />
         {t.upfront > 0n && <Row label="Yours to keep, from the start" value={first} />}
@@ -139,7 +140,7 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
   return (
     <Screen
       top={[<ItemLine key="item" p={p} />]}
-      actions={<ButtonLink href={practice ? "/sell?practice" : "/sell"}>Start another preorder</ButtonLink>}
+      actions={!practice && <ButtonLink href="/sell">Start another preorder</ButtonLink>}
     >
       <h1 className="text-[34px]">
         {late ? "Time ran out" : p.status === "Open" && now > Number(t.order_by) ? "Not enough people ordered" : "It isn’t going ahead"}
@@ -210,7 +211,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
           ? `${more} more by ${day(t.order_by)} and it goes ahead. If not, buyers get all their money back.`
           : `It’s going ahead. ${places} ${places === 1 ? "place" : "places"} left.`}
       </p>
-      <Places taken={p.orders} places={t.places} />
+      <Board p={p} />
       {more > 0 && (
         <NextSteps
           at={0}
@@ -440,7 +441,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
           </>
         }
       >
-        <h1 className="pt-5 text-[34px]">Has everyone got theirs?</h1>
+        <h1 className="text-[34px]">Has everyone got theirs?</h1>
         <p>
           Nine random buyers will be asked. You can only do this once, so wait until they’ve all landed.
         </p>
@@ -455,18 +456,21 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
             <b>In between:</b> {secondAsk(p.orders)} more are asked
           </p>
         </Note>
+        {practice && <PickEnding p={p} />}
       </Screen>
     );
   }
   return (
     <Screen
       top={[<ItemLine key="item" p={p} />]}
+      next={
+        <Button onClick={() => setView("sure")} disabled={busy}>
+          They’ve all been delivered
+        </Button>
+      }
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button onClick={() => setView("sure")} disabled={busy}>
-            They’ve all been delivered
-          </Button>
           {store && !practice && (
             <Button look="line" onClick={addresses} disabled={busy}>
               {busy ? "One moment…" : "See where to send them"}
@@ -479,6 +483,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
       }
     >
       <h1 className="text-[34px]">{late ? "Have they been delivered?" : `${p.orders} sold. Now make them.`}</h1>
+      <Board p={p} />
       {late && (
         <p>
           They were due by {day(t.deliver_by)}. If you don’t say they’re delivered by <b>{when(last)}</b>, buyers get{" "}
@@ -590,7 +595,7 @@ function NextSteps({ steps, at }: { steps: string[]; at: number }) {
         {steps.map((step, i) => (
           <li key={step} className={`flex gap-3 text-base ${i < at ? "text-soft line-through" : ""}`}>
             <span
-              className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${i === at ? "bg-lit text-white" : "bg-wall text-soft"}`}
+              className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${i === at ? "bg-sun text-ink" : "bg-wall text-soft"}`}
             >
               {i + 1}
             </span>

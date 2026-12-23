@@ -6,7 +6,7 @@ import type { Preorder } from "@/lib/market";
 import { Logo } from "./icons";
 import { Nav } from "./ui";
 
-/** One screen. With room to spare, the product fills the space beside it. */
+/** One screen. With room to spare, what's happening fills the space beside it. */
 export function Stage({
   children,
   steps,
@@ -15,7 +15,7 @@ export function Stage({
 }: {
   children: ReactNode;
   steps?: ReactNode;
-  /** Under the screen on a phone. On a wide screen it sits on the picture. */
+  /** Under the screen. */
   side?: ReactNode;
   picture?: ReactNode;
 }) {
@@ -30,23 +30,17 @@ export function Stage({
         <div className="flex w-full flex-1 flex-col">
           {steps}
           {children}
+          {side}
         </div>
-        {picture ? (
-          <div className="contents lg:sticky lg:top-6 lg:order-first lg:block lg:h-[min(760px,calc(100dvh-120px))]">
-            <div className="hidden h-full overflow-hidden rounded-[28px] bg-wall lg:block">{picture}</div>
-            {side}
+        {picture && (
+          <div className="relative hidden h-[max(560px,min(760px,calc(100dvh-120px)))] overflow-hidden rounded-[32px] bg-wall lg:sticky lg:top-6 lg:order-first lg:block">
+            {picture}
           </div>
-        ) : (
-          side
         )}
       </div>
     </div>
   );
 }
-
-/** Where `side` goes when it's on the picture. */
-export const onPicture =
-  "lg:absolute lg:bottom-5 lg:left-5 lg:w-[380px] lg:max-w-[calc(100%-40px)] lg:rounded-[22px] lg:bg-white lg:shadow-[0_6px_20px_rgba(23,19,15,0.1)]";
 
 /** The way home and to your orders, on a phone. Anything wider has the full menu. */
 export function PhoneBar({ practice = false }: { practice?: boolean }) {
@@ -116,7 +110,7 @@ export function Steps({ p }: { p: Preorder }) {
           aria-current={i === at ? "step" : undefined}
           className={`text-[13px] leading-tight ${i === at ? "font-semibold" : "text-soft"}`}
         >
-          <span className={`mb-1.5 block h-1 rounded-full ${i < at || over ? "bg-ink" : i === at ? "bg-lit" : "bg-dim"}`} />
+          <span className={`mb-1.5 block h-1.5 rounded-full ${i < at || over ? "bg-ink" : i === at ? "bg-sun" : "bg-dim"}`} />
           {name}
         </li>
       ))}
@@ -124,18 +118,21 @@ export function Steps({ p }: { p: Preorder }) {
   );
 }
 
-/** Playing the other people. Always in view, and never part of the product itself. */
+/** Playing the other people. In view until it's over, and never part of the product itself. */
 export function Practice({
   title,
   children,
   selling = false,
+  over = false,
 }: {
   title: string;
   children?: ReactNode;
   selling?: boolean;
+  /** Finished, so it waits at the end and leaves the result in view. */
+  over?: boolean;
 }) {
   return (
-    <aside className={`sticky bottom-0 z-10 w-full space-y-3 bg-wall px-6 pb-5 pt-4 text-base font-medium leading-snug sm:static sm:rounded-[22px] sm:py-6 ${onPicture}`}>
+    <aside className={`${over ? "" : "sticky bottom-0 z-10"} space-y-3 bg-wall px-6 pb-5 pt-4 text-base font-medium leading-snug sm:static sm:mx-6 sm:mt-6 sm:rounded-[22px] sm:py-6`}>
       <p className="text-[13px] font-semibold text-soft">{selling ? "Practice: we play the buyers" : "Practice: we play the shop and the other buyers"}</p>
       <h2 className="text-[20px]">{title}</h2>
       {children}

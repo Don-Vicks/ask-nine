@@ -2,15 +2,13 @@
 
 // Screens both sides see once nine buyers are being asked.
 import { type ReactNode, useState } from "react";
-import { type Asked, useAsked } from "@/lib/live";
+import { useAsked } from "@/lib/live";
 import { needed, type Preorder, secondAsk } from "@/lib/market";
 import { timeOf } from "@/lib/drand";
-import { Parcels } from "./parcels";
+import { Board } from "./board";
 import { left, Screen, useNow, when } from "./ui";
 
 export const answers = (p: Preorder) => p.yes + p.no;
-
-const inOrder = (asked: Asked[]) => [...asked].sort((a, b) => a.place - b.place);
 
 /** The rule, said the same way wherever the nine are shown. */
 export function Rule({ p, seller = false }: { p: Preorder; seller?: boolean }) {
@@ -21,19 +19,6 @@ export function Rule({ p, seller = false }: { p: Preorder; seller?: boolean }) {
         ? `Two in three yes answers pays ${who}. Otherwise buyers get their money back.`
         : `7 yes pays ${who}. 3 or fewer, and buyers get their money back. In between, ${secondAsk(p.orders)} more are asked.`}
     </p>
-  );
-}
-
-/** What each buyer who answered said. */
-export function Result({ p }: { p: Preorder }) {
-  const { data: asked = [] } = useAsked(p);
-  const said = inOrder(asked).filter((a) => a.came !== null);
-  if (!said.length) return null;
-  return (
-    <Parcels
-      alt={`${p.yes} said it came, ${p.no} said it didn’t`}
-      parcels={said.map((a) => ({ n: a.place, state: a.came ? "came" : "missing" }))}
-    />
   );
 }
 
@@ -60,14 +45,6 @@ export function usePart(p: Preorder, place: number | null) {
 /** A short time is a countdown. A long one is a date to come back on. */
 export const isSoon = (time: bigint | number, now: number) => Number(time) - now < 90 * 60;
 
-/** The group being asked right now. */
-export function AskedNow({ p }: { p: Preorder }) {
-  const { places: group } = useGroup(p);
-  return (
-    <Parcels alt={`${group.length} buyers being asked`} parcels={group.map((n) => ({ n, state: "asked" }))} />
-  );
-}
-
 const LATE = "Your money is safe, and this carries on by itself.";
 
 /** How long we've been waiting for something due at `time`, with this page open. */
@@ -80,12 +57,14 @@ function useWait(time: number) {
 /** Between "delivered" and the random number coming out. */
 export function Drawing({
   p,
+  you,
   top,
   actions,
   children,
   seller = false,
 }: {
   p: Preorder;
+  you?: number | null;
   top: [ReactNode, ReactNode?];
   actions?: ReactNode;
   children?: ReactNode;
@@ -93,8 +72,6 @@ export function Drawing({
 }) {
   const out = timeOf(Number(p.round));
   const { now, late } = useWait(out);
-  // Empty places: the pick isn't made until the random number is out.
-  const seats = p.split ? secondAsk(p.orders) : 9;
   return (
     <Screen top={top} actions={actions}>
       <h1 className="text-[32px]">Picking {p.batches ? "more" : "nine"} buyers</h1>
@@ -111,10 +88,7 @@ export function Drawing({
       <p className="font-semibold">
         {now < out ? `Ready in ${left(out, now)}` : late < 20 ? "Any second now" : `The random number is late. ${LATE}`}
       </p>
-      <Parcels
-        alt={`${seats} empty places, waiting for buyers to be picked`}
-        parcels={Array.from({ length: seats }, (_, i) => ({ n: i + 1, state: "empty" }))}
-      />
+      <Board p={p} you={you} />
       {children}
     </Screen>
   );
@@ -122,10 +96,12 @@ export function Drawing({
 
 export function Counting({
   p,
+  you,
   top,
   actions,
 }: {
   p: Preorder;
+  you?: number | null;
   top: [ReactNode, ReactNode?];
   actions?: ReactNode;
 }) {
@@ -140,7 +116,7 @@ export function Counting({
       <p>
         {stuck ? `This usually takes seconds. Any that won’t open are left out after ${when(last)}. ${LATE}` : late < 20 ? "A few seconds." : `This is taking longer than usual. ${LATE}`}
       </p>
-      <AskedNow p={p} />
+      <Board p={p} you={you} />
     </Screen>
   );
 }

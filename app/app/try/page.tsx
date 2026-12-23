@@ -2,11 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Parcels } from "@/components/parcels";
+import { Tiles } from "@/components/board";
 import { Button, Oops, Screen } from "@/components/ui";
 import { PhoneBar, Stage } from "@/components/stage";
 import { practicePreorder, sorry } from "@/lib/live";
-import { closeUp } from "@/lib/photos";
 
 /** Sets up a fresh practice preorder, so everyone who tries it gets their own. */
 export default function Try() {
@@ -29,8 +28,16 @@ export default function Try() {
     return () => clearInterval(t);
   });
 
+  const setting = (fill: boolean) => (
+    <Tiles
+      fill={fill}
+      alt="Setting up"
+      tiles={Array.from({ length: 9 }, (_, i) => ({ n: i + 1, state: i < lit ? "shut" : "empty" }))}
+    />
+  );
+
   return (
-    <Stage picture={<img src={closeUp("raincoat", 1400)} alt="" className="h-full w-full object-cover object-top" />}>
+    <Stage picture={<div className="flex h-full flex-col gap-6 bg-sun p-8"><p className="text-[34px] font-semibold leading-none tracking-[-0.03em]">Finding you nine buyers</p><div className="min-h-0 flex-1">{setting(true)}</div></div>}>
       <PhoneBar practice />
       <Screen actions={problem && <Button onClick={start}>Try again</Button>}>
         <h1 className="text-[32px]">Setting up your practice preorder</h1>
@@ -54,10 +61,7 @@ export default function Try() {
         {problem ? (
           <Oops>{problem}</Oops>
         ) : (
-          <Parcels
-            alt="Setting up"
-            parcels={Array.from({ length: 9 }, (_, i) => ({ n: i + 1, state: i < lit ? "shut" : "empty" }))}
-          />
+          <div className="rounded-[24px] bg-sun p-4 lg:hidden">{setting(false)}</div>
         )}
       </Screen>
     </Stage>

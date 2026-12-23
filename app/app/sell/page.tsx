@@ -8,7 +8,7 @@ import { Fingerprint } from "@/components/fingerprint";
 import { DescriptionInput, PhotoInput, Wrong } from "@/components/photo-input";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { Parcel } from "@/components/parcels";
-import { onPicture, PhoneBar, Stage } from "@/components/stage";
+import { PhoneBar, Stage } from "@/components/stage";
 import { Button, day, Note, Oops, quietLink, Row, Screen, Small, Split, useTop } from "@/components/ui";
 import { text } from "@/lib/bytes";
 import { dates, market, openMine, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
@@ -415,7 +415,7 @@ function Preview({
   money: { upfront: bigint; locked: bigint } | null;
 }) {
   return (
-    <div className="relative h-full">
+    <div className="relative h-full bg-sun">
       {photo ? (
         <img src={photo} alt="" className="h-full w-full object-cover object-top" />
       ) : (
@@ -423,7 +423,7 @@ function Preview({
           <Parcel state="shut" className="h-52" />
         </div>
       )}
-      <div className={`p-6 ${onPicture}`}>
+      <div className="absolute bottom-5 left-5 w-[400px] max-w-[calc(100%-40px)] rounded-[24px] bg-white p-6">
         <p className="text-[14px] text-soft">What buyers see</p>
         <div className="mt-1 flex items-baseline justify-between gap-3 text-[22px] font-semibold tracking-[-0.03em]">
           <span className="min-w-0 break-words">{item || "Your item"}</span>

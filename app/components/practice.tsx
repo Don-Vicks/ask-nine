@@ -6,12 +6,39 @@ import { useState } from "react";
 import { now as clock } from "@/lib/clock";
 import { market, sorry } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
-import { type Run, saved, saveRun, STORIES, type Story } from "@/lib/saved";
+import { type Run, saved, saveRun, STORIES, type Story, useSaved } from "@/lib/saved";
 import { useGroup } from "./results";
 import { Practice } from "./stage";
 import { Button, ButtonLink, Oops, quietLink } from "./ui";
 
 const ENDINGS = Object.keys(STORIES) as Story[];
+
+/** For someone practising as the shop: how the pretend buyers will answer. */
+export function PickEnding({ p }: { p: Preorder }) {
+  const { runs } = useSaved();
+  const story = runs[String(p.id)]?.story;
+  return (
+    <div role="group" aria-labelledby="ending" className="space-y-3 rounded-box bg-sun p-4.5">
+      <div>
+        <h2 id="ending" className="text-[19px]">How many really arrived?</h2>
+        <p className="text-[14px]">This is practice, so you choose how the pretend buyers answer.</p>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {ENDINGS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={story === s}
+            onClick={() => saveRun(p.id, { story: s })}
+            className="min-h-12 rounded-full border-[1.5px] border-ink px-2 text-[15px] font-semibold aria-pressed:bg-ink aria-pressed:text-white"
+          >
+            {STORIES[s].label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** One person trying this out has to be everyone else too. Shows up only when there's something to do. */
 export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; place: number | null }) {
@@ -41,35 +68,15 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
     }
     return (
       <Practice selling={selling} title="It needs 20 orders to go ahead. Send in pretend buyers">
-        <Button look="ink" onClick={() => saveRun(p.id, { fillTo: places })}>
+        <Button onClick={() => saveRun(p.id, { fillTo: places })}>
           Send {places - p.orders} buyers
         </Button>
       </Practice>
     );
   }
 
-  if (p.status === "Open" && selling) {
-    return (
-      <Practice selling={selling} title="Pick an ending: how many really arrive?">
-        <p className="text-[14px] text-soft">
-          This decides how the pretend buyers answer. Then tap “They’ve all been delivered”.
-        </p>
-        <div role="group" aria-label="How many really arrive?" className="grid grid-cols-3 gap-2">
-          {ENDINGS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={run.story === s}
-              onClick={() => saveRun(p.id, { story: s })}
-              className="min-h-12 rounded-full border-[1.5px] border-ink px-2 font-semibold aria-pressed:bg-ink aria-pressed:text-white"
-            >
-              {STORIES[s].label}
-            </button>
-          ))}
-        </div>
-      </Practice>
-    );
-  }
+  // Someone selling picks the ending where they say it's delivered.
+  if (p.status === "Open" && selling) return null;
 
   if (p.status === "Open") {
     return (
@@ -77,7 +84,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
         <p className="text-[14px] text-soft">This decides how the pretend buyers answer. Then nine are picked.</p>
         {problem && <Oops>{problem}</Oops>}
         {busy ? (
-          <Button look="ink" disabled>
+          <Button disabled>
             One moment…
           </Button>
         ) : (
@@ -86,7 +93,6 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
               {ENDINGS.map((s) => (
                 <Button
                   key={s}
-                  look="ink"
                   className="px-2!"
                   onClick={() => {
                     saveRun(p.id, { story: s });
@@ -112,8 +118,8 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
 
   if (p.status === "Paid" || p.status === "Refunded") {
     return (
-      <Practice selling={selling} title="That’s it. Try another ending?">
-        <ButtonLink look="ink" href={selling ? "/sell?practice" : "/try"}>
+      <Practice selling={selling} over title="That’s it. Try another ending?">
+        <ButtonLink href={selling ? "/sell?practice" : "/try"}>
           Start again
         </ButtonLink>
         <Link href={selling ? "/try" : "/sell?practice"} className={quietLink}>
@@ -133,7 +139,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
   if (!canStandIn) return null;
   return (
     <Practice selling={selling} title="You weren’t one of the nine. See what they see?">
-      <Button look="ink" onClick={() => saveRun(p.id, { playing: group.places[4] })}>
+      <Button onClick={() => saveRun(p.id, { playing: group.places[4] })}>
         Answer as buyer {group.places[4]}
       </Button>
     </Practice>

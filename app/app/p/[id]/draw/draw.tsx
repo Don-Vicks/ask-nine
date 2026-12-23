@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
-import { answers, AskedNow, Result } from "@/components/results";
+import { DrawTiles } from "@/components/board";
+import { answers } from "@/components/results";
 import { Offline } from "@/components/stage";
 import { Button, ButtonLink, Nav } from "@/components/ui";
 import { checkAll } from "@/lib/check";
@@ -91,7 +92,7 @@ function Checked({ id }: { id: bigint }) {
   return (
     <main className="grid gap-10 pb-16 pt-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14 md:pt-8">
       <div className="self-start md:sticky md:top-6">
-        {over ? <Result p={p} /> : p.status === "Asking" ? <AskedNow p={p} /> : null}
+        <DrawTiles p={p} />
         <p className="mt-5 text-center text-base font-semibold">
           <Link href={`/p/${p.id}`} className="underline">
             Preorder number {String(p.id)}

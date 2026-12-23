@@ -42,8 +42,8 @@ export function ItemPicture({ p, small = false }: { p: Pick<Preorder, "id" | "te
 }
 
 /** The product across the top of a phone. A wide screen has it alongside already. */
-export const ItemBanner = ({ p, short = false }: { p: Preorder; short?: boolean }) => (
-  <div className={`shrink-0 overflow-hidden sm:rounded-[24px] lg:hidden ${short ? "h-[210px]" : "h-[300px]"}`}>
+export const ItemBanner = ({ p }: { p: Preorder }) => (
+  <div className="h-[250px] shrink-0 overflow-hidden sm:rounded-[24px] lg:hidden">
     <ItemPicture p={p} />
   </div>
 );
@@ -61,38 +61,15 @@ export const ItemLine = ({ p }: { p: Preorder }) => (
   </span>
 );
 
-/** Your own order: the product, your number, and anything it needs from you. */
-export const YourOrder = ({
-  p,
-  n,
-  news,
-  short,
-  banner = true,
-}: {
-  p: Preorder;
-  n: number;
-  news?: "picked" | "came";
-  short?: boolean;
-  /** Off where the line at the top shows the product already. */
-  banner?: boolean;
-}) => (
-  <>
-    {banner && <ItemBanner p={p} short={short} />}
-    <div className="px-6 pt-5">
-      <div className="flex items-center gap-3.5 rounded-box bg-wall px-4 py-3">
-        <Parcel state={news === "picked" ? "asked" : (news ?? "shut")} className="h-10" />
-        <span className="flex-1 leading-tight">
-          <span className="block text-[14px] text-soft">Your order</span>
-          <b className="text-[19px] font-semibold">Number {n}</b>
-        </span>
-        {news && (
-          <span
-            className={`pop rounded-full px-3 py-1.5 text-[14px] font-semibold text-white ${news === "came" ? "bg-yes" : "bg-lit"}`}
-          >
-            {news === "came" ? "It came" : "You were picked"}
-          </span>
-        )}
-      </div>
+/** For a buyer who's been picked: which one they are. */
+export const YourOrder = ({ n }: { n: number }) => (
+  <div className="px-6 pt-5">
+    <div className="flex items-center gap-4 rounded-[22px] bg-sun px-5 py-4 leading-tight">
+      <Parcel state="asked" className="h-14" />
+      <span>
+        <b className="block text-[22px] font-semibold tracking-[-0.025em]">You were picked</b>
+        You’re buyer {n}
+      </span>
     </div>
-  </>
+  </div>
 );
