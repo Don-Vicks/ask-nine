@@ -81,7 +81,7 @@ export function Fingerprint({
         </>
       }
     >
-      <div className="mb-5 mt-8 flex size-[104px] items-center justify-center rounded-full bg-held text-lit">
+      <div className="mb-5 mt-8 flex size-[104px] items-center justify-center rounded-full bg-sun text-ink">
         <Icon name="finger" size={58} weight={1.8} />
       </div>
       <h1 className="text-[32px]">

@@ -1,7 +1,7 @@
 // Every buyer is a parcel. It came, it didn't, or they're being asked.
 
-/** Empty: nobody yet. Shut: ordered. Asked: picked to answer. Came or missing: what they said. */
-export type ParcelState = "empty" | "shut" | "asked" | "came" | "missing";
+/** Empty: nobody yet. Shut: ordered. Asked: picked to answer. Sealed: answered, not opened yet. Came or missing: what they said. */
+export type ParcelState = "empty" | "shut" | "asked" | "sealed" | "came" | "missing";
 
 const Box = () => (
   <>
@@ -24,11 +24,12 @@ const Gap = () => (
 const MARKS = {
   came: { fill: "fill-yes", d: "M43 47.5l4.2 4.2 8-9" },
   missing: { fill: "fill-tom", d: "M44.5 42.5l9 9m0-9l-9 9" },
-  asked: { fill: "fill-lit", d: "M45.3 44.5a3.7 3.7 0 1 1 5.3 3.3c-1.1.6-1.6 1.1-1.6 2.2M49 53.2v.1" },
+  sealed: { fill: "fill-ink", d: "M44 46h10v7H44zM46 46v-2.2a3 3 0 0 1 6 0V46" },
+  asked: { fill: "fill-ink", d: "M45.3 44.5a3.7 3.7 0 1 1 5.3 3.3c-1.1.6-1.6 1.1-1.6 2.2M49 53.2v.1" },
 };
 
 export function Parcel({ state, className }: { state: ParcelState; className?: string }) {
-  const mark = state === "came" || state === "missing" || state === "asked" ? MARKS[state] : null;
+  const mark = state === "empty" || state === "shut" ? null : MARKS[state];
   return (
     <svg aria-hidden viewBox="4 6 60 56" className={className}>
       {state === "empty" || state === "missing" ? <Gap /> : <Box />}

@@ -104,7 +104,7 @@ export default function Cheat() {
             <button
               type="button"
               onClick={() => run(1)}
-              className="mt-3.5 min-h-14 w-full rounded-full bg-lit text-[17px] font-semibold text-white"
+              className="mt-3.5 min-h-14 w-full rounded-full bg-ink text-[17px] font-semibold text-white"
             >
               Ask nine buyers at random
             </button>

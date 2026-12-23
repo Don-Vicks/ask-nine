@@ -10,15 +10,15 @@ import { Icon, Logo } from "./icons";
 export { day, left, when } from "@/lib/words";
 
 const LOOKS = {
-  lit: "border-lit bg-lit text-white",
   ink: "border-ink bg-ink text-white",
   line: "border-current bg-transparent",
+  sun: "border-sun bg-sun text-ink",
 };
 const button = (look: keyof typeof LOOKS, extra = "") =>
-  `flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] px-6 py-3 text-center text-[17px] font-semibold leading-tight transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-[0.98] disabled:opacity-50 ${LOOKS[look]} ${extra}`;
+  `flex min-h-[60px] w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] px-6 py-3 text-center text-[17px] font-semibold leading-tight transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-[0.98] disabled:opacity-50 ${LOOKS[look]} ${extra}`;
 
 export function Button({
-  look = "lit",
+  look = "ink",
   icon,
   children,
   className,
@@ -33,7 +33,7 @@ export function Button({
 }
 
 export function ButtonLink({
-  look = "lit",
+  look = "ink",
   className,
   ...rest
 }: ComponentProps<typeof Link> & { look?: keyof typeof LOOKS }) {
@@ -119,18 +119,21 @@ export function Screen({
   back,
   picture,
   children,
+  next,
   actions,
 }: {
   top?: [ReactNode, ReactNode?];
   back?: () => void;
   picture?: ReactNode;
   children: ReactNode;
+  /** The one thing to press, on a long screen. Stays in reach on a phone. */
+  next?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <main className="flex w-full flex-1 flex-col bg-white text-[16px] leading-[1.5] text-ink">
       {(top || back) && (
-        <div className="flex min-h-[66px] items-center justify-between gap-4 px-6 pb-1 pt-3.5 text-base font-semibold">
+        <div className={`flex min-h-[66px] items-center justify-between gap-4 px-6 pb-1 pt-3.5 text-base font-semibold ${back ? "" : "lg:hidden"}`}>
           <div className="flex min-w-0 items-center gap-1">
             {back && (
               <button
@@ -149,7 +152,8 @@ export function Screen({
       )}
       {picture}
       <div className="space-y-4 px-6 pt-5">{children}</div>
-      <div className="mt-auto space-y-2.5 px-6 pb-7 pt-6">{actions}</div>
+      {next && <div className="sticky bottom-0 z-10 mt-auto bg-white px-6 pb-3 pt-4 sm:static sm:pt-6">{next}</div>}
+      <div className={`space-y-2.5 px-6 pb-7 empty:hidden ${next ? "" : "mt-auto pt-6"}`}>{actions}</div>
     </main>
   );
 }
@@ -160,17 +164,17 @@ export const Small = ({ children }: { children: ReactNode }) => (
 
 const navLink = "flex min-h-11 items-center whitespace-nowrap font-medium hover:underline";
 
-export function Nav({ light = false }: { light?: boolean }) {
+export function Nav({ onSun = false }: { onSun?: boolean }) {
   const path = usePathname();
   const at = (href: string) => (path === href ? "page" : undefined);
   return (
     <nav aria-label="Main" className="flex items-center justify-between gap-x-4 py-4 text-base sm:py-5 sm:text-[17px]">
       <Link href="/" className="flex min-h-11 items-center" aria-label="Ask Nine, home">
         <span className="flex whitespace-nowrap sm:hidden">
-          <Logo size={20} light={light} />
+          <Logo size={20} onSun={onSun} />
         </span>
         <span className="hidden sm:flex">
-          <Logo size={26} light={light} />
+          <Logo size={26} onSun={onSun} />
         </span>
       </Link>
       <div className="flex gap-x-4 sm:gap-x-7">

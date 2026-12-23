@@ -3,17 +3,17 @@
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ink: #17130f; /* Words, and what's done */
+  --color-ink: #17130f; /* Words, what's done, and the thing to press */
   --color-soft: #6b635b; /* Quieter words */
   --color-wall: #f7f3ee; /* Panels */
   --color-rule: #ece6df; /* Thin lines */
   --color-dim: #e2dad1; /* Not yet */
   --color-line: #94897e; /* Edges of things to type in */
-  --color-lit: #dc380c; /* The one thing to press, and where things are now */
-  --color-held: #ffe3d8; /* Money that's waiting */
+  --color-sun: #ffc72c; /* Waiting: money that's held, and where things are now */
+  --color-held: #ffeeb8; /* The same, quieter */
   --color-yes: #137a4b; /* It came */
   --color-tom: #c4261d; /* It didn't, and mistakes */
-  --color-warn: #fff0d1; /* Worth knowing before you pay */
+  --color-warn: #ffdfc9; /* Worth knowing before you pay */
   --color-transparent: transparent;
   --color-current: currentColor;
   --font-sans: var(--font-instrument), system-ui, sans-serif;

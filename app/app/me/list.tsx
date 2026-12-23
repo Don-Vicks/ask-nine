@@ -112,7 +112,7 @@ export function List({
                 <span className="block min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-3">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${line.act ? "bg-lit text-white" : "bg-white text-ink"}`}
+                    className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${line.act ? "bg-sun text-ink" : "bg-white text-ink"}`}
                   >
                     {line.act ? "Your turn" : (stage?.name ?? "…")}
                   </span>

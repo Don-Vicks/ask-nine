@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
 /** Nine buyers, and the one being asked. */
-export function Logo({ size = 21, light = false }: { size?: number; light?: boolean }) {
+export function Logo({ size = 21, onSun = false }: { size?: number; onSun?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center font-semibold leading-none tracking-[-0.035em] ${light ? "text-white" : "text-ink"}`}
+      className="inline-flex items-center font-semibold leading-none tracking-[-0.035em] text-ink"
       style={{ fontSize: size, gap: size * 0.38 }}
     >
       <svg aria-hidden viewBox="0 0 34 34" width={size * 0.95} fill="currentColor">
@@ -17,7 +17,7 @@ export function Logo({ size = 21, light = false }: { size?: number; light?: bool
               width={10}
               height={10}
               rx={2.5}
-              className={x === 1 && y === 1 ? "fill-lit" : undefined}
+              className={x === 1 && y === 1 ? (onSun ? "fill-white" : "fill-sun") : undefined}
             />
           )),
         )}
