@@ -18,13 +18,25 @@ The money waits in a [Stellar](https://stellar.org) contract that nobody, not th
 ![App tests](https://img.shields.io/badge/app%20tests-48%20passing-111110)
 [![Attacks checked](https://img.shields.io/badge/attacks%20checked-41-B93C12)](attacks)
 
-**[Live app (test network)](https://asknine.vercel.app)** · [How to run](#how-to-run) · [41 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
+**[Live app (test network)](https://asknine.vercel.app)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [41 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
 
 <img src="docs/images/home.png" alt="The Ask Nine home page" width="880" />
 
 </div>
 
 ---
+
+## Try it in 60 seconds
+
+No wallet, no account, no install. These are finished or open preorders on the live site.
+
+| Open this | See this |
+|---|---|
+| **[A shop that sent nothing](https://asknine.vercel.app/p/2)** | Nine buyers said no. Every buyer got $50 back: the $35 that was held and the shop's $15 bond |
+| **[The check on who was picked](https://asknine.vercel.app/p/1/draw)** | Your browser fetches the public random number, picks the nine again, opens their sealed answers and gets the same result as the contract |
+| **[A shop ordering from itself](https://asknine.vercel.app/p/11)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
+
+Got five minutes? Tap **Try buying** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the vote and the result. To check the code instead, [AGENTS.md](AGENTS.md) has a command for each claim.
 
 ## The idea
 
