@@ -2,7 +2,7 @@ extern crate std;
 
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, IssuerFlags, Ledger},
+    testutils::{Address as _, EnvTestConfig, IssuerFlags, Ledger},
     token::StellarAssetClient,
     vec, String,
 };
@@ -90,7 +90,10 @@ struct World {
 
 impl World {
     fn new(places: u32, minimum: u32) -> World {
-        let env = Env::default();
+        World::with(Env::default(), places, minimum)
+    }
+
+    fn with(env: Env, places: u32, minimum: u32) -> World {
         env.cost_estimate().disable_resource_limits();
         let id = env.register(PreorderContract, ());
         World::start(env, id, places, minimum)
@@ -981,6 +984,91 @@ fn nothing_is_lost_over_the_longest_preorder() {
     let last = &w.buyers[39];
     assert_eq!(w.client().get_orders(last, &0), vec![&w.env, w.p]);
     assert_eq!(w.client().get_sales(&w.seller, &0), vec![&w.env, w.p, 1]);
+}
+
+/// Small numbers that look random and are the same every run, so a failure can be repeated.
+struct Dice(u64);
+
+impl Dice {
+    /// From `low` to `high`, both included.
+    fn roll(&mut self, low: u32, high: u32) -> u32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        low + (self.0 % (high - low + 1) as u64) as u32
+    }
+}
+
+/// 80 made-up preorders, each with its own size, prices, answers and way of ending.
+/// The contract always holds exactly what it owes, and nothing once everyone's paid.
+#[test]
+fn money_in_equals_money_out_however_it_goes() {
+    let mut ended = [0; 2];
+    for run in 1..=80u64 {
+        let mut dice = Dice(run.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let places = dice.roll(MIN_PLACES, 45);
+        let minimum = dice.roll(MIN_PLACES, places);
+        let upfront = dice.roll(0, PRICE as u32 / 2) as i128;
+        let bond = dice.roll(0, upfront as u32) as i128;
+
+        // Too many to keep a record of each one.
+        let env = Env::new_with_config(EnvTestConfig {
+            capture_snapshot_at_drop: false,
+        });
+        let mut w = World::with(env, places, minimum);
+        let staked = bond * places as i128;
+        StellarAssetClient::new(&w.env, &w.token).mint(&w.seller, &staked);
+        let mut t = w.terms(places, minimum);
+        t.upfront = upfront;
+        t.bond = bond;
+        w.p = w.client().create(&t);
+
+        for n in 1..=dice.roll(minimum * 3 / 4, places) as i128 {
+            w.order();
+            let kept = if n >= minimum as i128 {
+                PRICE - upfront
+            } else {
+                PRICE
+            };
+            assert_eq!(w.held(), n * kept + staked, "run {run}, order {n}");
+        }
+        let orders = w.get().orders;
+        let locked = orders as i128 * (PRICE - upfront) + staked;
+
+        if orders < minimum {
+            w.at(t.order_by);
+            w.client().call_off(&w.p);
+        } else if dice.roll(1, 8) == 1 {
+            w.client().cancel(&w.p);
+        } else if dice.roll(1, 8) == 1 {
+            w.at(t.deliver_by + t.grace);
+            w.client().call_off(&w.p);
+        } else {
+            w.deliver();
+            let honest = dice.roll(4, 11);
+            loop {
+                assert_eq!(w.held(), locked, "run {run}");
+                let asked = w.draw().len();
+                let answers = dice.roll(asked / 2, asked);
+                let yes = (0..answers).filter(|_| dice.roll(1, 10) <= honest).count() as u32;
+                if w.reply(yes, answers - yes) != Status::Drawing {
+                    break;
+                }
+            }
+        }
+
+        let paid = w.get().status == Status::Paid;
+        ended[paid as usize] += 1;
+        if !paid {
+            w.refund_all();
+        }
+        assert_eq!(w.held(), 0, "run {run}");
+        let buyers: i128 = w.buyers.iter().map(|b| w.balance(b)).sum();
+        let all = orders as i128 * PRICE + staked;
+        assert_eq!(buyers + w.balance(&w.seller), all, "run {run}");
+    }
+    // Both endings were really tried.
+    assert!(ended.iter().all(|&n| n > 15), "{ended:?}");
 }
 
 // --- Permission ---
