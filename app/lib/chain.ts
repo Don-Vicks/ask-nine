@@ -68,6 +68,12 @@ export const addressOf = (id: Uint8Array) =>
 
 /** How long to keep asking when Stellar is too busy to listen. */
 const BUSY_FOR = 45_000;
+/**
+ * How long to keep going with something a person has signed. When a shop shares its
+ * link, many people pay at once and only one gets in every five seconds or so. It's
+ * inside MINUTES_VALID, after which they'd have to sign again.
+ */
+const CROWDED_FOR = 240_000;
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -187,8 +193,9 @@ export class Chain {
       : op;
 
     // Two people can go for the same place number in the same few seconds, and
-    // one of them misses. Their signature is still good, so go again with it.
-    const giveUp = Date.now() + BUSY_FOR;
+    // one of them misses. Their signature is still good, so go again with it. If the
+    // contract has a real reason to refuse, trying it out first says so.
+    const giveUp = Date.now() + (auth ? CROWDED_FOR : BUSY_FOR);
     for (let misses = 0; ; ) {
       const tx = this.#build(await this.#next(), ready);
       const final = rpc.assembleTransaction(tx, await this.#simulate(tx)).build();
@@ -219,8 +226,8 @@ export class Chain {
         sent.status === "TRY_AGAIN_LATER" ||
         sent.errorResult?.result().switch() === xdr.TransactionResultCode.txBadSeq();
       if (!busy) misses++;
-      if (misses === 4 || Date.now() > giveUp) throw new Error("Stellar didn’t take it. Try again.");
-      await pause(busy ? 3000 : 1000 * misses);
+      if ((!auth && misses === 4) || Date.now() > giveUp) throw new Error("Stellar didn’t take it. Try again.");
+      await pause(busy ? 3000 : 1000 * Math.min(misses, 3) * Math.random());
     }
   }
 

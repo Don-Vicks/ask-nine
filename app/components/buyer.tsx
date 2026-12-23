@@ -345,15 +345,18 @@ function Pay({
   const locked = t.price - t.upfront;
 
   async function pay() {
+    let crowd: ReturnType<typeof setTimeout> | undefined;
     setProblem("");
     try {
       setBusy("Getting your practice money…");
       await topUp(me, t.price);
       setBusy("Paying…");
+      crowd = setTimeout(() => setBusy("Others are ordering too. Hold on…"), 15_000);
       // Until it's saved, the order screen asks for it again. That covers a
       // closed tab, and a payment that went through after we lost touch.
       if (!practice) keepTold(p.id, me.address, "nothing");
       const { place } = await market().order(p.id, me);
+      clearTimeout(crowd);
       if (details) {
         setBusy("Paid. Sending the shop your address…");
         await send(p.id, me, details).catch(() => {});
@@ -362,6 +365,7 @@ function Pay({
       client.setQueryData(["place", String(p.id), me.address, true], place);
       if (runs[String(p.id)]?.practice) saveRun(p.id, { fillTo: t.places });
     } catch (e) {
+      clearTimeout(crowd);
       setProblem(sorry(e));
       setBusy("");
     }
