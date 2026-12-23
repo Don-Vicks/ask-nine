@@ -4,7 +4,40 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ## 23 December 2026
 
-### The live examples, played again for a clothing shop
+### Back on testnet, with the examples played again
+
+- The live app moved back to testnet, so the app, the examples and the proof are in one place. Why: [docs/networks.md](../docs/networks.md).
+- Preorders [#22](https://asknine.vercel.app/p/22) (9 of 9 yes, paid), [#21](https://asknine.vercel.app/p/21) (0 of 9, every buyer refunded $50), [#20](https://asknine.vercel.app/p/20) (5 of 9, then 15 of 21, paid) and [#24](https://asknine.vercel.app/p/24) (a shop ordering from itself: three fakes, all flagged). Every transaction is in the [README](../README.md#every-step-of-the-three-examples-on-stellar), including the one that sends the refunds.
+- `/watch` plays the first three back. `npm run replays 22 21 20` reads them from Stellar into `app/lib/replays.json`; nothing in it is typed by hand.
+- **Found while playing them:** one run stopped because Stellar's testnet server answered "queue full; retry later". The app now waits and asks again (`lib/chain.test.ts`).
+- Preorder numbers in the entries below, up to 22 December, belong to futurenet.
+
+### Notifications
+
+- A buyer can tap **Notify me if I'm picked**. The site sends the notification itself through the browser's own service. The message is empty, so that service learns nothing about the order.
+- Tested in real Chrome against the running app: a buyer signed up with a passkey (a simulated one), ordered from preorder #23 on testnet and turned notifications on. A notification signed by our server code reached Chrome through Google's service in 2.3 seconds. Not tested yet: a real phone, and an iPhone's Home Screen.
+
+### Money in, money out
+
+- A new contract test plays 80 made-up preorders with random sizes, prices, bonds, answers and endings: `cargo test money_in_equals_money_out`. After each step the contract holds exactly what it owes, and nothing once everyone's paid. It found no bugs.
+
+### Another independent review
+
+Three AI reviewers, each given only the repo and the live site. What they found, and what we did:
+
+| Found | What we did |
+|---|---|
+| "Pay part now" was wrong: buyers pay it all when they order, and most of it is held | The headline is now "Pay now. Most of it waits until it comes." |
+| My orders promised a late buyer only the held part, when they'd get the bond too | Fixed in `lib/words.ts` |
+| The refund link showed the count, not the money moving | The table links both |
+| The odds for lying buyers were for a different case than the text said | Worked out again: 28%, not 41% |
+| The odds were only shown for 200 buyers | Added 20, 50 and 100 |
+| The copy said a shop couldn't know whose word to buy, but the picked accounts are public | It now says a shop could try to win them over, and nothing on Stellar stops that |
+| Nobody could tell a buyer they'd been picked | Notifications |
+
+Still open: no outside shop has used it.
+
+### The live examples, played again for a clothing shop (on futurenet)
 
 - The examples on the live site were a rain jacket. They're now an Ankara two-piece from Palmgrove Studio, a made-up Lagos label, to match who Ask Nine is for first. Same contract, same prices.
 - Preorders [#34](https://asknine.vercel.app/p/34) (9 of 9 yes, paid), [#32](https://asknine.vercel.app/p/32) (0 of 9, every buyer refunded $50), [#33](https://asknine.vercel.app/p/33) (split, so 12 more were asked) and [#31](https://asknine.vercel.app/p/31) (a shop ordering from itself: places 4, 5 and 6 of 9 flagged, the third through an account in between).
@@ -18,7 +51,7 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 ### Testnet's storage price, checked again
 
 - Simulated only, nothing sent. Opening a preorder on testnet costs about 1.44 XLM again, and adding a practice buyer 1.14. The same two cost 0.37 and 0.21 on futurenet.
-- The price turns steep when testnet's stored data passes its limit, 11 GB today. It held about 7.7 GB and had grown by about 0.1 GB in the last three hours, so at that pace it gets there in days. The live site stays on futurenet: see [docs/networks.md](../docs/networks.md).
+- The price turns steep when testnet's stored data passes its limit, 11 GB today. It held about 7.7 GB and had grown by about 0.1 GB in the last three hours, so at that pace it gets there in days. The live site stayed on futurenet until that evening: see [docs/networks.md](../docs/networks.md).
 
 ### The fake-buyers example, with a longer window
 
