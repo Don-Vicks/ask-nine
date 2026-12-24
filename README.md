@@ -291,4 +291,4 @@ Stellar smart contracts (soroban-sdk 26), Stellar passkey signatures, the Stella
 
 The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples, practice runs and the home page, always labelled, and the woman sewing on the home page and the page for shops is a stock photo too; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Palmgrove Studio is a made-up shop.
 
-MIT licence.
+Made by Victor Shallangwa. MIT licence.

@@ -48,13 +48,14 @@ const Foot = () => (
         moves to its next step when someone has its page open, or when we check, every morning and evening. A practice
         one only moves while its page is open. Stock photos are from Unsplash.
       </p>
-      <div className="flex gap-x-6">
+      <div className="flex flex-wrap items-center gap-x-6">
         <Link href="/#questions" className={foot}>
           Questions
         </Link>
         <Link href="/shop" className={foot}>
           For shops
         </Link>
+        <p className="sm:ml-auto">Made by Victor Shallangwa</p>
       </div>
     </div>
   </footer>
