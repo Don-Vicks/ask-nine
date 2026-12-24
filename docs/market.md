@@ -23,7 +23,7 @@ Ask Nine is the middle: every order is paid for before the seller makes anything
 
 ## Beyond Lagos
 
-Anywhere people pay for something that doesn't exist yet has the same problem. Kickstarter's own commissioned study found about 9% of funded projects never delivered ([Mollick, Wharton, 2015](https://repository.upenn.edu/mgmt_papers/210); [Fast Company](https://www.fastcompany.com/3055140/how-often-do-kickstarter-projects-fail-to-deliver)). The US FTC's first crowdfunding case was a creator who delivered neither the rewards nor refunds ([FTC, June 2015](https://ftc.gov/news-events/press-releases/2015/06/crowdfunding-project-creator-settles-ftc-charges-deception)), and in another it banned a founder who spent backers' money on himself ([FTC v. iBackPack, 2020](https://www.ftc.gov/enforcement/cases-proceedings/1723115/ibackpack-texas-llc-et-al)). In both FTC cases, backers got their remedy from a regulator, years later. With Ask Nine, the held part never leaves the contract unless buyers say it came.
+Anywhere people pay for something that doesn't exist yet has the same problem. Kickstarter's own commissioned study found about 9% of funded projects never delivered ([Mollick, Wharton, 2015](https://repository.upenn.edu/mgmt_papers/210); [Fast Company](https://www.fastcompany.com/3055140/how-often-do-kickstarter-projects-fail-to-deliver)). With Ask Nine, the held part never leaves the contract unless buyers say it came.
 
 ## How buyers would pay for real
 
@@ -38,3 +38,15 @@ Not built yet. The plan is a small fee on the money released to the shop, around
 A preorder needs at least 20 places, and at least 7 of the picked buyers must answer. A shop with a handful of customers can't use it yet, and a shop whose buyers don't reply is paid less often (see [Chance a cheat is paid](../README.md#chance-a-cheat-is-paid)). Both numbers are fixed in the contract.
 
 The bond asks a lot of a small label too. It's locked when the preorder opens, for every place, and by default it's as much as the upfront part: a shop selling 20 at $50 puts up $300, then gets $300 when the 20th person orders. It's back where it started until buyers confirm. The shop can turn the bond off and keep the cash, and buyers then see that the upfront part isn't covered.
+
+Here's that shop's money at each step, 20 pieces at $50. It's worked out from the rules, not from a real shop:
+
+| | With the bond | Without it |
+|---|---|---|
+| Opens the preorder | Puts up $300 | Nothing |
+| The 20th person orders | Gets $300 | Gets $300 |
+| Has to buy cloth, compared with the day before it opened | $0 | $300 |
+| Buyers say it came | Gets $1,000: the $700 held and its $300 back | Gets $700 |
+| It never delivers | Loses its $300; buyers get all $50 back | Keeps $300; buyers get $35 back |
+
+So the bond is for a shop that has some savings and no name yet. What it buys isn't cash: it's 20 orders already paid in full before any cloth is cut, from people who've never heard of the shop and can see they'd get everything back. A shop that needs its buyers' money to buy the cloth should turn the bond off, and rely on its record or on people who know it.
