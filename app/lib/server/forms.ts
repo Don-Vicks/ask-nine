@@ -78,6 +78,14 @@ export function checkDelivery(body: unknown, sizes: string[] = []): Delivery {
   };
 }
 
+/** Which parcels the shop has sent, or hasn't after all. */
+export function checkSent(body: unknown): { refs: string[]; sent: boolean } {
+  const { refs, sent } = object(body);
+  const good = Array.isArray(refs) && refs.length > 0 && refs.length <= 200 && refs.every((r) => /^[\da-f]{24}$/.test(r));
+  if (!good || typeof sent !== "boolean") throw wrong("That didn’t arrive properly. Try again.");
+  return { refs, sent };
+}
+
 function checkPhoto(photo: unknown) {
   const bad = wrong("That photo didn’t work. Try another one.");
   if (typeof photo !== "string" || !photo.startsWith(JPEG_START)) throw bad;

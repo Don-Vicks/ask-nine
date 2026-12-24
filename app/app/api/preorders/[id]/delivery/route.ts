@@ -3,12 +3,13 @@ import { answers, buyerOnly, idOf, notTooMany, preorder, read, say, whoIs, type 
 import { taking } from "@/lib/market";
 import { shelf } from "@/lib/server/setup";
 
-/** What this buyer gave, so they can check it. */
+/** What this buyer gave, so they can check it, and when the shop sent theirs. */
 export const GET = answers(async (request, context: Route) => {
   const me = whoIs(request);
   const p = await preorder(await idOf(context));
   await buyerOnly(p, me);
-  return say(await shelf().delivery(p.id, me));
+  const [to, sent] = await Promise.all([shelf().delivery(p.id, me), shelf().sentAt(p.id, me)]);
+  return say(to && { ...to, sent });
 });
 
 export const PUT = answers(async (request, context: Route) => {

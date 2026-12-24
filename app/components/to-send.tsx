@@ -4,15 +4,44 @@
 // never by place number, so it can't show the shop who was picked to answer.
 import { useState } from "react";
 import type { Preorder } from "@/lib/market";
-import { type Delivery, useSizes } from "@/lib/shop";
+import { sorry } from "@/lib/live";
+import type { Delivery, Parcel } from "@/lib/shop";
 import { countSizes } from "@/lib/sizes";
-import { Button, Note, Oops, Screen, Small } from "./ui";
+import { Icon } from "./icons";
+import { Button, day, Note, Oops, Screen, Small } from "./ui";
 
-export function ToSend({ p, list, back }: { p: Preorder; list: Delivery[]; back: () => void }) {
-  const { sizes } = useSizes(p.id);
+export function ToSend({
+  p,
+  list,
+  sizes,
+  practice,
+  tick,
+  back,
+}: {
+  p: Preorder;
+  list: Parcel[];
+  sizes: string[];
+  practice: boolean;
+  /** Saves that these were sent, or weren't after all. */
+  tick: (refs: string[], sent: boolean) => Promise<unknown>;
+  back: () => void;
+}) {
+  const [saving, setSaving] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState("");
   const missing = p.orders - list.length;
+  const waiting = list.filter((d) => !d.sent).map((d) => d.ref);
+
+  async function mark(refs: string[], sent: boolean) {
+    setSaving(refs);
+    setProblem("");
+    try {
+      await tick(refs, sent);
+    } catch (e) {
+      setProblem(sorry(e));
+    }
+    setSaving([]);
+  }
 
   async function copy() {
     try {
@@ -49,7 +78,10 @@ export function ToSend({ p, list, back }: { p: Preorder; list: Delivery[]; back:
         )
       }
     >
-      <h1 className="text-[32px]">Who to send them to</h1>
+      <h1 className="text-[32px]">
+        {waiting.length === list.length ? "Who to send them to" : `${list.length - waiting.length} of ${list.length} sent`}
+      </h1>
+      {practice && <p>These are made-up buyers. Yours would be here once orders close.</p>}
       {missing > 0 && (
         <Note>
           <p>
@@ -61,11 +93,28 @@ export function ToSend({ p, list, back }: { p: Preorder; list: Delivery[]; back:
         </Note>
       )}
       {sizes.length > 0 && <CuttingList sizes={sizes} list={list} />}
+      {list.length > 0 && <p>Tick each one when you send it. That buyer sees it’s on the way.</p>}
       <ul>
-        {list.map((d, i) => (
-          <li key={i} className="flex items-start justify-between gap-4 border-b border-rule py-3.5 last:border-0">
-            <span className="min-w-0 break-words">
+        {list.map((d) => (
+          <li key={d.ref} className="flex items-start gap-3 border-b border-rule py-3.5 last:border-0">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={!!d.sent}
+              aria-label={`Sent to ${d.name}`}
+              disabled={saving.length > 0}
+              onClick={() => mark([d.ref], !d.sent)}
+              className="-m-2 flex size-11 shrink-0 items-center justify-center"
+            >
+              <span
+                className={`flex size-7 items-center justify-center rounded-[9px] border-[1.5px] ${d.sent ? "border-yes bg-yes text-white" : "border-line"} ${saving.includes(d.ref) ? "opacity-40" : ""}`}
+              >
+                {d.sent && <Icon name="tick" size={18} />}
+              </span>
+            </button>
+            <span className="min-w-0 flex-1 break-words">
               <b>{d.name}</b>
+              {d.sent && <span className="text-[15px] text-soft"> · sent {day(BigInt(d.sent))}</span>}
               <span className="block whitespace-pre-line">{d.address}</span>
               {d.phone && <span className="block">{d.phone}</span>}
             </span>
@@ -73,7 +122,12 @@ export function ToSend({ p, list, back }: { p: Preorder; list: Delivery[]; back:
           </li>
         ))}
       </ul>
-      {list.length > 0 && <Small>Only use these to send the orders.</Small>}
+      {waiting.length > 0 && (
+        <Button look="line" onClick={() => mark(waiting, true)} disabled={saving.length > 0}>
+          {waiting.length === list.length ? "Mark them all as sent" : `Mark the other ${waiting.length} as sent`}
+        </Button>
+      )}
+      {list.length > 0 && !practice && <Small>Only use these to send the orders.</Small>}
     </Screen>
   );
 }
@@ -103,10 +157,10 @@ function CuttingList({ sizes, list }: { sizes: string[]; list: Delivery[] }) {
 }
 
 /** A buyer could type something a spreadsheet would run. A quote mark in front makes it plain words. */
-function spreadsheet(list: Delivery[], sized: boolean) {
+function spreadsheet(list: Parcel[], sized: boolean) {
   const cell = (s = "") => `"${(/^\s*[=+\-@]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`;
-  const row = (d: Delivery) => [d.name, ...(sized ? [d.size] : []), d.address, d.phone];
-  const rows = [["Name", ...(sized ? ["Size"] : []), "Address", "Phone"], ...list.map(row)];
+  const row = (d: Parcel) => [d.name, ...(sized ? [d.size] : []), d.address, d.phone, d.sent ? "Yes" : ""];
+  const rows = [["Name", ...(sized ? ["Size"] : []), "Address", "Phone", "Sent"], ...list.map(row)];
   // The first character tells Excel it isn't only English letters.
   return `\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}`;
 }

@@ -1,6 +1,6 @@
-import { Refused } from "@/lib/server/forms";
-import { answers, idOf, preorder, say, sellerOnly, whoIs, type Route } from "@/lib/server/http";
-import { taking } from "@/lib/market";
+import { checkSent, Refused } from "@/lib/server/forms";
+import { answers, idOf, notTooMany, preorder, read, say, sellerOnly, whoIs, type Route } from "@/lib/server/http";
+import { type Preorder, taking } from "@/lib/market";
 import { shelf } from "@/lib/server/setup";
 
 /**
@@ -12,10 +12,26 @@ import { shelf } from "@/lib/server/setup";
 export const GET = answers(async (request, context: Route) => {
   const me = whoIs(request);
   const p = await preorder(await idOf(context));
+  shopSending(p, me);
+  return say(await shelf().parcels(p.id));
+});
+
+/** Ticks parcels off as sent, or takes the tick away. Each buyer sees their own. */
+export const PUT = answers(async (request, context: Route) => {
+  const me = whoIs(request);
+  const id = await idOf(context);
+  await notTooMany(request, "tick", 600);
+  const { refs, sent } = checkSent(await read(request, 8192));
+  const p = await preorder(id);
+  shopSending(p, me);
+  if (p.status !== "Open") throw new Refused(409, "You’ve said they’re delivered, so this can’t change now.");
+  await shelf().markSent(p, refs, sent, Date.now() / 1000);
+  return say({ ok: true });
+});
+
+function shopSending(p: Preorder, me: string) {
   sellerOnly(p, me);
   if (p.orders < p.terms.minimum) throw new Refused(409, "You’ll get the addresses once enough people have ordered.");
   if (taking(p, Date.now() / 1000)) throw new Refused(409, "You’ll get the addresses when orders close.");
   if (p.status === "Refunded") throw new Refused(409, "Buyers got their money back, so there’s nothing to send.");
-  const { buyers } = await shelf().people(p.id);
-  return say([...buyers.values()].sort((a, b) => a.name.localeCompare(b.name) || a.address.localeCompare(b.address)));
-});
+}

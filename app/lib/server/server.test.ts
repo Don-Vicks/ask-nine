@@ -7,9 +7,11 @@ import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { newBrowserKey, sign } from "../account.ts";
 import { text, toBase64url, toHex } from "../bytes.ts";
-import { checkDelivery, checkListing, plainJpeg, Refused } from "./forms.ts";
+import type { Preorder } from "../market.ts";
+import { checkDelivery, checkListing, checkSent, plainJpeg, Refused } from "./forms.ts";
 import { proofOf } from "./proof.ts";
 import { Secrets } from "./secrets.ts";
+import { Shelf } from "./shelf.ts";
 import { fileStore, postgresStore, redisStore } from "./store.ts";
 import { signedHere } from "./webauthn.ts";
 
@@ -124,6 +126,34 @@ test("sizes are the shop's to set, and a buyer picks one of them", () => {
   assert.equal(checkDelivery({ ...to, size: "M" }, ["S", "M"]).size, "M");
   assert.equal(checkDelivery({ ...to, size: "M" }).size, undefined);
   for (const size of [undefined, "", "XL", ["M"]]) assert.throws(() => checkDelivery({ ...to, size }, ["S", "M"]), Refused);
+});
+
+test("the shop ticks parcels off without learning whose account is whose", async () => {
+  const own = mkdtempSync(join(tmpdir(), "ask-nine-"));
+  after(() => rmSync(own, { recursive: true }));
+  const shelf = new Shelf(fileStore(own), new Secrets("one"), "MARKET");
+  const p = { id: 1n, terms: { deliver_by: 9_000_000_000n, grace: 0n } } as Preorder;
+  // Bob ordered first, but the list goes by name.
+  await shelf.saveDelivery(p, "BUYER1", { name: "Bob", address: "2 Sample Street", size: "L" });
+  await shelf.saveDelivery(p, "BUYER2", { name: "Ada", address: "1 Sample Street", size: "S" });
+  const [ada, bob] = await shelf.parcels(1n);
+  assert.deepEqual([ada.name, ada.size, ada.sent, bob.name], ["Ada", "S", null, "Bob"]);
+  assert.ok(!JSON.stringify([ada, bob]).includes("BUYER"));
+
+  await shelf.markSent(p, [ada.ref, "0".repeat(24)], true, 1000);
+  assert.deepEqual((await shelf.parcels(1n)).map((d) => d.sent), [1000, null]);
+  assert.equal(await shelf.sentAt(1n, "BUYER2"), 1000);
+  assert.equal(await shelf.sentAt(1n, "BUYER1"), null);
+  await shelf.markSent(p, [ada.ref], false, 2000);
+  assert.equal(await shelf.sentAt(1n, "BUYER2"), null);
+  // The same buyer in another preorder can't be matched up.
+  await shelf.saveDelivery({ ...p, id: 2n }, "BUYER2", { name: "Ada", address: "1 Sample Street" });
+  assert.notEqual((await shelf.parcels(2n))[0].ref, ada.ref);
+
+  assert.deepEqual(checkSent({ refs: [ada.ref], sent: true }), { refs: [ada.ref], sent: true });
+  for (const bad of [{}, { refs: [], sent: true }, { refs: ["BUYER1"], sent: true }, { refs: [ada.ref], sent: 1 }, { refs: [5], sent: true }]) {
+    assert.throws(() => checkSent(bad), Refused);
+  }
 });
 
 test("files keep things until they're due to go", async () => {

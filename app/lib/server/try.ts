@@ -105,7 +105,7 @@ await refused("an order with no size", 400, shop.saveDelivery(buyer, id, { ...AD
 await refused("a size the shop doesn’t make", 400, shop.saveDelivery(buyer, id, { ...ADDRESS, size: "XXL" }));
 await shop.saveDelivery(buyer, id, { ...ADDRESS, size: "S" });
 await shop.saveDelivery(buyer, id, ADDRESS);
-assert.deepEqual(await shop.myDelivery(buyer, id), ADDRESS);
+assert.deepEqual(await shop.myDelivery(buyer, id), { ...ADDRESS, sent: null });
 ok("a buyer's address is saved right after ordering");
 await refused("a stranger saving an address", 403, shop.saveDelivery(stranger, id, ADDRESS));
 await refused("a stranger reading one", 403, shop.myDelivery(stranger, id));
@@ -117,7 +117,9 @@ await shop.saveDelivery(second, id, { ...ADDRESS, name: "Ann Sample" });
 
 for (let p = (await market.preorder(id))!; p.orders < 20; p = (await market.preorder(id))!) await market.fill(p);
 const list = await shop.getDeliveries(seller, id);
-assert.deepEqual(list, [{ ...ADDRESS, name: "Ann Sample" }, ADDRESS]);
+assert.deepEqual(list.map(({ ref: _, ...rest }) => rest), [{ ...ADDRESS, name: "Ann Sample", sent: null }, { ...ADDRESS, sent: null }]);
+const all = JSON.stringify(list);
+assert.ok(![buyer, second].some((b) => all.includes(b.address)));
 ok("it's going ahead, and the shop gets the addresses in name order and nothing else");
 await refused("changing size once orders have closed", 409, shop.saveDelivery(buyer, id, { ...ADDRESS, size: "L" }));
 await refused("a buyer asking for everyone's", 403, shop.getDeliveries(buyer, id));
@@ -127,6 +129,16 @@ for (const token of ["", "made.up.token", `${seller.address}.9999999999.${"A".re
   assert.equal((await open("deliveries", token)).status, 401);
 }
 ok("a made-up token is refused");
+
+// Sending them out
+await refused("a buyer ticking parcels off", 403, shop.markSent(buyer, id, [list[1].ref], true));
+await shop.markSent(seller, id, [list[1].ref], true);
+assert.deepEqual((await shop.getDeliveries(seller, id)).map((d) => !!d.sent), [false, true]);
+assert.ok((await shop.myDelivery(buyer, id))!.sent);
+assert.equal((await shop.myDelivery(second, id))!.sent, null);
+ok("the shop ticks one off as sent, and only that buyer is told");
+await shop.markSent(seller, id, [list[1].ref], false);
+assert.equal((await shop.myDelivery(buyer, id))!.sent, null);
 
 // Moving on, with nobody's page open
 await market.delivered(id, seller);

@@ -9,7 +9,8 @@ import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { useSaved } from "@/lib/saved";
 import { readSizes, sizesProblem } from "@/lib/sizes";
-import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing, useReady } from "@/lib/shop";
+import { PRETEND_SIZES, pretendParcels } from "@/lib/pretend";
+import { getDeliveries, markSent, nudge, type Parcel, photoUrl, saveListing, useListing, useReady, useSizes } from "@/lib/shop";
 import { ItemLine } from "./item";
 import { Board } from "./board";
 import { PickEnding } from "./practice";
@@ -395,8 +396,10 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
   const client = useQueryClient();
   const now = useNow();
   const { store } = useReady();
-  const [view, setView] = useState<"making" | "sure" | "cancel">("making");
-  const [list, setList] = useState<Delivery[] | null>(null);
+  const [view, setView] = useState<"making" | "list" | "sure" | "cancel">("making");
+  const { sizes } = useSizes(p.id);
+  // Kept after they go back, so we can say if any aren't ticked off.
+  const [list, setList] = useState<Parcel[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const { terms: t } = p;
@@ -404,7 +407,8 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
   const backEach = each + t.bond;
   const last = t.deliver_by + t.grace;
   const late = now > Number(t.deliver_by);
-  useTop(view, list);
+  useTop(view);
+  const unsent = list?.filter((d) => !d.sent).length ?? 0;
   const all = dollars(each * BigInt(p.orders));
 
   async function ask() {
@@ -425,14 +429,33 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
     setBusy(true);
     setProblem("");
     try {
-      setList(await getDeliveries(me, p.id));
+      if (practice) setList((l) => l ?? pretendParcels(p.orders));
+      else setList(await getDeliveries(me, p.id));
+      setView("list");
     } catch (e) {
       setProblem(sorry(e));
     }
     setBusy(false);
   }
 
-  if (list) return <ToSend p={p} list={list} back={() => setList(null)} />;
+  async function tick(refs: string[], sent: boolean) {
+    if (!practice) await markSent(me, p.id, refs, sent);
+    const at = sent ? Math.floor(Date.now() / 1000) : null;
+    setList((l) => l && l.map((d) => (refs.includes(d.ref) ? { ...d, sent: at } : d)));
+  }
+
+  if (view === "list" && list) {
+    return (
+      <ToSend
+        p={p}
+        list={list}
+        sizes={practice ? PRETEND_SIZES : sizes}
+        practice={practice}
+        tick={tick}
+        back={() => setView("making")}
+      />
+    );
+  }
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("making")} />;
   if (view === "sure") {
     return (
@@ -454,6 +477,12 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
         <p>
           Nine random buyers will be asked. You can only do this once, so wait until they’ve all landed.
         </p>
+        {unsent > 0 && unsent < p.orders && (
+          <Oops>
+            {unsent} {unsent === 1 ? "isn’t" : "aren’t"} ticked as sent. If {unsent === 1 ? "it hasn’t" : "they haven’t"} gone
+            out yet, wait.
+          </Oops>
+        )}
         <Note>
           <p>
             <b>7 or more say yes:</b> you get {all}
@@ -480,7 +509,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          {store && !practice && (
+          {(store || practice) && (
             <Button look="line" onClick={addresses} disabled={busy}>
               {busy ? "One moment…" : "See who to send them to"}
             </Button>

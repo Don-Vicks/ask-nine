@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
@@ -8,7 +8,7 @@ import { market, onlyHere, openMine, sorry, topUp, useBalance, useRefunded } fro
 import { dollars, needed, type Preorder, secondAsk, taking } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
-import { bellState, myDelivery, nudge, saveDelivery, session, turnOnBell, useListing, useReady, useSizes } from "@/lib/shop";
+import { bellState, myDelivery, nudge, saveDelivery, session, turnOnBell, useListing, useReady, useSizes, whenSent } from "@/lib/shop";
 import {
   BLANK,
   DeliveryForm,
@@ -471,6 +471,13 @@ function Waiting({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   useTop(editing);
+  const { data: sent } = useQuery({
+    queryKey: ["sent", String(p.id), me.address],
+    queryFn: () => whenSent(me, p.id),
+    enabled: asks && p.orders >= t.minimum && !taking(p, now),
+    refetchInterval: 60_000,
+    retry: false,
+  });
 
   async function edit() {
     setProblem("");
@@ -478,7 +485,10 @@ function Waiting({
     try {
       if (!details.draft.address) {
         const kept = await myDelivery(me, p.id);
-        if (kept) details.change({ ...BLANK, ...kept });
+        if (kept) {
+          const { sent: _, ...to } = kept;
+          details.change({ ...BLANK, ...to });
+        }
       }
       setEditing(true);
     } catch (e) {
@@ -587,6 +597,13 @@ function Waiting({
           ? `It should have arrived by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, you get ${dollars(locked + t.bond)} back.`
           : `It should arrive by ${day(t.deliver_by)}. Then nine buyers are asked if it came. You might be one.`}
       </p>
+      {sent && (
+        <Note>
+          <p>
+            <b>The shop says it sent yours on {day(BigInt(sent))}.</b>
+          </p>
+        </Note>
+      )}
       <Board p={p} you={place} />
       {!practice && <Remind p={p} me={me} told={told} now={now} />}
     </Screen>

@@ -21,6 +21,11 @@ export type NewListing = {
 };
 /** Where to send it. Only that preorder's seller can read these. */
 export type Delivery = { name: string; address: string; phone?: string; email?: string; size?: string };
+/**
+ * One line of the shop's list. `ref` stands in for the buyer: it lets the shop tick
+ * a parcel off without learning which account, and so which place, it belongs to.
+ */
+export type Parcel = Delivery & { ref: string; /** When the shop sent it, as a unix time. */ sent: number | null };
 /** What the server has been set up to do. */
 export type Ready = { store: boolean; email: boolean; /** The key notifications come from. Null when they can't be sent. */ bell: string | null };
 
@@ -101,7 +106,9 @@ export const saveListing = (me: Person, id: bigint, listing: NewListing) =>
 export const saveDelivery = (me: Person, id: bigint, to: Delivery) =>
   as<{ ok: true }>(me, `/preorders/${id}/delivery`, "PUT", to);
 /** What this buyer gave, so they can check or change it. */
-export const myDelivery = (me: Person, id: bigint) => as<Delivery | null>(me, `/preorders/${id}/delivery`);
+export const myDelivery = (me: Person, id: bigint) => as<(Delivery & Pick<Parcel, "sent">) | null>(me, `/preorders/${id}/delivery`);
+/** When the shop sent this buyer's, if this browser can ask without a fingerprint. */
+export const whenSent = async (me: Person, id: bigint) => (kept(me) ? ((await myDelivery(me, id))?.sent ?? null) : null);
 const saveBell = (me: Person, id: bigint, endpoint: string) =>
   as<{ ok: true }>(me, `/preorders/${id}/bell`, "PUT", { endpoint });
 
@@ -138,7 +145,9 @@ export async function turnOnBell(me: Person, id: bigint, key: string) {
   }
 }
 /** Seller only. In name order, never by place number, so nobody learns who was picked. */
-export const getDeliveries = (me: Person, id: bigint) => as<Delivery[]>(me, `/preorders/${id}/deliveries`);
+export const getDeliveries = (me: Person, id: bigint) => as<Parcel[]>(me, `/preorders/${id}/deliveries`);
+export const markSent = (me: Person, id: bigint, refs: string[], sent: boolean) =>
+  as<{ ok: true }>(me, `/preorders/${id}/deliveries`, "PUT", { refs, sent });
 /** Tells the server something may have changed. It looks on Stellar itself, then emails whoever's waiting. */
 export const nudge = (id: bigint) => call<{ ok: true }>(`/preorders/${id}/nudge`, { method: "POST" }).catch(() => null);
 

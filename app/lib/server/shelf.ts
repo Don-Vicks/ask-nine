@@ -2,7 +2,7 @@
 // preorder contract, so a new contract starts with nothing.
 import { createHash } from "node:crypto";
 import type { Preorder } from "../market.ts";
-import type { Delivery, Listing } from "../shop.ts";
+import type { Delivery, Listing, Parcel } from "../shop.ts";
 import type { Secrets } from "./secrets.ts";
 import type { Store } from "./store.ts";
 
@@ -69,6 +69,29 @@ export class Shelf {
     const locked = await this.store.getIn(this.#at("people", id), buyer);
     return locked && this.#unlock<Delivery>(id, buyer, locked);
   }
+  /** The shop's list, in name order, with nothing that says which account or place is whose. */
+  async parcels(id: bigint): Promise<Parcel[]> {
+    const [{ buyers }, sent] = await Promise.all([this.people(id), this.store.all(this.#at("parcels", id))]);
+    return [...buyers]
+      .map(([buyer, to]) => ({ ...to, ref: this.#ref(id, buyer), sent: Number(sent[buyer]) || null }))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.address.localeCompare(b.address) || a.ref.localeCompare(b.ref));
+  }
+  async markSent(p: Preorder, refs: string[], sent: boolean, now: number) {
+    const { buyers } = await this.people(p.id);
+    const at = this.#at("parcels", p.id);
+    const those = [...buyers.keys()].filter((buyer) => refs.includes(this.#ref(p.id, buyer)));
+    await Promise.all(
+      those.map((buyer) =>
+        sent ? this.store.setIn(at, buyer, String(Math.floor(now)), gone(p)) : this.store.removeIn(at, buyer),
+      ),
+    );
+  }
+  async sentAt(id: bigint, buyer: string) {
+    return Number(await this.store.getIn(this.#at("parcels", id), buyer)) || null;
+  }
+  #ref(id: bigint, buyer: string) {
+    return this.secrets.alias(`${this.#at("parcels", id)}:${buyer}`);
+  }
   /** An empty email takes away the one that's there. */
   async saveSellerEmail(p: Preorder, email: string) {
     if (email) await this.#lock(p, SELLER, email);
@@ -111,6 +134,7 @@ export class Shelf {
   async finish(id: bigint, now: number) {
     await this.store.forgetAt(this.#at("people", id), Math.floor(now) + KEEP_AFTER_END);
     await this.store.forgetAt(this.#at("bells", id), Math.floor(now) + KEEP_AFTER_END);
+    await this.store.forgetAt(this.#at("parcels", id), Math.floor(now) + KEEP_AFTER_END);
     await this.store.removeIn(this.#at("live"), String(id));
   }
 
