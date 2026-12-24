@@ -194,7 +194,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className={`${section} grid gap-6 lg:grid-cols-[1fr_1.7fr] lg:gap-14`}>
+        <section id="questions" className={`${section} scroll-mt-6 grid gap-6 lg:grid-cols-[1fr_1.7fr] lg:gap-14`}>
           <h2 className={heading}>Questions</h2>
           <div>
             <Question ask="Who holds the money?">
@@ -265,7 +265,7 @@ export default function Landing() {
           </ButtonLink>
           <div className="mt-16 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-[15px]">
             <Logo size={22} onSun />
-            <p>Runs on Stellar’s test network, with practice money. Photos from Unsplash.</p>
+            <p>You pay with practice money. Photos from Unsplash.</p>
           </div>
         </div>
       </footer>

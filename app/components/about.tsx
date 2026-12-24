@@ -18,7 +18,7 @@ export function About({ p }: { p: Preorder }) {
     <aside className="mx-6 border-t border-rule pb-6 pt-4 text-[15px] lg:pb-0">
       {over && p.batches > 0 && <Happened p={p} />}
       <b className="font-semibold">Preorder {String(p.id)} runs on Stellar</b>
-      <p className="mt-1 text-soft">The rules hold the money. The shop can’t move it, and neither can we.</p>
+      <p className="mt-1 text-soft">The shop can’t move the held money, and neither can we.</p>
       <div className="mt-1 flex flex-wrap gap-x-5">
         {/* A finished one has this on the screen above. */}
         {!over && (
