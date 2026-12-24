@@ -77,6 +77,11 @@ const BUSY_FOR = 45_000;
  */
 const CROWDED_FOR = 240_000;
 
+/** How long to wait for one answer. A lost connection can stay open for good, and hold up everything after it. */
+const ANSWER_MS = 15_000;
+/** How long to keep asking for one thing. */
+const ASK_FOR = 30_000;
+
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** What Stellar's servers answer when they have too much to do: "queue full; retry later". */
@@ -84,13 +89,14 @@ const QUEUE_FULL = -32004;
 
 /** Tries again when the connection drops, or the server's busy. Asking Stellar twice does no harm. */
 export async function steady<T>(ask: () => Promise<T>): Promise<T> {
+  const until = Date.now() + ASK_FOR;
   for (let wait = 500; ; wait *= 2) {
     try {
       return await ask();
     } catch (e) {
       const offline = e instanceof Error && "isAxiosError" in e;
       const busy = (e as { code?: unknown } | null)?.code === QUEUE_FULL;
-      if (!(offline || busy) || wait > 8000) throw e;
+      if (!(offline || busy) || Date.now() + wait > until) throw e;
       await pause(wait);
     }
   }
@@ -107,9 +113,16 @@ export class Chain {
   /** Where our last change landed. Some servers run behind others. */
   #ledger = 0;
 
-  constructor(network: Network, payerSecret: string) {
+  constructor(network: Network, payerSecret: string, answerMs = ANSWER_MS) {
     this.network = network;
     this.server = new rpc.Server(network.rpc);
+    // Its own timeout option does nothing.
+    this.server.httpClient.defaults.timeout = answerMs;
+    // One that starts and then stalls comes back empty, not as an error.
+    this.server.httpClient.interceptors.response.use((r) => {
+      if (!r.data) throw Object.assign(new Error("The answer was cut off."), { isAxiosError: true });
+      return r;
+    });
     this.#payer = Keypair.fromSecret(payerSecret);
   }
 
@@ -204,10 +217,20 @@ export class Chain {
       final.sign(this.#payer);
       // Looked up again next time, unless this goes through.
       this.#sequence = null;
-      const sent = await steady(() => this.server.sendTransaction(final));
-      if (sent.status === "PENDING" || sent.status === "DUPLICATE") {
+      let asks = 0;
+      const sent = await steady(() => {
+        asks++;
+        return this.server.sendTransaction(final);
+      });
+      const taken = sent.status === "PENDING" || sent.status === "DUPLICATE";
+      // Refused, but we asked more than once: the first may have gone through, with the answer lost on the way back.
+      const maybe = !taken && asks > 1;
+      if (taken || maybe) {
         const done = await steady(() =>
-          this.server.pollTransaction(sent.hash, { attempts: SECONDS_VALID + 15, sleepStrategy: () => 1000 }),
+          this.server.pollTransaction(sent.hash, {
+            attempts: SECONDS_VALID + 15,
+            sleepStrategy: () => 1000,
+          }),
         );
         if (done.status === rpc.Api.GetTransactionStatus.SUCCESS) {
           this.#sequence = final.sequence;
@@ -218,10 +241,10 @@ export class Chain {
           };
         }
         // Not knowing isn't the same as failing. Sending again could do it twice.
-        if (done.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
+        if (done.status === rpc.Api.GetTransactionStatus.FAILED) this.#ledger = Math.max(this.#ledger, done.ledger);
+        else if (taken || done.latestLedgerCloseTime <= Number(final.timeBounds!.maxTime)) {
           throw new Error("Stellar is slow right now, so we don’t know if that worked. Check before you try again.");
         }
-        this.#ledger = Math.max(this.#ledger, done.ledger);
       }
       // A full queue or an old number clears by itself, so that's worth a longer wait.
       const busy =

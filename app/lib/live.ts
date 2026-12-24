@@ -20,8 +20,8 @@ let one: Market | null = null;
 export const market = () => (one ??= new Market(new Chain(network, saved().payer)));
 
 const LOOK_EVERY = 3000;
-// For screens that say when they can't load. The chain has already tried for 15
-// seconds by then, so going round again only keeps people waiting.
+// For screens that say when they can't load. The chain has already tried for half
+// a minute by then, so going round again only keeps people waiting.
 const SAY_SO = { retry: false, networkMode: "always" } as const;
 const over = (p?: Preorder | null) => p?.status === "Paid" || p?.status === "Refunded";
 
