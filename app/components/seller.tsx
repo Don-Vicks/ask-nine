@@ -520,7 +520,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
   const client = useQueryClient();
   const now = useNow();
   const { store } = useReady();
-  const [view, setView] = useState<"making" | "list" | "news" | "sure" | "cancel">("making");
+  const [view, setView] = useState<"making" | "list" | "edit" | "news" | "sure" | "cancel">("making");
   const { list } = parcels;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -563,6 +563,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
       <ToSend p={p} parcels={parcels} practice={practice} back={() => setView("making")} />
     );
   }
+  if (view === "edit") return <EditListing p={p} me={me} back={() => setView("making")} />;
   if (view === "news") return <PostNews p={p} me={me} practice={practice} back={() => setView("making")} />;
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("making")} />;
   if (view === "sure") {
@@ -637,6 +638,11 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
           {lists && (
             <button type="button" className={quietLink} onClick={() => setView("news")} disabled={busy}>
               Post an update for buyers
+            </button>
+          )}
+          {store && !practice && (
+            <button type="button" className={quietLink} onClick={() => setView("edit")} disabled={busy}>
+              Change how buyers reach you
             </button>
           )}
           <button type="button" className={quietLink} onClick={() => setView("cancel")} disabled={busy}>

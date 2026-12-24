@@ -444,7 +444,7 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
                 {listing.description && (
                   <Row label="Description" value="" note={<span className="whitespace-pre-line break-words">{listing.description}</span>} />
                 )}
-                <Row label="Buyers reach you on" value={listing.contact} note="This one you can change any time" />
+                <Row label="Buyers reach you on" value={listing.contact} note="This one you can change until you say they’re delivered" />
               </dl>
             </section>
           )}
