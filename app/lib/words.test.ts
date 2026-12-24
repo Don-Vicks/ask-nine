@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DOLLAR, type Preorder, type Terms } from "./market.ts";
-import { day, glance, ifItGoesWrong, left, pitch, orderLine, recordLine, saleLine, when } from "./words.ts";
+import { day, glance, ifItGoesWrong, left, pitch, orderLine, paidByShop, recordLine, saleLine, when } from "./words.ts";
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 const now = at("2026-12-17T12:00:00Z");
@@ -165,4 +165,11 @@ test("a buyer hears all the ways it can go wrong, with this shop's own amounts",
   assert.match(cover(15n, 15n)[0].then, /^You get \$50 back after/);
   assert.match(cover(15n, 0n)[1].then, /everyone gets \$35 back/);
   assert.equal(cover(15n, 5n)[3].when, "The other $10");
+});
+
+test("the warning about a shop's own money counts one order properly", () => {
+  const says = (n: number, orders: number) => paidByShop(n, orders, "the shop’s own");
+  assert.equal(says(3, 9), "3 of 9 orders were paid for with money from the shop’s own account");
+  assert.match(says(1, 9), /^1 of 9 orders was paid/);
+  assert.match(says(1, 1), /^The only order was paid/);
 });

@@ -149,6 +149,12 @@ export function ifItGoesWrong(t: Terms, now: number, zone?: string): { when: str
   ];
 }
 
+/** How many of a preorder's orders the shop's money paid for. */
+export function paidByShop(n: number, orders: number, whose: string) {
+  const which = orders === 1 ? "The only order was" : `${n} of ${orders} orders ${n === 1 ? "was" : "were"}`;
+  return `${which} paid for with money from ${whose} account`;
+}
+
 /** How a shop's other preorders went, for someone deciding whether to trust it. */
 export function recordLine(others: Preorder[], more = false) {
   if (!others.length) return more ? "" : "This is the shop’s first preorder on Ask Nine.";
