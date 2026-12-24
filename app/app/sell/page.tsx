@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type HTMLAttributes, Suspense, useEffect, useRef, useState } from "react";
 import { Fingerprint } from "@/components/fingerprint";
-import { DescriptionInput, PhotoInput, Wrong } from "@/components/photo-input";
+import { DescriptionInput, PhotoInput, SizesInput, Wrong } from "@/components/photo-input";
 import { EXAMPLE } from "@/lib/example";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { Parcel } from "@/components/parcels";
@@ -16,6 +16,7 @@ import { dates, market, openMine, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/l
 import { DOLLAR, dollars } from "@/lib/market";
 import { stockPhoto } from "@/lib/photos";
 import { saveRun, useSaved } from "@/lib/saved";
+import { readSizes, sizesProblem } from "@/lib/sizes";
 import { saveListing, session, useReady } from "@/lib/shop";
 
 const EMPTY = {
@@ -32,6 +33,7 @@ const EMPTY = {
   email: "",
   description: "",
   photo: "",
+  sizes: "",
 };
 const PRACTICE = { ...EMPTY, ...EXAMPLE };
 type Form = typeof EMPTY;
@@ -95,9 +97,11 @@ function Sell({ practice }: { practice: boolean }) {
     ),
   };
   const locked = terms.price - terms.upfront;
+  const sizes = readSizes(form.sizes);
   const listing = {
     description: form.description.trim(),
     ...(form.photo && { photo: form.photo }),
+    ...(sizes.length && { sizes }),
     ...(ready.email && form.email.trim() && { email: form.email.trim() }),
   };
   const extras = !practice && ready.store && Object.values(listing).some(Boolean);
@@ -187,7 +191,7 @@ function Sell({ practice }: { practice: boolean }) {
           <p>
             {busy
               ? "Now adding your details to it."
-              : "But your details didn’t save. That’s the photo, description or email. People can still order, and you can add a photo and description later."}
+              : "But your details didn’t save. That’s the photo, sizes, description or email. People can still order, and you can add these later."}
           </p>
         </Screen>
       </Stage>
@@ -233,6 +237,7 @@ function Sell({ practice }: { practice: boolean }) {
               value={terms.places}
               note={`Goes ahead at ${terms.minimum}. Orders close ${day(terms.order_by)}`}
             />
+            {!practice && sizes.length > 0 && <Row label="Sizes" value={sizes.join(", ")} note="Buyers pick one when they order" />}
             {terms.upfront > 0n && (
               <Row
                 label="You get to make it"
@@ -337,6 +342,11 @@ function Sell({ practice }: { practice: boolean }) {
         </div>
         {!practice && ready.store && (
           <>
+            <SizesInput
+              value={form.sizes}
+              onChange={(typed) => change({ sizes: typed })}
+              wrong={left.sizes ? wrong.sizes : undefined}
+            />
             <PhotoInput value={form.photo} onChange={(photo) => change({ photo })} />
             <DescriptionInput value={form.description} onChange={(description) => change({ description })} />
           </>
@@ -494,6 +504,8 @@ function check(form: Form): Partial<Record<Field, string>> {
     if (!whole("deliverDays", close + 1, close + 180))
       wrong.deliverDays = `Count from today: ${close + 1} to ${close + 180} days.`;
   }
+  const sizes = sizesProblem(readSizes(form.sizes));
+  if (sizes) wrong.sizes = sizes;
   if (!whole("answerDays", 1, 7)) wrong.answerDays = "From 1 to 7 days.";
   if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) wrong.email = "Check the email address.";
   return wrong;

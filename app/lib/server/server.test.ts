@@ -113,6 +113,19 @@ test("addresses are checked and tidied", () => {
   }
 });
 
+test("sizes are the shop's to set, and a buyer picks one of them", () => {
+  const sizes = (given: unknown) => checkListing({ description: "", sizes: given }).sizes;
+  assert.deepEqual(sizes([" S", "M", "m", ""]), ["S", "M"]);
+  assert.deepEqual(sizes([]), []);
+  assert.equal(sizes(undefined), undefined);
+  for (const bad of ["S,M", [5, "M"], ["S"], ["S", "x".repeat(13)], Array(51).fill("S")]) assert.throws(() => sizes(bad), Refused);
+
+  const to = { name: "Ada", address: "1 Sample Street" };
+  assert.equal(checkDelivery({ ...to, size: "M" }, ["S", "M"]).size, "M");
+  assert.equal(checkDelivery({ ...to, size: "M" }).size, undefined);
+  for (const size of [undefined, "", "XL", ["M"]]) assert.throws(() => checkDelivery({ ...to, size }, ["S", "M"]), Refused);
+});
+
 test("files keep things until they're due to go", async () => {
   let now = 100;
   const store = fileStore(folder, () => now);

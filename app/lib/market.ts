@@ -32,6 +32,10 @@ export type Terms = {
   answer_secs: bigint;
 };
 
+/** Whether people can still order. Until they can't, the shop isn't told who has. */
+export const taking = (p: Preorder, now: number) =>
+  p.status === "Open" && p.orders < p.terms.places && now < Number(p.terms.order_by);
+
 /** How many more are asked when the first nine are split. A small group runs out. */
 export const secondAsk = (buyers: number) => Math.min(12, buyers - 9);
 

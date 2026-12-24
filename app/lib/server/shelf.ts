@@ -34,19 +34,21 @@ export class Shelf {
 
   /** `photo` changes whenever the photo does. */
   async listing(id: bigint): Promise<(Omit<Listing, "photo"> & { photo: string | null }) | null> {
-    return JSON.parse((await this.store.get(this.#at("listing", id))) ?? "null");
+    const kept = JSON.parse((await this.store.get(this.#at("listing", id))) ?? "null");
+    // Ones saved before 24 Dec 2026 have no sizes.
+    return kept && { sizes: [], ...kept };
   }
   async photo(id: bigint) {
     const kept = await this.store.get(this.#at("photo", id));
     return kept ? Buffer.from(kept, "base64") : null;
   }
-  async saveListing(p: Preorder, description: string, photo?: Uint8Array) {
+  async saveListing(p: Preorder, description: string, sizes: string[], photo?: Uint8Array) {
     let mark = (await this.listing(p.id))?.photo ?? null;
     if (photo) {
       mark = createHash("sha256").update(photo).digest("hex").slice(0, 16);
       await this.store.set(this.#at("photo", p.id), Buffer.from(photo).toString("base64"));
     }
-    await this.store.set(this.#at("listing", p.id), JSON.stringify({ description, photo: mark }));
+    await this.store.set(this.#at("listing", p.id), JSON.stringify({ description, sizes, photo: mark }));
     await this.#follow(p.id);
   }
 

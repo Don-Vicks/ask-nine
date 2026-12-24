@@ -8,11 +8,13 @@ import { market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { useSaved } from "@/lib/saved";
+import { readSizes, sizesProblem } from "@/lib/sizes";
 import { type Delivery, getDeliveries, nudge, photoUrl, saveListing, useListing, useReady } from "@/lib/shop";
 import { ItemLine } from "./item";
 import { Board } from "./board";
 import { PickEnding } from "./practice";
-import { DescriptionInput, PhotoInput } from "./photo-input";
+import { DescriptionInput, PhotoInput, SizesInput } from "./photo-input";
+import { ToSend } from "./to-send";
 import { ShopMoney } from "./trail";
 import { answers, Counting, Drawing, isSoon, Rule, Tally, Went } from "./results";
 import { Button, ButtonLink, day, Held, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
@@ -193,7 +195,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
             </Link>
             {store && !practice && (!p.orders || !listing) && (
               <button type="button" className={quietLink} onClick={() => setView("edit")}>
-                Change the photo or description
+                Change the photo, sizes or description
               </button>
             )}
             <button type="button" className={quietLink} onClick={() => setView("cancel")}>
@@ -342,16 +344,22 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
   // Nothing here until it's changed, so what was saved can still arrive.
   const [words, setWords] = useState<string>();
   const [photo, setPhoto] = useState<string>();
+  const [typed, setTyped] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
+  const sizes = typed === undefined ? undefined : readSizes(typed);
+  const wrong = sizes && sizesProblem(sizes);
+
   async function keep() {
+    if (wrong) return document.getElementById("sizes")?.focus();
     setBusy(true);
     setProblem("");
     try {
       await saveListing(me, p.id, {
         description: (words ?? listing?.description ?? "").trim(),
         photo,
+        sizes,
       });
       await client.invalidateQueries({ queryKey: ["listing", String(p.id)] });
       back();
@@ -368,13 +376,14 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button onClick={keep} disabled={busy || (words === undefined && photo === undefined)}>
+          <Button onClick={keep} disabled={busy || (words === undefined && photo === undefined && typed === undefined)}>
             {busy ? "Saving…" : "Save"}
           </Button>
         </>
       }
     >
       <h1 className="text-[32px]">What buyers see</h1>
+      <SizesInput value={typed ?? listing?.sizes.join(", ") ?? ""} onChange={setTyped} wrong={wrong} />
       <PhotoInput value={photo ?? before} saved={before} onChange={(next) => setPhoto(next || undefined)} />
       <DescriptionInput value={words ?? listing?.description ?? ""} onChange={setWords} />
       <Small>Once someone orders, these can’t change. The price and dates already can’t.</Small>
@@ -423,7 +432,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
     setBusy(false);
   }
 
-  if (list) return <Addresses p={p} list={list} back={() => setList(null)} />;
+  if (list) return <ToSend p={p} list={list} back={() => setList(null)} />;
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("making")} />;
   if (view === "sure") {
     return (
@@ -473,7 +482,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
           {problem && <Oops>{problem}</Oops>}
           {store && !practice && (
             <Button look="line" onClick={addresses} disabled={busy}>
-              {busy ? "One moment…" : "See where to send them"}
+              {busy ? "One moment…" : "See who to send them to"}
             </Button>
           )}
           <button type="button" className={quietLink} onClick={() => setView("cancel")} disabled={busy}>
@@ -511,79 +520,6 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
       />
     </Screen>
   );
-}
-
-function Addresses({ p, list, back }: { p: Preorder; list: Delivery[]; back: () => void }) {
-  const [copied, setCopied] = useState(false);
-  const [problem, setProblem] = useState("");
-  const missing = p.orders - list.length;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(
-        list.map((d) => [d.name, d.address, d.phone].filter(Boolean).join("\n")).join("\n\n"),
-      );
-      setCopied(true);
-    } catch {
-      setProblem("This browser won’t copy. Download the list instead.");
-    }
-  }
-  function download() {
-    const url = URL.createObjectURL(new Blob([spreadsheet(list)], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `addresses-${p.id}.csv`;
-    link.click();
-    // Some browsers are still reading it when click() returns.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  }
-
-  return (
-    <Screen
-      back={back}
-      actions={
-        list.length > 0 && (
-          <>
-            {problem && <Oops>{problem}</Oops>}
-            <Button onClick={copy}>{copied ? "Copied" : "Copy all"}</Button>
-            <Button look="line" onClick={download}>
-              Download as a spreadsheet
-            </Button>
-          </>
-        )
-      }
-    >
-      <h1 className="text-[32px]">Where to send them</h1>
-      {missing > 0 && (
-        <Note>
-          <p>
-            <b>
-              {missing} {missing === 1 ? "buyer hasn’t" : "buyers haven’t"} given an address yet.
-            </b>{" "}
-            Look again before you send them out.
-          </p>
-        </Note>
-      )}
-      <ul>
-        {list.map((d, i) => (
-          <li key={i} className="break-words border-b border-rule py-3.5 last:border-0">
-            <b>{d.name}</b>
-            <span className="block whitespace-pre-line">{d.address}</span>
-            {d.phone && <span className="block">{d.phone}</span>}
-          </li>
-        ))}
-      </ul>
-      {list.length > 0 && <Small>Only use these to send the orders.</Small>}
-    </Screen>
-  );
-}
-
-/** A buyer could type something a spreadsheet would run. A quote mark in front makes it plain words. */
-function spreadsheet(list: Delivery[]) {
-  const cell = (s = "") => `"${(/^\s*[=+\-@]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`;
-  const rows = [["Name", "Address", "Phone"], ...list.map((d) => [d.name, d.address, d.phone])];
-  // The first character tells Excel it isn't only English letters.
-  return `\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}`;
 }
 
 /** What the seller does next, with where they are now. */

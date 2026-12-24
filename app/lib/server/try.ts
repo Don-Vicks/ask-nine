@@ -45,7 +45,7 @@ const refused = async (what: string, status: number, act: Promise<unknown>) => {
 const DOT =
   "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AR//Z";
 const photo = `data:image/jpeg;base64,${DOT}`;
-const ADDRESS = { name: "Zed Sample", address: "1 Sample Street\nSampleton", phone: "+1 555 010 0000" };
+const ADDRESS = { name: "Zed Sample", address: "1 Sample Street\nSampleton", phone: "+1 555 010 0000", size: "M" };
 
 const { store } = await shop.ready();
 assert.ok(store);
@@ -86,10 +86,10 @@ ok(`preorder ${id} is open`);
 assert.equal(await shop.getListing(id), null);
 await refused("a stranger saving the listing", 403, shop.saveListing(stranger, id, { description: "Mine" }));
 await refused("a photo that isn't one", 400, shop.saveListing(seller, id, { description: "", photo: "data:image/jpeg;base64,aGVsbG8=" }));
-await shop.saveListing(seller, id, { description: "Warm and dry", photo, email: "shop@mail.example" });
-assert.deepEqual(await shop.getListing(id), { description: "Warm and dry", photo: true });
+await shop.saveListing(seller, id, { description: "Warm and dry", photo, sizes: ["S", "M", "L"], email: "shop@mail.example" });
+assert.deepEqual(await shop.getListing(id), { description: "Warm and dry", photo: true, sizes: ["S", "M", "L"] });
 await shop.saveListing(seller, id, { description: "Warm, dry and green" });
-assert.deepEqual(await shop.getListing(id), { description: "Warm, dry and green", photo: true });
+assert.deepEqual(await shop.getListing(id), { description: "Warm, dry and green", photo: true, sizes: ["S", "M", "L"] });
 const picture = await fetch(shop.photoUrl(id));
 assert.equal(picture.headers.get("content-type"), "image/jpeg");
 assert.equal(picture.headers.get("x-content-type-options"), "nosniff");
@@ -101,6 +101,9 @@ ok("the listing and its photo are there for everyone");
 // Addresses
 await refused("an address before ordering", 403, shop.saveDelivery(buyer, id, ADDRESS));
 await market.order(id, buyer);
+await refused("an order with no size", 400, shop.saveDelivery(buyer, id, { ...ADDRESS, size: undefined }));
+await refused("a size the shop doesn’t make", 400, shop.saveDelivery(buyer, id, { ...ADDRESS, size: "XXL" }));
+await shop.saveDelivery(buyer, id, { ...ADDRESS, size: "S" });
 await shop.saveDelivery(buyer, id, ADDRESS);
 assert.deepEqual(await shop.myDelivery(buyer, id), ADDRESS);
 ok("a buyer's address is saved right after ordering");
@@ -116,6 +119,7 @@ for (let p = (await market.preorder(id))!; p.orders < 20; p = (await market.preo
 const list = await shop.getDeliveries(seller, id);
 assert.deepEqual(list, [{ ...ADDRESS, name: "Ann Sample" }, ADDRESS]);
 ok("it's going ahead, and the shop gets the addresses in name order and nothing else");
+await refused("changing size once orders have closed", 409, shop.saveDelivery(buyer, id, { ...ADDRESS, size: "L" }));
 await refused("a buyer asking for everyone's", 403, shop.getDeliveries(buyer, id));
 await refused("a stranger asking for everyone's", 403, shop.getDeliveries(stranger, id));
 const open = (path: string, token: string) => fetch(`/api/preorders/${id}/${path}`, { headers: { authorization: `Bearer ${token}` } });

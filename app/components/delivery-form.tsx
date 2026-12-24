@@ -9,15 +9,16 @@ import { Wrong } from "./photo-input";
 import { Button, Oops, Screen, Small } from "./ui";
 
 export type Draft = Required<Delivery>;
-export const BLANK: Draft = { name: "", address: "", phone: "", email: "" };
+export const BLANK: Draft = { name: "", address: "", phone: "", email: "", size: "" };
 
 const LIMITS = { name: 100, address: 400, phone: 30, email: 254 };
 const box =
   "mt-1 block w-full rounded-box border-[1.5px] bg-white px-4 py-3 text-[17px] font-medium outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 /** The same checks as the server, which only sees this once they've paid. */
-function check({ name, address, phone, email }: Draft) {
+function check({ name, address, phone, email, size }: Draft, sizes: string[]) {
   const wrong: Partial<Draft> = {};
+  if (sizes.length && !sizes.includes(size)) wrong.size = "Pick your size.";
   if (!name.trim()) wrong.name = "Who’s it for?";
   if (address.trim().length < 5) wrong.address = "Where should it go?";
   if (phone.trim() && !/^\+?[\d\s().-]{5,}$/.test(phone.trim())) wrong.phone = "Check the phone number.";
@@ -25,11 +26,12 @@ function check({ name, address, phone, email }: Draft) {
   return wrong;
 }
 
-export const tidy = ({ name, address, phone, email }: Draft): Delivery => ({
+export const tidy = ({ name, address, phone, email, size }: Draft): Delivery => ({
   name: name.trim(),
   address: address.trim(),
   ...(phone.trim() && { phone: phone.trim() }),
   ...(email.trim() && { email: email.trim() }),
+  ...(size && { size }),
 });
 
 export function DeliveryForm({
@@ -38,9 +40,15 @@ export function DeliveryForm({
   back,
   submit,
   action,
+  sizes,
+  sizeIsFinal = false,
   children,
 }: {
   draft: Draft;
+  /** The ones this shop offers. Empty when there's nothing to choose. */
+  sizes: string[];
+  /** Orders have closed, and the shop is making the size they picked. */
+  sizeIsFinal?: boolean;
   change: (draft: Draft) => void;
   back: () => void;
   submit: (to: Delivery) => Promise<unknown>;
@@ -52,7 +60,7 @@ export function DeliveryForm({
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const wrong = check(draft);
+  const wrong = check(draft, sizes);
 
   async function go() {
     setTried(true);
@@ -68,7 +76,7 @@ export function DeliveryForm({
     }
   }
 
-  const field = (k: keyof Draft, label: string, autoComplete: string, type = "text", optional = false) => {
+  const field = (k: keyof typeof LIMITS, label: string, autoComplete: string, type = "text", optional = false) => {
     const shown = tried && wrong[k];
     const input = {
       id: k,
@@ -120,6 +128,15 @@ export function DeliveryForm({
           go();
         }}
       >
+        {sizes.length > 0 && (
+          <SizePicker
+            sizes={sizes}
+            value={draft.size}
+            final={sizeIsFinal && sizes.includes(draft.size)}
+            wrong={tried ? wrong.size : undefined}
+            onChange={(size) => change({ ...draft, size })}
+          />
+        )}
         {field("name", "Name", "name")}
         {field("address", "Full address, with the country", "street-address")}
         {field("phone", "Phone, for the delivery", "tel", "tel", true)}
@@ -131,6 +148,54 @@ export function DeliveryForm({
         )}
       </form>
     </Screen>
+  );
+}
+
+function SizePicker({
+  sizes,
+  value,
+  final,
+  wrong,
+  onChange,
+}: {
+  sizes: string[];
+  value: string;
+  final: boolean;
+  wrong?: string;
+  onChange: (size: string) => void;
+}) {
+  if (final) {
+    return (
+      <p>
+        <b>Size {value}.</b> Orders have closed, so this can’t change now.
+      </p>
+    );
+  }
+  return (
+    <fieldset aria-describedby={wrong ? "size-wrong" : undefined}>
+      <legend className="text-[15px] font-semibold">Your size</legend>
+      <div className="mt-1.5 flex flex-wrap gap-2">
+        {sizes.map((size, i) => (
+          <label
+            key={size}
+            className={`flex min-h-12 min-w-14 cursor-pointer items-center justify-center rounded-box border-[1.5px] px-4 text-[17px] font-semibold focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink ${
+              size === value ? "border-ink bg-ink text-white" : wrong ? "border-tom" : "border-line"
+            }`}
+          >
+            <input
+              id={i ? undefined : "size"}
+              type="radio"
+              name="size"
+              className="sr-only"
+              checked={size === value}
+              onChange={() => onChange(size)}
+            />
+            {size}
+          </label>
+        ))}
+      </div>
+      {wrong && <Wrong id="size-wrong">{wrong}</Wrong>}
+    </fieldset>
   );
 }
 

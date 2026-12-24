@@ -5,10 +5,10 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, onlyHere, openMine, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
-import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
+import { dollars, needed, type Preorder, secondAsk, taking } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
-import { bellState, myDelivery, nudge, saveDelivery, session, turnOnBell, useListing, useReady } from "@/lib/shop";
+import { bellState, myDelivery, nudge, saveDelivery, session, turnOnBell, useListing, useReady, useSizes } from "@/lib/shop";
 import {
   BLANK,
   DeliveryForm,
@@ -129,6 +129,7 @@ export function BuyerScreen(props: Props) {
 function Order({ p, me, looking, selling, practice, details, now, foot }: Props & Ways & { details: Details; now: number }) {
   const ready = useReady();
   const listing = useListing(p.id);
+  const { sizes, known: sizesKnown } = useSizes(p.id);
   const [step, setStep] = useState<"item" | "whatif" | "sign" | "details" | "pay">("item");
   useTop(step);
   const { terms: t } = p;
@@ -155,8 +156,8 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       Back to your side
     </ButtonLink>
   ) : (
-    // Until our server answers, we don't know whether to ask where to send it.
-    <Button onClick={start} disabled={!!stop || looking || opening || !(ready.known || practice)}>
+    // Until our server answers, we don't know what to ask: where to send it, or a size.
+    <Button onClick={start} disabled={!!stop || looking || opening || !(practice || (ready.known && sizesKnown))}>
       {opening ? "One moment…" : (stop ?? `Preorder for ${dollars(t.price)}`)}
     </Button>
   );
@@ -174,6 +175,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         draft={details.draft}
         change={details.change}
         back={() => setStep("item")}
+        sizes={sizes}
         action="Next"
         submit={async () => {
           // Shows our server who they are now, so saving this after they've paid
@@ -259,6 +261,11 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         {t.shop}. Arrives by {day(t.deliver_by)}.
       </p>
       {listing?.description && <p className="whitespace-pre-line break-words">{listing.description}</p>}
+      {sizes.length > 0 && !practice && (
+        <p className="break-words">
+          <b>Sizes:</b> {sizes.join(", ")}
+        </p>
+      )}
       {t.upfront > 0n ? (
         <Split upfront={t.upfront} locked={locked} bond={t.bond} />
       ) : (
@@ -395,7 +402,12 @@ function Pay({
     >
       <h1 className="text-[32px]">Check and pay</h1>
       <dl>
-        <Row big label={<span className="break-words">{t.item}</span>} value={dollars(t.price)} />
+        <Row
+          big
+          label={<span className="break-words">{t.item}</span>}
+          value={dollars(t.price)}
+          note={details?.draft.size && `Size ${details.draft.size}`}
+        />
         {t.upfront > 0n && (
           <Row
             label="To the shop"
@@ -454,6 +466,7 @@ function Waiting({
   const asks = ready.store && !practice;
   const [told, setTold] = useState(() => readTold(p.id, me.address));
   useEffect(() => onTold(() => setTold(readTold(p.id, me.address))), [p.id, me.address]);
+  const { sizes } = useSizes(p.id);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -484,6 +497,8 @@ function Waiting({
           if (told !== "nothing") details.clear();
           setEditing(false);
         }}
+        sizes={sizes}
+        sizeIsFinal={told !== "nothing" && !taking(p, now)}
         action="Save"
         submit={async () => {
           await send(p.id, me, details);
@@ -491,7 +506,7 @@ function Waiting({
           setEditing(false);
         }}
       >
-        {told !== "nothing" && <p>You can change this until the shop says it’s delivered.</p>}
+        {told !== "nothing" && <p>You can change where it goes until the shop says it’s delivered.</p>}
       </DeliveryForm>
     );
   }

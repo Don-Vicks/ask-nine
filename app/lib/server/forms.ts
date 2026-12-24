@@ -1,5 +1,6 @@
 // Checks what people send before any of it is kept.
 import type { Delivery, NewListing } from "../shop.ts";
+import { readSizes, sizesProblem } from "../sizes.ts";
 
 /** Something to tell the person, with the HTTP status that goes with it. */
 export class Refused extends Error {
@@ -45,16 +46,27 @@ const object = (body: unknown) => {
 };
 
 export function checkListing(body: unknown): Omit<NewListing, "photo"> & { photo?: Uint8Array } {
-  const { description, photo, email: to } = object(body);
+  const { description, photo, sizes, email: to } = object(body);
   return {
     description: words(description, "The description", 1000, { lines: true }) ?? "",
     photo: photo === undefined ? undefined : checkPhoto(photo),
+    sizes: sizes === undefined ? undefined : checkSizes(sizes),
     email: email(to),
   };
 }
 
-export function checkDelivery(body: unknown): Delivery {
-  const { name, address, phone, email: to } = object(body);
+function checkSizes(sizes: unknown) {
+  if (!Array.isArray(sizes) || sizes.length > 50) throw wrong("Those sizes didn’t work. Try again.");
+  const tidy = readSizes(sizes.map((s) => words(s, "A size", 100) ?? "").join(","));
+  const problem = sizesProblem(tidy);
+  if (problem) throw wrong(problem);
+  return tidy;
+}
+
+/** `sizes` are the ones this shop offers. With none, a size means nothing and isn't kept. */
+export function checkDelivery(body: unknown, sizes: string[] = []): Delivery {
+  const { name, address, phone, email: to, size } = object(body);
+  if (sizes.length && !sizes.includes(size as string)) throw wrong("Pick your size.");
   const number = words(phone, "The phone number", 30);
   if (number && !/^\+?[\d\s().-]{5,}$/.test(number)) throw wrong("That phone number doesn’t look right.");
   return {
@@ -62,6 +74,7 @@ export function checkDelivery(body: unknown): Delivery {
     address: words(address, "The address", 400, { lines: true, needed: true })!,
     phone: number || undefined,
     email: email(to) || undefined,
+    ...(sizes.length > 0 && { size: size as string }),
   };
 }
 

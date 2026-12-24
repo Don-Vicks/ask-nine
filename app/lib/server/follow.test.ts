@@ -50,7 +50,7 @@ async function setUp(change: Partial<Preorder> = {}) {
   };
   const time = { now: START };
   const shelf = new Shelf(fileStore(folder, () => time.now), new Secrets("one"), "MARKET");
-  await shelf.saveListing(p, "Warm and dry");
+  await shelf.saveListing(p, "Warm and dry", []);
   await shelf.saveSellerEmail(p, "shop@mail.example");
   for (const n of [1, 2, 3]) {
     await shelf.saveDelivery(p, `BUYER${n}`, {

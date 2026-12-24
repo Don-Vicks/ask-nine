@@ -9,16 +9,18 @@ import type { Person } from "./chain.ts";
 import { proofOf } from "./server/proof.ts";
 
 /** What a seller says about an item. Anyone can read it, except the email. */
-export type Listing = { description: string; photo: boolean };
+export type Listing = { description: string; photo: boolean; /** Empty when it comes in one size. */ sizes: string[] };
 export type NewListing = {
   description: string;
   /** A JPEG data URL, up to 300 KB. Leave it out to keep the one that's there. */
   photo?: string;
+  /** Leave them out to keep the ones that are there. */
+  sizes?: string[];
   /** Leave it out to keep the one that's there. Empty takes it away. */
   email?: string;
 };
 /** Where to send it. Only that preorder's seller can read these. */
-export type Delivery = { name: string; address: string; phone?: string; email?: string };
+export type Delivery = { name: string; address: string; phone?: string; email?: string; size?: string };
 /** What the server has been set up to do. */
 export type Ready = { store: boolean; email: boolean; /** The key notifications come from. Null when they can't be sent. */ bell: string | null };
 
@@ -145,11 +147,21 @@ export function useReady() {
   const q = useQuery({ queryKey: ["ready"], queryFn: ready, staleTime: Infinity, retry: false });
   return { ...(q.data ?? { store: false, email: false, bell: null }), known: !q.isPending };
 }
-export const useListing = (id: bigint) =>
-  useQuery({
+function useListingQuery(id: bigint) {
+  const { store, known } = useReady();
+  const q = useQuery({
     queryKey: ["listing", String(id)],
     queryFn: () => getListing(id),
-    enabled: useReady().store,
+    enabled: store,
     staleTime: 60_000,
     retry: false,
-  }).data ?? null;
+  });
+  return { listing: q.data ?? null, known: known && (!store || !q.isPending) };
+}
+export const useListing = (id: bigint) => useListingQuery(id).listing;
+/** The sizes to choose from. `known` is false until our server has said, or failed to. */
+export function useSizes(id: bigint) {
+  const { listing, known } = useListingQuery(id);
+  return { sizes: listing?.sizes ?? NO_SIZES, known };
+}
+const NO_SIZES: string[] = [];

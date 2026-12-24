@@ -101,11 +101,34 @@ export function DescriptionInput({ value, onChange }: { value: string; onChange:
         className="mt-1 block w-full rounded-box border-[1.5px] border-line bg-white px-4 py-3 text-[17px] font-normal leading-snug placeholder:text-soft/80"
         rows={3}
         maxLength={MOST_WORDS}
-        placeholder="Sizes, colours, what it’s made of"
+        placeholder="Colours, how it fits, what it’s made of"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
     </label>
+  );
+}
+
+/** Typed as a list, with commas. Buyers pick one of them. */
+export function SizesInput({ value, onChange, wrong }: { value: string; onChange: (typed: string) => void; wrong?: string }) {
+  return (
+    <div>
+      <label className="block text-[15px] font-semibold">
+        Sizes <span className="font-medium text-soft">(optional)</span>
+        <input
+          id="sizes"
+          className={`mt-1 block h-[54px] w-full rounded-box border-[1.5px] bg-white px-4 text-[17px] font-medium placeholder:font-normal placeholder:text-soft/80 ${wrong ? "border-tom" : "border-line"}`}
+          maxLength={160}
+          autoComplete="off"
+          placeholder="S, M, L, XL"
+          value={value}
+          aria-invalid={!!wrong}
+          aria-describedby={wrong ? "sizes-wrong" : undefined}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+      {wrong && <Wrong id="sizes-wrong">{wrong}</Wrong>}
+    </div>
   );
 }
 

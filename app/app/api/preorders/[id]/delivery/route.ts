@@ -1,5 +1,6 @@
 import { checkDelivery, Refused } from "@/lib/server/forms";
 import { answers, buyerOnly, idOf, notTooMany, preorder, read, say, whoIs, type Route } from "@/lib/server/http";
+import { taking } from "@/lib/market";
 import { shelf } from "@/lib/server/setup";
 
 /** What this buyer gave, so they can check it. */
@@ -14,10 +15,13 @@ export const PUT = answers(async (request, context: Route) => {
   const me = whoIs(request);
   const id = await idOf(context);
   await notTooMany(request, "save");
-  const to = checkDelivery(await read(request, 8192));
+  const [body, listing] = [await read(request, 8192), await shelf().listing(id)];
+  const to = checkDelivery(body, listing?.sizes);
   const p = await preorder(id);
   await buyerOnly(p, me);
   if (p.status !== "Open") throw new Refused(409, "It’s been delivered or it’s over, so this can’t change now.");
+  const before = to.size && !taking(p, Date.now() / 1000) ? await shelf().delivery(id, me) : null;
+  if (before && before.size && before.size !== to.size) throw new Refused(409, "Orders have closed and the shop has your size, so it can’t change now.");
   await shelf().saveDelivery(p, me, to);
   return say({ ok: true });
 });
