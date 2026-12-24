@@ -248,24 +248,29 @@ export async function topUp(person: Person, price: bigint) {
 const OPENING = `ask-nine:${network.market}:opening-preorder`;
 /**
  * Opens a preorder once. If the last try never said whether it worked, this looks for what it
- * made before making another: a second one would hold a second bond.
+ * made before making another, even if they've changed something since: a second one would hold a
+ * second bond. One that's been ordered from or called off is one they already know about.
  */
 export async function openOnce(me: Person, terms: Terms): Promise<{ id: bigint; before: Preorder | null }> {
-  const same = (t: Pick<Terms, "item" | "shop" | "price" | "places">) => JSON.stringify([me.address, t.item, t.shop, String(t.price), t.places]);
   const recent = await market().sales(me.address);
-  const last = JSON.parse(localStorage.getItem(OPENING) ?? "null") as { same: string; after: string } | null;
-  if (last?.same === same(terms)) {
+  const last = JSON.parse(localStorage.getItem(OPENING) ?? "null") as { me: string; after: string } | null;
+  if (last?.me === me.address) {
     for (const id of recent.filter((id) => id > BigInt(last.after))) {
       const p = await market().preorder(id);
-      if (p && same(p.terms) === last.same) {
+      if (p?.status === "Open" && !p.orders && p.terms.answer_secs > BigInt(PRACTICE_ANSWER_SECS)) {
         localStorage.removeItem(OPENING);
         return { id, before: p };
       }
     }
   }
   const newest = recent.reduce((a, b) => (a > b ? a : b), 0n);
-  localStorage.setItem(OPENING, JSON.stringify({ same: same(terms), after: String(newest) }));
-  const { id } = await market().create(me, terms);
+  localStorage.setItem(OPENING, JSON.stringify({ me: me.address, after: String(newest) }));
+  const { id } = await market()
+    .create(me, terms)
+    .catch((e) => {
+      if (tookNothing(e)) localStorage.removeItem(OPENING);
+      throw e;
+    });
   localStorage.removeItem(OPENING);
   return { id, before: null };
 }

@@ -105,36 +105,43 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
   const [fetching, setFetching] = useState(!!again);
   useEffect(() => {
     if (practice) return;
-    const { opened, by, ...typed } = draft.read();
+    const { opened, by, older, ...typed } = draft.read();
     const fill = (part: Partial<Form>) => {
       latest.current = { ...latest.current, ...lastShop.read(), ...part };
       setForm(latest.current);
     };
-    // It opened, but this page closed before its details were saved.
-    const mine = !!opened && by === saved().me?.address;
-    if (mine) setMade(BigInt(opened));
-    if (mine || (typed.again ?? "") === again) {
-      fill(opened && !mine ? {} : typed);
-      return setFetching(false);
-    }
-    // What's there was started as a copy of another one.
-    if (!again) {
-      fill({});
-      return setFetching(false);
-    }
     let left = false;
-    lastTime(again)
-      .then(({ part, whole }) => {
+    async function start() {
+      if (opened && by === saved().me?.address) {
+        setFetching(true);
+        const id = BigInt(opened);
+        // They may have added its details on its own page since.
+        const [has, first] = await Promise.all([
+          getListing(id).catch(() => null),
+          older ? market().preorder(id).catch(() => null) : null,
+        ]);
+        if (left) return;
+        if (!has) {
+          // It opened, but this page closed before its details were saved.
+          fill(typed);
+          return first ? setFirst(first) : setMade(id);
+        }
+        draft.clear();
+      } else if (!opened && (typed.again ?? "") === again) return fill(typed);
+      if (!again) return fill({});
+      setFetching(true);
+      try {
+        const { part, whole } = await lastTime(again);
         if (left) return;
         fill(part);
         if (!whole) setProblem("We couldn’t bring back the sizes, delivery and description. Fill those in here, or reload to try again.");
-      })
-      .catch(() => {
+      } catch {
         if (left) return;
         fill({});
         setProblem("We couldn’t bring back the last one. Fill it in here, or reload to try again.");
-      })
-      .finally(() => !left && setFetching(false));
+      }
+    }
+    void start().finally(() => !left && setFetching(false));
     return () => {
       left = true;
     };
@@ -209,12 +216,13 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
       const full = { ...terms, seller: me!.address, token: market().chain.network.token };
       const { id, before } = practice ? { ...(await market().create(me!, terms)), before: null } : await openOnce(me!, full);
       saveRun(id, { practice, seller: "me", fillTo: 0 });
+      const older = !!before && !sameDeal(before.terms, full);
       if (!practice) {
         lastShop.write({ shop: form.shop, contact: form.contact });
-        if (details) draft.write({ ...form, opened: String(id), by: me!.address });
+        if (details) draft.write({ ...form, opened: String(id), by: me!.address, older });
         else draft.clear();
       }
-      if (before && !sameDeal(before.terms, full)) {
+      if (older) {
         setBusy("");
         return setFirst(before);
       }
@@ -234,7 +242,8 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
     setBusy("Saving…");
     setProblem("");
     try {
-      await saveListing(me!, id, listing);
+      // If there's one already, it's this one, or something they've added since.
+      if (!(await getListing(id))) await saveListing(me!, id, listing);
       draft.clear();
       await client.invalidateQueries({ queryKey: ["listing", String(id)] });
       router.push(`/p/${id}`);
@@ -272,7 +281,9 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
             <>
               <Button
                 onClick={() => {
-                  if (!details) return router.push(`/p/${id}`);
+                  // What's typed here may be about something else by now, so it stays for the next one.
+                  if (details && t.item !== terms.item) draft.write(form);
+                  if (!details || t.item !== terms.item) return router.push(`/p/${id}`);
                   setMade(id);
                   void tell(id);
                 }}
@@ -286,6 +297,9 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
           <h1 className="pt-5 text-[32px]">Your first try did open</h1>
           <p>It has the terms you’d chosen then, and they can’t change now. We haven’t opened a second one.</p>
           <dl>
+            <Row label="Item" value={<span className="break-words">{t.item}</span>} />
+            <Row label="Price" value={dollars(t.price)} note={`About ${naira(t.price)}`} />
+            <Row label="How many" value={t.places} />
             <Row label="You get to make it" value={`${dollars(t.upfront)} each`} />
             <Row label="Your bond" value={t.bond > 0n ? dollars(t.bond * BigInt(t.places)) : "None"} />
             <Row label="Goes ahead at" value={`${t.minimum} orders`} />
@@ -786,6 +800,10 @@ function Preview({
 function sameDeal(a: Terms, b: Terms) {
   const close = (one: bigint, two: bigint) => Math.abs(Number(one - two)) < 3600;
   return (
+    a.item === b.item &&
+    a.shop === b.shop &&
+    a.price === b.price &&
+    a.places === b.places &&
     a.bond === b.bond &&
     a.upfront === b.upfront &&
     a.minimum === b.minimum &&
@@ -795,8 +813,11 @@ function sameDeal(a: Terms, b: Terms) {
   );
 }
 
-/** `opened` is the preorder it became, by this account, if its details still have to be saved. */
-type Kept = Partial<Form> & { opened?: string; by?: string };
+/**
+ * `opened` is the preorder it became, by this account, if its details still have to be saved.
+ * `older` if that was an earlier try, with other terms.
+ */
+type Kept = Partial<Form> & { opened?: string; by?: string; older?: boolean };
 const remember = (key: string, where: () => Storage) => ({
   read(): Kept {
     try {
