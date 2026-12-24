@@ -135,9 +135,12 @@ export default function Landing() {
               n={1}
               title="You order. The shop gets $15 to make it."
               art={
-                <div className="relative overflow-hidden rounded-[32px]">
-                  <img src={closeUp("suit", 1100)} alt="A man in an Ankara two-piece, an example" loading="lazy" className="aspect-square w-full object-cover object-top sm:aspect-[5/4]" />
-                  <div className="absolute inset-x-4 bottom-4 rounded-[24px] bg-white p-3 sm:inset-x-6 sm:bottom-6">
+                <div className="rounded-[32px] bg-sun p-5 sm:p-8">
+                  <p className="mb-4 flex items-baseline justify-between gap-3 text-[20px] font-semibold tracking-[-0.03em] sm:text-[24px]">
+                    <span>You pay</span>
+                    <span>$50</span>
+                  </p>
+                  <div className="rounded-[24px] bg-white p-3 sm:p-4">
                     <Split upfront={15n * DOLLAR} locked={35n * DOLLAR} />
                   </div>
                 </div>
