@@ -2,7 +2,8 @@
 
 // Where to send it. Only the shop can read this, and it never goes on Stellar.
 import { type ReactNode, useState } from "react";
-import { sorry } from "@/lib/live";
+import { onlyHere, sorry } from "@/lib/live";
+import { useSaved } from "@/lib/saved";
 import { type Delivery, useReady } from "@/lib/shop";
 import { Wrong } from "./photo-input";
 import { Button, Oops, Screen, Small } from "./ui";
@@ -47,6 +48,7 @@ export function DeliveryForm({
   children?: ReactNode;
 }) {
   const ready = useReady();
+  const { me } = useSaved();
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -100,7 +102,9 @@ export function DeliveryForm({
           <Button type="submit" form="delivery" disabled={busy}>
             {busy ? "One moment…" : action}
           </Button>
-          <Small>You may be asked for your fingerprint, so nobody else can see or change this.</Small>
+          {me && !onlyHere(me) && (
+            <Small>You may be asked for your fingerprint, so nobody else can see or change this.</Small>
+          )}
         </>
       }
     >
