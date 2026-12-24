@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { PhoneBar, Stage } from "@/components/stage";
 import { ButtonLink, Screen } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Nothing here" };
 
 export default function NotFound() {
   return (

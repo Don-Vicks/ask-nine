@@ -7,11 +7,11 @@ import { PreorderPage } from "./preorder";
 
 type Props = { params: Promise<{ id: string }> };
 
-/** What a shared link shows. If Stellar's slow, it's the site's own title instead. */
+/** What a shared link shows. If Stellar's slow, it's only the number. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const p = await find(id);
-  if (!p) return {};
+  if (!p) return { title: `Preorder ${id}` };
   const listing = ready().store ? await soon(shelf().listing(p.id)) : null;
 
   const { terms: t } = p;
