@@ -413,6 +413,7 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
   const [delivers, setDelivers] = useState<DeliversDraft>();
   const [reach, setReach] = useState<string>();
   const [preparing, setPreparing] = useState(false);
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -424,6 +425,7 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
   const sized = (sizes ?? listing?.sizes ?? []).length > 0;
 
   async function keep() {
+    setTried(true);
     if (wrong) return document.getElementById("sizes")?.focus();
     if (wrongNote) return document.getElementById("deliversNote")?.focus();
     if (wrongContact) return document.getElementById("contact")?.focus();
@@ -464,13 +466,13 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
       {!fixed(p, listing) && (
         <>
           <PhotoInput value={photo ?? before} saved={before} onChange={(next) => setPhoto(next || undefined)} onBusy={setPreparing} />
-          <SizesInput value={typed ?? listing?.sizes.join(", ") ?? ""} onChange={setTyped} wrong={wrong} />
+          <SizesInput value={typed ?? listing?.sizes.join(", ") ?? ""} onChange={setTyped} wrong={tried ? wrong : undefined} />
           {sized && <GuideInput value={guide ?? listing?.guide ?? ""} onChange={setGuide} />}
-          <DeliversInput value={delivers ?? listing?.delivery ?? { included: null, note: "" }} onChange={setDelivers} wrongNote={wrongNote} />
+          <DeliversInput value={delivers ?? listing?.delivery ?? { included: null, note: "" }} onChange={setDelivers} wrongNote={tried ? wrongNote : undefined} />
           <DescriptionInput value={words ?? listing?.description ?? ""} onChange={setWords} />
         </>
       )}
-      <ContactInput needed={!!listing?.contact} value={reach ?? listing?.contact ?? ""} onChange={setReach} wrong={wrongContact} />
+      <ContactInput needed={!!listing?.contact} value={reach ?? listing?.contact ?? ""} onChange={setReach} wrong={tried ? wrongContact : undefined} />
       <Small>
         {fixed(p, listing)
           ? "People have ordered, so the rest can’t change now."
