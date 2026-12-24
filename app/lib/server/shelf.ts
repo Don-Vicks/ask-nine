@@ -114,7 +114,8 @@ export class Shelf {
         late: !!sent[buyer] && arrived[buyer] === "no",
       }))
       .sort((a, b) => a.name.localeCompare(b.name) || a.address.localeCompare(b.address) || a.ref.localeCompare(b.ref));
-    return { parcels, here: Object.keys(sent).filter((buyer) => arrived[buyer] === "yes").length };
+    // From the answers alone. If it moved with the ticks, a shop could find out whose is whose.
+    return { parcels, here: Object.values(arrived).filter((said) => said === "yes").length };
   }
   /** Gives back the buyers it was about, for the server's own use. */
   async markSent(p: Preorder, refs: string[], sent: boolean, now: number) {

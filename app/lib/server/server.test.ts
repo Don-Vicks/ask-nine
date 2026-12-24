@@ -160,11 +160,14 @@ test("the shop ticks parcels off without learning whose account is whose", async
 
   // Whoever's still waiting is named. Whoever has theirs is only counted.
   await shelf.saveArrived(p, "BUYER2", false);
-  await shelf.saveArrived(p, "BUYER1", true); // not sent, so it doesn't count
   assert.deepEqual([(await shelf.parcels(1n)).here, (await shelf.parcels(1n)).parcels.map((d) => d.late)], [0, [true, false]]);
   await shelf.saveArrived(p, "BUYER2", true);
   const { here, parcels } = await shelf.parcels(1n);
   assert.deepEqual([here, parcels.map((d) => d.late)], [1, [false, false]]);
+  // Taking a tick away mustn't move the total, or a shop could find out whose it was.
+  await shelf.markSent(p, [ada.ref], false, 1500);
+  assert.equal((await shelf.parcels(1n)).here, 1);
+  await shelf.markSent(p, [ada.ref], true, 1600);
   assert.deepEqual(Object.keys(parcels[0]).sort(), ["address", "late", "name", "ref", "sent", "size"]);
 
   await shelf.markSent(p, [ada.ref], false, 2000);

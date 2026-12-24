@@ -127,7 +127,7 @@ export function HasItCome({
       {arrived !== null && (
         <p role="status">
           {arrived
-            ? "Good. The shop sees how many have come, but not whose."
+            ? "Good. The shop sees a total go up, without your name."
             : "The shop can see that yours hasn’t come yet."}{" "}
           You can change this.
         </p>
