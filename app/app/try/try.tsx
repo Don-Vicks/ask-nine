@@ -17,11 +17,20 @@ export function Try({ goods }: { goods: Goods }) {
   const [problem, setProblem] = useState("");
   const [at, setAt] = useState(0);
   const started = useRef(false);
+  // It carries on after they leave, and mustn't take them away from whatever they went to.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
 
   function start() {
     setProblem("");
     practicePreorder(goods, setAt).then(
       (id) => {
+        if (!here.current) return;
         setAt(SETTING_UP.length);
         router.replace(`/p/${id}`);
       },
