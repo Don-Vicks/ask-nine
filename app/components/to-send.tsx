@@ -26,10 +26,11 @@ export function ToSend({
 }) {
   const saved = useSizes(p.id).sizes;
   const sizes = practice ? PRETEND_SIZES : saved;
-  // The ones who say theirs hasn't come need the shop first.
-  const list = [...(given ?? [])].sort((a, b) => Number(b.late) - Number(a.late));
-  // Once buyers are being asked, it's only there to look things up.
+  // Once buyers are being asked, it's only there to look things up. Who said theirs hasn't come would
+  // tell a shop who to lean on.
   const open = p.status === "Open";
+  // Until then, they need the shop first.
+  const list = open ? [...(given ?? [])].sort((a, b) => Number(b.late) - Number(a.late)) : (given ?? []);
   const [saving, setSaving] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState("");
@@ -122,7 +123,7 @@ export function ToSend({
             <span className="min-w-0 flex-1 break-words">
               <b>{d.name}</b>
               {d.sent && <span className="text-[15px] text-soft"> · sent {day(BigInt(d.sent))}</span>}
-              {d.late && <span className="block font-semibold text-tom">Not yet: they say it hasn’t come</span>}
+              {open && d.late && <span className="block font-semibold text-tom">Not yet: they say it hasn’t come</span>}
               <span className="block whitespace-pre-line">{d.address}</span>
               {d.phone && <Reach p={p} name={d.name} phone={d.phone} />}
             </span>
@@ -143,7 +144,7 @@ export function ToSend({
 /** How many say theirs has come. Only ever a total: a shop mustn't lean on anyone over it. */
 export function Arrived({ p, list, here }: { p: Preorder; list: Parcel[]; here: number }) {
   const late = list.filter((d) => d.late).length;
-  if (!here && !late) return null;
+  if (p.status !== "Open" || (!here && !late)) return null;
   return (
     <p>
       <b>
