@@ -32,7 +32,9 @@ export function Draw({ id, first }: { id: string; /** What to read while this lo
 
 function Checked({ id, first }: { id: bigint; first: ReactNode }) {
   const { data: p, dataUpdatedAt, errorUpdatedAt } = usePreorder(id);
-  const lost = errorUpdatedAt > dataUpdatedAt;
+  // A finished one can't change, so we've stopped looking.
+  const over = p?.status === "Paid" || p?.status === "Refunded";
+  const lost = !over && errorUpdatedAt > dataUpdatedAt;
   useAutopilot(p, null);
   const work = useQuery({
     queryKey: ["check", String(id), p?.batches, p?.status],
@@ -41,7 +43,6 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
     staleTime: Number.POSITIVE_INFINITY,
     retry: 2,
   });
-  const over = p?.status === "Paid" || p?.status === "Refunded";
   const held = useQuery({
     queryKey: ["held"],
     queryFn: () => market().balance(network.market),

@@ -27,8 +27,9 @@ function Live({ id, first }: { id: bigint; first: ReactNode }) {
   const { me, shop, runs } = useSaved();
   const [asShop, setAsShop] = useState(false);
   const { data: p, dataUpdatedAt, errorUpdatedAt, refetch } = usePreorder(id);
-  // Stays true until something loads, not just between tries.
-  const lost = errorUpdatedAt > dataUpdatedAt;
+  // A finished one can't change, so we've stopped looking. Before that, it stays true until something loads.
+  const over = p?.status === "Paid" || p?.status === "Refunded";
+  const lost = !over && errorUpdatedAt > dataUpdatedAt;
   const { data: place, isLoading: looking } = usePlace(id, me?.address, p?.orders ?? 0);
   useAutopilot(p, place);
   useTop(p?.status, p?.batches, asShop);
@@ -41,7 +42,14 @@ function Live({ id, first }: { id: bigint; first: ReactNode }) {
   if (p === null) return <Missing />;
   if (!p || !shown.current) {
     return (
-      <Stage steps={lost && <Offline />}>
+      <Stage
+        steps={
+          <>
+            <PhoneBar />
+            {lost && <Offline />}
+          </>
+        }
+      >
         <Screen actions={lost && <Button onClick={() => refetch()}>Try again</Button>}>{first}</Screen>
       </Stage>
     );
