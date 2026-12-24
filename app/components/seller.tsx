@@ -207,7 +207,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
   const { store } = useReady();
   const [view, setView] = useState<"orders" | "edit" | "news" | "cancel">("orders");
   const listing = useListing(p.id);
-  const { known } = useSizes(p.id);
+  const { known, failed } = useSizes(p.id);
   const more = t.minimum - p.orders;
   const places = t.places - p.orders;
   useTop(view);
@@ -280,9 +280,17 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
         </p>
       )}
       {!practice && <ShopBell p={p} me={me} />}
-      {store && !practice && known && missing.length > 0 && (
+      {store && !practice && known && !failed && missing.length > 0 && (
         <p>
-          <b>Buyers can’t see {new Intl.ListFormat("en-GB", { type: "disjunction" }).format(missing)} yet.</b> Add {missing.length > 1 ? "them" : "it"} below.
+          {listing ? (
+            <>
+              <b>Buyers can’t see {new Intl.ListFormat("en-GB", { type: "disjunction" }).format(missing)} yet.</b> Add {missing.length > 1 ? "them" : "it"} below.
+            </>
+          ) : (
+            <>
+              <b>Buyers can’t see your photo, sizes, delivery or how to reach you yet.</b> Add them below.
+            </>
+          )}
         </p>
       )}
       <News p={p} />
