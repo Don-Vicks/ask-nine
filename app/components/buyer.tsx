@@ -342,7 +342,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       )}
       {!practice && <Small>It’s one order per account. If you want two, or two sizes, ask the shop.</Small>}
       <Small>
-        {!practice && "Ask Nine is being tested, so you pay with practice money. "}Naira is a guide, at the <Rate /> rate.
+        {practice ? "This is practice, with practice money. " : "Ask Nine is being tested, so you pay with practice money. "}Naira is a guide, at the <Rate /> rate.
       </Small>
       {t.upfront > 0n ? (
         <Split upfront={t.upfront} locked={locked} bond={t.bond} />
