@@ -83,7 +83,7 @@ export function forBuyers(p: Preorder, now: number): Due | null {
     return notice(p, "ended", () => [`${p.yes} of ${p.yes + p.no} said it came`, `The shop has been paid for the ${t.item}.`], now);
   }
   if (p.status === "Refunded") {
-    return notice(p, "ended", () => [`You’ve got ${dollars(p.refund)} back`, `For the ${t.item} you ordered.`], now);
+    return notice(p, "ended", () => [`You’re getting ${dollars(p.refund)} back`, `For the ${t.item} you ordered.`], now);
   }
   if (p.status === "Open" && p.orders >= t.minimum && now < Number(t.deliver_by)) {
     return notice(p, "ahead", (by) => [`Your ${t.item} is going ahead`, `Enough people ordered. It should arrive by ${by(t.deliver_by)}.`], now);

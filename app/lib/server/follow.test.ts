@@ -194,7 +194,7 @@ test("every buyer hears it's going ahead and how it ended, but not what they've 
   rung.length = 0;
   Object.assign(p, { status: "Refunded", asked: [1], batches: 1, yes: 0, no: 9, refund: 35n * DOLLAR });
   await run();
-  assert.deepEqual(rung.map((r) => r.title), ["You’ve got $35 back", "You’ve got $35 back"]);
+  assert.deepEqual(rung.map((r) => r.title), ["You’re getting $35 back", "You’re getting $35 back"]);
 });
 
 test("nothing the shop is sent says who was picked", async () => {
