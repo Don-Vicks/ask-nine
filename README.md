@@ -16,7 +16,7 @@ Until then the money waits in a [Stellar](https://stellar.org) contract that nob
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
 ![Contract tests](https://img.shields.io/badge/contract%20tests-59%20passing-111110)
 ![App tests](https://img.shields.io/badge/app%20tests-69%20passing-111110)
-[![Attacks checked](https://img.shields.io/badge/attacks%20checked-41-B93C12)](attacks)
+[![Attacks checked](https://img.shields.io/badge/attacks%20checked-39-B93C12)](attacks)
 
 **[Live app (test network)](https://asknine.vercel.app)** · **[Watch a preorder in 30 seconds](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [41 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
 
@@ -70,7 +70,7 @@ Someone who doesn't answer is replaced by another buyer picked at random. If eve
 | Contracts | On testnet since 20 December 2026. 59 tests, one of which plays 80 made-up preorders and checks that every dollar in comes out again |
 | App | Every screen works against a Stellar test network. 69 tests (one more runs against a real database when given one) |
 | Running a shop | Since 24 Dec: sizes, a count of each size to cut, a list to tick off as parcels go out, a spreadsheet, and updates for buyers. The list goes by name, never by buyer number, so it can't show who was picked. To see it with made-up buyers, [open a practice shop](https://asknine.vercel.app/sell?practice), send in the buyers, then tap **See who to send them to** |
-| Attacks | 41 ways to cheat, each with a test: 30 refused outright, 6 only flagged to buyers, 2 refunded, 1 costs the bond, 1 settles anyway, 1 down to odds. `cd app && npm run attacks` runs them, and CI on every push. See [attacks](attacks) |
+| Attacks | 39 ways to cheat, each with a test: 27 refused outright, 6 only flagged to buyers, 2 refunded, 1 costs the bond, 1 settles anyway, 1 down to odds, 1 stopped only if somebody's watching. `cd app && npm run attacks` runs them, and CI on every push. See [attacks](attacks) |
 | All three endings | Played on testnet, below. `npm run check` works them out again from what's on Stellar |
 | Photos, descriptions and delivery addresses | On the live site since 21 Dec, in a Neon Postgres database. No real seller has saved one there yet |
 | Notifications | A shop hears when people order, when it goes ahead, when orders close, before it's due, and when it's paid. A buyer hears when it goes ahead, when theirs is sent, when the shop posts an update, if they're picked, and how it ends. The site sends them itself, sealed so only that browser can read them. Tested in real Chrome on 24 Dec, not on a real phone. An iPhone needs the site on its Home Screen first |
@@ -223,7 +223,7 @@ stellar contract build && cargo test
 | [app/lib/live.ts](app/lib/live.ts) | Does the next step when it's due, from any browser that's looking |
 | [app/lib/trail.ts](app/lib/trail.ts), [server/payments.ts](app/lib/server/payments.ts) | Follows the seller's money to spot fake buyers, from the site's own record of payments |
 | [app/lib/server](app/lib/server), [app/app/api](app/app/api) | Photos, encrypted addresses, the payment record, notifications and email. It never touches money. [.env.example](app/.env.example) lists what it needs |
-| [attacks](attacks) | 41 ways to cheat, what happens to each, and the test. `npm run attacks` |
+| [attacks](attacks) | 39 ways to cheat, what happens to each, and the test. `npm run attacks` |
 | [tools/pick.py](tools/pick.py) | The pick written a third time, in plain Python. The tests check the browser against it |
 
 ## How the pick works
@@ -285,10 +285,10 @@ How the check works, and what doesn't stop a cheat, is in [docs/fake-buyers.md](
 - **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came.
 - **The seller can stop after it goes ahead.** Buyers get the held part and any bond; the seller keeps the upfront part.
 - **Who was picked is public, by place number and Stellar account.** The app never shows the seller which number is whose, but a shop that works it out could bribe or pressure them before asking closes. Nothing on chain stops that.
-- **Somebody has to start each step.** Any browser with the preorder open does, and our server once a day for some. If nobody does, the money stays held.
+- **Somebody has to be watching.** Any browser with the preorder open does each step when it's due, and our server does morning and evening. If nobody does, the money stays held, and answers nobody opened are dropped after a second answering time. A shop could use that to leave out the real ones; one person opening the page stops it ([the test](attacks/README.md), A09).
 - **It doesn't get you dollars.** The way in from naira isn't built.
 - **An account is one fingerprint key.** Lose the key and the account is gone.
-- **Reminders about dates come once a day.** Our server looks each morning, so a message like "due in two days" can be up to a day late. The rest go out as things happen, if somebody has the preorder open.
+- **Reminders about dates come twice a day.** Our server looks morning and evening, so a message like "due in two days" can be up to half a day late. The rest go out as things happen, if somebody has the preorder open.
 
 The detail on each is in [docs/limits.md](docs/limits.md). There's no admin and no way to upgrade the contract: nobody can change an offer, or move held money, outside these rules.
 

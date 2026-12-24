@@ -16,13 +16,13 @@ cd app && npm install && npm run dev    # then open http://localhost:3000
 
 | Claim | Command | Expect |
 |---|---|---|
-| The contracts work as described | `stellar contract build && cargo test` (repo root; needs the `wasm32v1-none` target) | 59 tests pass: 52 in `preorder`, 6 in `account`, 1 in `practice` |
-| The app logic matches the contract | `cd app && npm test && npx tsc --noEmit` | 69 tests pass (1 skipped without DATABASE_URL), no type errors |
-| No money is lost or made, however a preorder goes | `cargo test money_in_equals_money_out` | 80 made-up preorders with random sizes, prices, bonds, answers and endings. After every step the contract holds exactly what it owes, and nothing at the end |
+| The contracts work as described | `stellar contract build && cargo test` (repo root; needs the `wasm32v1-none` target) | 60 tests pass: 53 in `preorder`, 6 in `account`, 1 in `practice` |
+| The app logic matches the contract | `cd app && npm test && npx tsc --noEmit` | 71 tests pass (1 skipped without DATABASE_URL), no type errors |
+| No money is lost or made, however a preorder goes | `cargo test money_in_equals_money_out` | 80 made-up preorders with random sizes (20 to 200 places), prices, bonds, answers and endings. After every step the contract holds exactly what it owes, and nothing at the end |
 | The shop and its buyers are notified, and the shop never learns who was picked | `cd app && node --test --experimental-strip-types lib/server/push.test.ts lib/server/follow.test.ts` | Each message goes once to whoever asked for it; messages are sealed as in RFC 8291's own example; the server only calls browsers' own notification services |
-| Each known attack is checked | `cd app && npm run attacks` (needs cargo and the `wasm32v1-none` target) | One line per attack with what happens (REFUSED, FLAGGED, …), ending `41 of 41 checked by a passing test`. The list is `attacks/attacks.json` |
+| Each known attack is checked | `cd app && npm run attacks` (needs cargo and the `wasm32v1-none` target) | One line per attack with what happens (REFUSED, FLAGGED, …), ending `39 of 39 checked by a passing test`. The list is `attacks/attacks.json` |
 | The three finished examples on testnet are real | `cd app && npm run check` (reads only) | Fetches drand's numbers, picks the buyers again, opens every sealed answer, and ends `Everything matches.` |
-| A whole preorder runs on Stellar | `cd app && npm run play` (or `none`, or `split`) | Prints a transaction link for each step and ends with `Paid` (or `Refunded`). It also re-computes the draw and prints "Worked out again here: the same" |
+| A whole preorder runs on Stellar | `cd app && npm run play` (or `none`, or `split`) | Prints a transaction link for each step, then `Paid` (or `Refunded`) and what everyone has at the end. It also re-computes the draw and prints "Worked out again here: the same" |
 | The nine are picked from a public random number | On the live site: **Questions > Who picks the nine? > Check a draw** | Your browser fetches the drand round, re-picks the buyers, and matches them with what's on Stellar |
 | The contract checks drand's signature itself | Read `contracts/preorder/src/drand.rs`; the test `refuses_the_random_number_from_another_round` | A BLS12-381 pairing check on chain. A wrong round's signature is refused |
 | The seller's bond goes to refunded buyers | The tests under `// --- The seller's bond ---` in `contracts/preorder/src/test.rs`; README example 2 | In example 2, each buyer gets $50 back: $35 locked plus the $15 bond |

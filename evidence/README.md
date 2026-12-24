@@ -4,6 +4,21 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ## 24 December 2026
 
+### A stranger's review of the code and the claims
+
+We gave an AI reviewer, with no help from us, a clean copy of the repo and the live link, and asked it to prove us wrong. It built the contracts and got the same files as the ones on Stellar, ran every command in [AGENTS.md](../AGENTS.md) it could, worked out the odds table with code of its own, and looked up all 89 transaction links. Those held up. This is what didn't:
+
+| What it found | What we did |
+|---|---|
+| A shop could open only the answers it likes, wait for the rest to be dropped, and be paid, if nobody else looked. Our server only followed preorders with something saved on our site | The server now looks at every preorder, morning and evening. It's in [attacks](../attacks) as A09, with a test of real answers being dropped and of one person stopping it. The contract is the same, so it still needs somebody watching: see [limits](../docs/limits.md) |
+| Preorder pages said "One moment" to anything that doesn't run JavaScript | They say what the preorder is and how it ended straight away |
+| The money test said "random prices" and always used the same one | It does now, and one in ten has up to 200 places |
+| The attack list was padded | Three that weren't ways to cheat are gone |
+| Some links here opened the wrong preorder, two sources had vanished, and one date was a day out | Fixed or removed |
+| The bond cancels out the money a shop gets to start with | True, and it's the shop's choice. [What each way costs](../docs/market.md#what-makes-it-hard-for-small-shops) |
+
+Its biggest doubt is still open: no real shop has used Ask Nine.
+
 ### Every step, from both sides
 
 We walked the live site twice, once as a shop and once as a buyer, and wrote down every point where someone would be stuck or not know it was their turn. All the accounts were ours.
@@ -90,7 +105,7 @@ Not tested: Face ID, a real Android phone, or notifications on a real phone.
 
 ### Money in, money out
 
-- A new contract test plays 80 made-up preorders with random sizes, prices, bonds, answers and endings: `cargo test money_in_equals_money_out`. After each step the contract holds exactly what it owes, and nothing once everyone's paid. It found no bugs.
+- A new contract test plays 80 made-up preorders with random sizes, up-front parts, bonds, answers and endings: `cargo test money_in_equals_money_out`. After each step the contract holds exactly what it owes, and nothing once everyone's paid. It found no bugs.
 
 ### Another independent review
 
@@ -110,8 +125,10 @@ Still open: no outside shop has used it.
 
 ### The live examples, played again for a clothing shop (on futurenet)
 
+The live site has moved back to testnet since, so these numbers open different preorders there now.
+
 - The examples on the live site were a rain jacket. They're now an Ankara two-piece from Palmgrove Studio, a made-up Lagos label, to match who Ask Nine is for first. Same contract, same prices.
-- Preorders [#34](https://asknine.vercel.app/p/34) (9 of 9 yes, paid), [#32](https://asknine.vercel.app/p/32) (0 of 9, every buyer refunded $50), [#33](https://asknine.vercel.app/p/33) (split, so 12 more were asked) and [#31](https://asknine.vercel.app/p/31) (a shop ordering from itself: places 4, 5 and 6 of 9 flagged, the third through an account in between).
+- Preorders #34 (9 of 9 yes, paid), #32 (0 of 9, every buyer refunded $50), #33 (split, so 12 more were asked) and #31 (a shop ordering from itself: places 4, 5 and 6 of 9 flagged, the third through an account in between).
 - Testnet's three proof preorders weren't replayed. They still say rain jacket, and `npm run check` still works them out.
 
 ### One of drand's sites was down
@@ -124,18 +141,20 @@ Still open: no outside shop has used it.
 - Simulated only, nothing sent. Opening a preorder on testnet costs about 1.44 XLM again, and adding a practice buyer 1.14. The same two cost 0.37 and 0.21 on futurenet.
 - The price turns steep when testnet's stored data passes its limit, 11 GB today. It held about 7.7 GB and had grown by about 0.1 GB in the last three hours, so at that pace it gets there in days. The live site stayed on futurenet until that evening: see [docs/networks.md](../docs/networks.md).
 
-### The fake-buyers example, with a longer window
+### The fake-buyers example, with a longer window (on futurenet)
 
-- Preorder [#4](https://asknine.vercel.app/p/4) stops taking orders on 25 December, so `npm run fakes` now opens its preorder for 60 days and was played again on the live site's network: [#11](https://asknine.vercel.app/p/11). It flagged places 4, 5 and 6 of 9, the third through an account in between, and nobody else.
+- Preorder #4 stops taking orders on 25 December, so `npm run fakes` now opens its preorder for 60 days and was played again on the live site's network: #11. It flagged places 4, 5 and 6 of 9, the third through an account in between, and nobody else.
 
 ## 22 December 2026
 
 ### The live site moved to futurenet
 
+It has moved back since, so the preorder numbers here open different ones on the live site now.
+
 - **What broke:** while recording the demo, opening a preorder on the live site failed. Testnet wanted about 610 XLM to store it, and a transaction's fee field can't hold more than about 429. Uploading the preorder contract again would have cost 3,285 XLM, and 6,947 an hour or so later. The same upload cost 2.07 XLM on futurenet.
 - **What we did:** put the same built files on futurenet and pointed the live site there. The contracts didn't change: `preorder` is `f1990586…8956` and `practice` is `cb413a4a…ce66` on both networks. Addresses are in [Where it runs](../README.md#where-it-runs).
 - **Testnet still checks out:** `cd app && npm run check` reads the README's three examples from testnet and works them out again. Every random number, pick, sealed answer and count matched.
-- **On futurenet:** the three endings and the fakes demo were played again. Preorders [#1](https://asknine.vercel.app/p/1) (paid), [#2](https://asknine.vercel.app/p/2) (refunded), [#3](https://asknine.vercel.app/p/3) (split, then paid) and [#4](https://asknine.vercel.app/p/4) (three fakes, flagged).
+- **On futurenet:** the three endings and the fakes demo were played again. Preorders #1 (paid), #2 (refunded), #3 (split, then paid) and #4 (three fakes, flagged).
 - **The fakes check, live:** `curl https://asknine.vercel.app/api/preorders/4/trail` returns places 4, 5 and 6, the third through an account in between. Preorder #1, with honest practice buyers, flags none.
 - **On the live site, in a browser:** opened a preorder as a seller (#6), and ordered from a practice one as a buyer (#5).
 
