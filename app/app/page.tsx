@@ -231,8 +231,8 @@ export default function Landing() {
             </Question>
             <Question ask="Can I cancel?">
               <p>
-                Not once you’ve paid. If too few people order, or the shop calls it off before then, you get all of it
-                back. If the shop calls it off later, you get back what was held, and its bond if it put one up.
+                Not once you’ve paid. If too few people order, you get all of it back. If enough do and the shop then
+                calls it off, you get back what was held, and its bond if it put one up.
               </p>
             </Question>
             <Question ask="Can I order two?">
