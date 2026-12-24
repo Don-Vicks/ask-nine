@@ -119,7 +119,7 @@ const STEPS: { title: string; what: string; notice: [title: string, words: strin
   },
   {
     title: "See how many of each size to cut.",
-    what: "When orders close you get every name, address and size. Tick each one as you send it, and that buyer hears it’s on the way. Post an update any time before then.",
+    what: "When orders close you get every name, address and size. Tick each one as you send it, and that buyer hears it’s on the way. You can post an update to your buyers any time until they’re asked.",
     notice: ["Orders have closed: 20 to make", "See who to send your Ankara two-piece to. Deliver by 4 Feb."],
   },
   {
@@ -164,7 +164,7 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
         <ol className="mt-8 grid gap-4 md:grid-cols-2 md:gap-5">
           {STEPS.map(({ title, what, notice }, i) => (
             <li key={title} className={`rounded-[28px] bg-wall p-6 sm:p-8 ${i < 2 ? "" : "md:col-span-2"} ${i === 2 ? "grid gap-7 md:grid-cols-2 md:gap-12" : ""}`}>
-              <div className={`flex h-full flex-col justify-between gap-7 ${i === 3 ? "md:grid md:grid-cols-2 md:items-center md:gap-12" : ""}`}>
+              <div className={`flex h-full flex-col gap-7 ${i === 2 ? "" : "justify-between"} ${i === 3 ? "md:grid md:grid-cols-2 md:items-center md:gap-12" : ""}`}>
                 <div>
                   <span className="mb-4 flex size-8 items-center justify-center rounded-full bg-sun text-[16px] font-semibold">{i + 1}</span>
                   <h3 className="text-[26px] leading-[1.08] sm:text-[32px]">{title}</h3>
@@ -212,7 +212,8 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
           <Fact ask="Why not just take a deposit?">
             If you and your buyers know each other, do. It’s simpler. With people you don’t know, we think a deposit
             leaves you both exposed. They lose it if nothing comes, and you’ve sewn it all if they never pay the rest.
-            Here every order is paid in full before you start, and buyers know most of it waits.
+            Here every order is paid in full before you start, most of it waits, and your bond can cover the part you
+            take first.
           </Fact>
         </dl>
         <ButtonLink href="/sell" className="mt-10 sm:w-fit sm:px-8">

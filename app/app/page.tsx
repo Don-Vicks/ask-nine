@@ -94,8 +94,8 @@ export default function Landing() {
           <h2 className={`${heading} max-w-[860px]`}>Today, one side has to take the risk</h2>
           <div className="mt-8 grid gap-4 sm:mt-12 md:grid-cols-2 md:gap-5">
             <Risk
-              when="Buyers pay first"
-              big="“…collected clothes for sewing but failed to deliver them”"
+              when="Buyers hand over first"
+              big="“…collected clothes for sewing but failed to deliver them as agreed”"
               sources={[["MSME Africa, November 2026", "https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/"], ["Dubawa, August 2025", "https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/"]]}
             >
               <p>
@@ -241,7 +241,9 @@ export default function Landing() {
             <Question ask="Why not half now, half later?">
               <p>
                 If you already know each other, a deposit is simpler. If you don’t, we think it leaves you both
-                exposed: your half is gone if nothing comes, and the shop has sewn it all if you never pay the rest.
+                exposed: your half is gone if nothing comes, and the shop has sewn it all if you never pay the rest. Here
+                the shop can take up to half first too, but it can put up a bond that covers it, and the page tells you
+                if it hasn’t.
               </p>
             </Question>
             <Question ask="What isn’t covered?">
