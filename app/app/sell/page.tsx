@@ -546,7 +546,7 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
                   type="button"
                   aria-label={currency === "₦" ? "Naira" : "Dollars"}
                   aria-pressed={form.currency === currency}
-                  onClick={() => change({ currency })}
+                  onClick={() => change({ currency, price: form.price.replace(currency, "").trim() })}
                   className="rounded-full text-[17px] font-semibold aria-pressed:bg-ink aria-pressed:text-white"
                 >
                   {currency}
