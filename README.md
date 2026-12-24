@@ -67,8 +67,8 @@ Someone who doesn't answer is replaced by another buyer picked at random. If eve
 
 | Part | State |
 |---|---|
-| Contracts | On testnet since 20 December 2026. 59 tests, one of which plays 80 made-up preorders and checks that every dollar in comes out again |
-| App | Every screen works against a Stellar test network. 69 tests (one more runs against a real database when given one) |
+| Contracts | On testnet since 20 December 2026. 60 tests, one of which plays 80 made-up preorders and checks that every dollar in comes out again |
+| App | Every screen works against a Stellar test network. 71 tests (one more runs against a real database when given one) |
 | Running a shop | Since 24 Dec: sizes, a count of each size to cut, a list to tick off as parcels go out, a spreadsheet, and updates for buyers. The list goes by name, never by buyer number, so it can't show who was picked. To see it with made-up buyers, [open a practice shop](https://asknine.vercel.app/sell?practice), send in the buyers, then tap **See who to send them to** |
 | Attacks | 39 ways to cheat, each with a test: 27 refused outright, 6 only flagged to buyers, 2 refunded, 1 costs the bond, 1 settles anyway, 1 down to odds, 1 stopped only if somebody's watching. `cd app && npm run attacks` runs them, and CI on every push. See [attacks](attacks) |
 | All three endings | Played on testnet, below. `npm run check` works them out again from what's on Stellar |
