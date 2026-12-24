@@ -60,7 +60,7 @@ function Live({ id }: { id: bigint }) {
       picture={showing ? <Board p={p} you={you} full /> : <ItemPicture p={p} />}
       steps={
         <>
-          <PhoneBar practice={practice} />
+          <PhoneBar practice={practice} selling={mine} />
           <Steps p={p} />
           {failureCount > 0 && <Offline />}
           <Announce />

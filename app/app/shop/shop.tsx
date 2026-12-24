@@ -1,0 +1,208 @@
+"use client";
+
+// The shop's own page. New here: what selling is like, and how to start. Coming back:
+// the money, and what each preorder needs next.
+import { type ReactNode, useState } from "react";
+import { Fingerprint } from "@/components/fingerprint";
+import { PhoneNotice } from "@/components/phone-notice";
+import { List, useLooks } from "@/components/preorder-list";
+import { SignOut } from "@/components/sign-out";
+import { Stage } from "@/components/stage";
+import { ButtonLink, Nav, quietLink } from "@/components/ui";
+import type { Person } from "@/lib/chain";
+import { useBalance, useSales } from "@/lib/live";
+import { dollars } from "@/lib/market";
+import { useSaved } from "@/lib/saved";
+import { takings } from "@/lib/takings";
+import Link from "next/link";
+
+export function Shop() {
+  const { me, payer } = useSaved();
+  const [signing, setSigning] = useState(false);
+  // Nobody knows who's here until the page wakes up, so don't guess.
+  if (!payer) return <div className="min-h-dvh" />;
+  if (signing && !me) {
+    return (
+      <Stage>
+        <Fingerprint start="back" back={() => setSigning(false)} done={() => setSigning(false)}>
+          Your fingerprint opens your shop, on any phone or computer that has your passkeys.
+        </Fingerprint>
+      </Stage>
+    );
+  }
+  return me ? <Mine key={me.address} me={me} /> : <ForShops signIn={() => setSigning(true)} />;
+}
+
+const Page = ({ children }: { children: ReactNode }) => (
+  <div className="min-h-dvh text-[17px] leading-[1.45]">
+    <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+      <Nav />
+      {children}
+    </div>
+  </div>
+);
+
+// --- Coming back
+
+function Mine({ me }: { me: Person }) {
+  const sales = useSales();
+  const looks = useLooks(sales.ids, "seller", me.address);
+  const { data: balance } = useBalance(me.address);
+  if (sales.ids && !sales.ids.length && !sales.failed) return <ForShops me={me} />;
+
+  const known = looks.flatMap((l) => (l.data ? [l.data.p] : []));
+  const { yours, held, bond } = takings(known);
+  const ready = !!sales.ids && known.length === sales.ids.length;
+  const show = (amount: bigint) => (ready ? dollars(amount) : "…");
+  return (
+    <Page>
+      <main className="mx-auto max-w-[640px] space-y-10 pb-16 pt-5 lg:grid lg:max-w-none lg:grid-cols-[1.35fr_1fr] lg:items-start lg:gap-14 lg:space-y-0">
+        <section>
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h1 className="text-[40px] sm:text-[52px]">My shop</h1>
+            <Link href="/sell" className="flex min-h-11 shrink-0 items-center rounded-full bg-ink px-5 text-[16px] font-semibold text-white">
+              New preorder
+            </Link>
+          </div>
+          <List as="seller" me={me} found={sales}>
+            {null}
+          </List>
+        </section>
+        <section className="space-y-5 lg:pt-[72px]">
+          <h2 className="sr-only">Money</h2>
+          <dl className="overflow-hidden rounded-[24px] bg-sun">
+            <div className="p-5">
+              <dt className="font-medium">Paid to you</dt>
+              <dd className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{show(yours)}</dd>
+            </div>
+            <div className="grid grid-cols-2 border-t border-ink/15">
+              <div className="p-5">
+                <dt className="text-[15px]">Held until buyers confirm</dt>
+                <dd className="text-[24px] font-semibold tracking-[-0.03em]">{show(held)}</dd>
+              </div>
+              <div className="border-l border-ink/15 p-5">
+                <dt className="text-[15px]">Your bonds, held</dt>
+                <dd className="text-[24px] font-semibold tracking-[-0.03em]">{show(bond)}</dd>
+              </div>
+            </div>
+          </dl>
+          <p className="text-[15px] text-soft">
+            {sales.hasMore ? "For the preorders shown. " : "For every preorder you’ve opened. "}
+            It’s practice money while Ask Nine is being tested, so there’s nothing to take out yet.
+          </p>
+          <div>
+            <p className="flex justify-between gap-4 border-t border-rule pt-4">
+              <span className="font-semibold">In your account</span>
+              <b>{balance === undefined ? "…" : dollars(balance)}</b>
+            </p>
+            <SignOut me={me} />
+          </div>
+        </section>
+      </main>
+    </Page>
+  );
+}
+
+// --- New here
+
+const STEPS: { title: string; what: string; notice: [title: string, words: string] }[] = [
+  {
+    title: "Open it. Send the link.",
+    what: "Say what it is, the price and the sizes, and add a photo. Then share the link on WhatsApp or Instagram. It goes ahead once 20 people order.",
+    notice: ["7 people have ordered your Ankara two-piece", "13 more by 7 Jan and it goes ahead."],
+  },
+  {
+    title: "Get part of the price, and start sewing.",
+    what: "On a $50 two-piece you can take $15 from each buyer up front. The other $35 is held where neither side can touch it.",
+    notice: ["Your Ankara two-piece is going ahead", "20 people have ordered. You have $300 to start making them."],
+  },
+  {
+    title: "See how many of each size to cut.",
+    what: "When orders close you get every name, address and size. Tick each one as you send it, and that buyer hears it’s on the way. Post an update any time before then.",
+    notice: ["Orders have closed: 20 to make", "See who to send your Ankara two-piece to. Deliver by 4 Feb."],
+  },
+  {
+    title: "Say they’re delivered. Nine buyers are asked.",
+    what: "They’re picked at random and say if theirs came. If 7 or more say yes, the rest is yours. You’re never told who was picked.",
+    notice: ["You’ve been paid $700", "8 of 9 buyers said their Ankara two-piece came."],
+  },
+];
+
+function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
+  return (
+    <Page>
+      <main className="pb-20 pt-6 sm:pt-10">
+        <div className="max-w-[820px]">
+          <h1 className="text-[46px] leading-[0.98] tracking-[-0.045em] sm:text-[76px]">Every order paid before you cut the fabric.</h1>
+          <p className="mt-5 max-w-[560px] text-[19px] leading-[1.4] sm:text-[21px]">
+            For shops that sew in batches. Buyers pay in full when they order, and can’t back out while you sew.
+          </p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink href="/sell" className="sm:w-auto sm:px-8">
+              Open a preorder
+            </ButtonLink>
+            <ButtonLink href="/sell?practice" look="line" className="sm:w-auto sm:px-8">
+              Practise with pretend buyers
+            </ButtonLink>
+          </div>
+          {signIn && (
+            <button type="button" onClick={signIn} className={`${quietLink} mt-2 sm:w-fit!`}>
+              Already have a shop here? Sign in
+            </button>
+          )}
+        </div>
+
+        <h2 className="mt-16 text-[34px] sm:mt-24 sm:text-[52px]">What you do, and what your phone tells you</h2>
+        <ol className="mt-8 grid gap-4 md:grid-cols-2 md:gap-5">
+          {STEPS.map(({ title, what, notice }, i) => (
+            <li key={title} className="flex flex-col justify-between gap-7 rounded-[28px] bg-wall p-6 sm:p-8">
+              <div>
+                <span className="mb-4 flex size-8 items-center justify-center rounded-full bg-sun text-[16px] font-semibold">{i + 1}</span>
+                <h3 className="text-[26px] leading-[1.08] sm:text-[32px]">{title}</h3>
+                <p className="mt-3 text-soft">{what}</p>
+              </div>
+              <PhoneNotice title={notice[0]}>{notice[1]}</PhoneNotice>
+            </li>
+          ))}
+        </ol>
+
+        <h2 className="mt-16 text-[34px] sm:mt-24 sm:text-[52px]">Before you start</h2>
+        <dl className="mt-6 grid gap-x-14 md:grid-cols-2">
+          <Fact ask="How do I sign in?">
+            With your fingerprint or face. There’s no password. It’s how you get back to your shop, so use a phone that
+            saves your passkeys. If you carry on without one, your shop only works in that one browser.
+          </Fact>
+          <Fact ask="What’s the bond?">
+            Money of your own that you can put up, as much as you take up front. You get it back when you’re paid. If
+            buyers are refunded, it goes to them. You can turn it off, and buyers will see that.
+          </Fact>
+          <Fact ask="What if a buyer has a problem?">
+            Add your WhatsApp or Instagram, and every buyer gets a button to message you. If one parcel goes missing,
+            it’s for you and that buyer to sort out.
+          </Fact>
+          <Fact ask="What if I can’t deliver?">
+            Call it off, and buyers get back what was held, and your bond. The part you took up front isn’t taken back
+            from you. If you go quiet, buyers get the same two weeks after the day you promised.
+          </Fact>
+          <Fact ask="Why seven answers?">
+            It takes at least 7 of the buyers who are asked to answer, or they’re all refunded. So we help you remind
+            everyone, without telling you who was picked.
+          </Fact>
+          <Fact ask="Is it real money?">
+            Not yet. Ask Nine is being tested, so the dollars are practice money, for you and for your buyers.
+          </Fact>
+        </dl>
+        <ButtonLink href="/sell" className="mt-10 sm:w-fit sm:px-8">
+          {me ? "Open your first preorder" : "Open a preorder"}
+        </ButtonLink>
+      </main>
+    </Page>
+  );
+}
+
+const Fact = ({ ask, children }: { ask: string; children: ReactNode }) => (
+  <div className="border-t border-rule py-5">
+    <dt className="text-[19px] font-semibold">{ask}</dt>
+    <dd className="mt-1.5 text-soft">{children}</dd>
+  </div>
+);

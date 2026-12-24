@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** Nine buyers, and the one being asked. */
-export function Logo({ size = 21, onSun = false }: { size?: number; onSun?: boolean }) {
+export function Logo({ size = 21, onSun = false, bare = false }: { size?: number; onSun?: boolean; /** Only the nine squares. */ bare?: boolean }) {
   return (
     <span
       className="inline-flex items-center font-semibold leading-none tracking-[-0.035em] text-ink"
@@ -22,7 +22,7 @@ export function Logo({ size = 21, onSun = false }: { size?: number; onSun?: bool
           )),
         )}
       </svg>
-      Ask Nine
+      {!bare && "Ask Nine"}
     </span>
   );
 }

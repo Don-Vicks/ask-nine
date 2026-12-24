@@ -35,6 +35,9 @@ export default function Landing() {
                   Watch one in 30 seconds
                 </ButtonLink>
               </div>
+              <Link href="/shop" className="mt-3 inline-flex min-h-11 items-center text-[17px] font-semibold underline underline-offset-4">
+                Sell clothes? See how it works for shops
+              </Link>
             </div>
             <LiveNine />
           </div>
@@ -127,8 +130,8 @@ export default function Landing() {
                 Buyers can’t back out while you sew. Take part of the price up front, and the rest is yours once they
                 say it came. Put up a bond of your own, and buyers who don’t know you yet risk less.
               </p>
-              <ButtonLink href="/sell?practice" look="sun" className="mt-auto sm:w-fit sm:px-8">
-                Try selling
+              <ButtonLink href="/shop" look="sun" className="mt-auto sm:w-fit sm:px-8">
+                See how it works for shops
               </ButtonLink>
             </div>
             <img src={photo("maker", 1100)} alt="A woman sewing at a machine, a tape measure around her neck" loading="lazy" className="order-first h-[300px] w-full object-cover object-[50%_45%] md:order-none md:h-0 md:min-h-full" />

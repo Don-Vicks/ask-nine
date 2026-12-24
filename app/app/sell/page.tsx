@@ -319,7 +319,7 @@ function Sell({ practice }: { practice: boolean }) {
   const places = BigInt(wrong.places ? 0 : terms.places);
 
   return (
-    <Stage steps={<PhoneBar practice={practice} />} picture={preview}>
+    <Stage steps={<PhoneBar practice={practice} selling />} picture={preview}>
       <Screen
         actions={
           <>

@@ -42,8 +42,8 @@ export function Stage({
   );
 }
 
-/** The way home and to your orders, on a phone. Anything wider has the full menu. */
-export function PhoneBar({ practice = false }: { practice?: boolean }) {
+/** The way home and to your orders or your shop, on a phone. Anything wider has the full menu. */
+export function PhoneBar({ practice = false, selling = false }: { practice?: boolean; /** On the shop's own screens. */ selling?: boolean }) {
   return (
     <nav aria-label="Main" className="flex items-center justify-between border-b border-rule bg-white px-6 text-[15px] text-ink sm:hidden">
       <div className="flex items-center gap-2.5">
@@ -57,8 +57,8 @@ export function PhoneBar({ practice = false }: { practice?: boolean }) {
           Leave practice
         </Link>
       ) : (
-        <Link href="/me" className="flex min-h-11 items-center font-medium underline">
-          My orders
+        <Link href={selling ? "/shop" : "/me"} className="flex min-h-11 items-center font-medium underline">
+          {selling ? "My shop" : "My orders"}
         </Link>
       )}
     </nav>

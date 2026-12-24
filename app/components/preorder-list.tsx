@@ -3,8 +3,8 @@
 import { useQueries } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ItemPicture } from "@/components/item";
-import { Button, quietLink, useNow } from "@/components/ui";
+import { ItemPicture } from "./item";
+import { Button, quietLink, useNow } from "./ui";
 import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, type useOrders } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
@@ -45,6 +45,18 @@ function stageOf(p: Preorder) {
 const finished = ({ p, mine }: Look, as: Side) =>
   p.status === "Paid" || (p.status === "Refunded" && (as === "seller" || mine.refunded));
 
+/** How each of these stands, looked up together and kept fresh. */
+export function useLooks(ids: bigint[] | undefined, as: Side, person: string) {
+  return useQueries({
+    queries: (ids ?? []).map((id) => ({
+      queryKey: ["line", String(id), as, person],
+      queryFn: () => look(id, as, person),
+      refetchInterval: (q: { state: { data?: Look | null } }) =>
+        q.state.data && finished(q.state.data, as) ? false : LOOK_EVERY,
+    })),
+  });
+}
+
 export function List({
   as,
   me,
@@ -59,14 +71,7 @@ export function List({
 }) {
   const now = useNow();
   const { runs } = useSaved();
-  const looks = useQueries({
-    queries: (ids ?? []).map((id) => ({
-      queryKey: ["line", String(id), as, me.address],
-      queryFn: () => look(id, as, me.address),
-      refetchInterval: (q: { state: { data?: Look | null } }) =>
-        q.state.data && finished(q.state.data, as) ? false : LOOK_EVERY,
-    })),
-  });
+  const looks = useLooks(ids, as, me.address);
 
   if (!ids?.length) {
     if (failed) {

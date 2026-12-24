@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { now as clock } from "@/lib/clock";
 import { dollars } from "@/lib/market";
+import { useSaved } from "@/lib/saved";
 import { Icon, Logo } from "./icons";
 
 export { day, left, when } from "@/lib/words";
@@ -162,6 +163,12 @@ export const Small = ({ children }: { children: ReactNode }) => (
   <p className="text-[14px] text-soft">{children}</p>
 );
 
+/** Whether this browser has opened a preorder of its own. */
+export function useSells() {
+  const { me, runs } = useSaved();
+  return !!me && Object.values(runs).some((r) => r.seller === "me");
+}
+
 const navLink = "flex min-h-11 items-center whitespace-nowrap font-medium hover:underline";
 
 export function Nav({ onSun = false }: { onSun?: boolean }) {
@@ -178,10 +185,8 @@ export function Nav({ onSun = false }: { onSun?: boolean }) {
         </span>
       </Link>
       <div className="flex gap-x-4 sm:gap-x-7">
-        <Link href="/sell" aria-current={at("/sell")} className={navLink}>
-          <span>
-            Sell<span className="max-[359px]:sr-only"> something</span>
-          </span>
+        <Link href="/shop" aria-current={at("/shop")} className={navLink}>
+          {useSells() ? "My shop" : "For shops"}
         </Link>
         <Link href="/me" aria-current={at("/me")} className={navLink}>
           My orders
