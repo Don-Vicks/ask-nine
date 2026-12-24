@@ -156,6 +156,21 @@ export function turnOnBell(me: Person, id: bigint, key: string) {
 }
 async function signUp(me: Person, id: bigint, key: string) {
   if ((await Notification.requestPermission()) !== "granted") return;
+  // The browser asks its own maker for an address, which usually takes a few seconds and can take for ever.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, no) => {
+    timer = setTimeout(() => no(new Error("Your browser is taking too long to turn notifications on. Try again.")), 45_000);
+  });
+  const { endpoint, keys } = await Promise.race([address(key), tooLong]).finally(() => clearTimeout(timer));
+  await saveBell(me, id, { endpoint, ...keys, zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  try {
+    localStorage.setItem(bellKey(id, me), "on");
+  } catch {
+    // It still works. This browser just won't remember that it does.
+  }
+}
+/** Where this browser can be reached. */
+async function address(key: string) {
   await navigator.serviceWorker.register("/sw.js");
   const { pushManager } = await navigator.serviceWorker.ready;
   const from = { userVisibleOnly: true, applicationServerKey: key };
@@ -164,13 +179,7 @@ async function signUp(me: Person, id: bigint, key: string) {
     await (await pushManager.getSubscription())?.unsubscribe();
     return pushManager.subscribe(from);
   });
-  const { endpoint, keys } = reach.toJSON();
-  await saveBell(me, id, { endpoint, ...keys, zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
-  try {
-    localStorage.setItem(bellKey(id, me), "on");
-  } catch {
-    // It still works. This browser just won't remember that it does.
-  }
+  return reach.toJSON();
 }
 /** Whether this person has said yes to notifications here before, and is still signed in. No need to ask twice. */
 export const saidYes = (me: Person) => "Notification" in window && Notification.permission === "granted" && saidWho(me);
