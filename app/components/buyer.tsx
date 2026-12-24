@@ -603,7 +603,7 @@ function Waiting({
       {sent && (
         <Note>
           <p>
-            <b>The shop says it sent yours on {day(BigInt(sent))}.</b>
+            <b>The shop says yours is on its way.</b> Sent {day(BigInt(sent))}.
           </p>
         </Note>
       )}

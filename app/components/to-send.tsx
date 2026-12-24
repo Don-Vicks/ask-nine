@@ -79,7 +79,7 @@ export function ToSend({
       }
     >
       <h1 className="text-[32px]">
-        {waiting.length === list.length ? "Who to send them to" : `${list.length - waiting.length} of ${list.length} sent`}
+        {waiting.length === list.length ? "Who to send them to" : `${list.length - waiting.length} of ${p.orders} sent`}
       </h1>
       {practice && <p>These are made-up buyers. Yours would be here once orders close.</p>}
       {missing > 0 && (
