@@ -17,7 +17,7 @@ cd app && npm install && npm run dev    # then open http://localhost:3000
 | Claim | Command | Expect |
 |---|---|---|
 | The contracts work as described | `stellar contract build && cargo test` (repo root; needs the `wasm32v1-none` target) | 59 tests pass: 52 in `preorder`, 6 in `account`, 1 in `practice` |
-| The app logic matches the contract | `cd app && npm test && npx tsc --noEmit` | 54 tests pass (1 skipped without DATABASE_URL), no type errors |
+| The app logic matches the contract | `cd app && npm test && npx tsc --noEmit` | 59 tests pass (1 skipped without DATABASE_URL), no type errors |
 | No money is lost or made, however a preorder goes | `cargo test money_in_equals_money_out` | 80 made-up preorders with random sizes, prices, bonds, answers and endings. After every step the contract holds exactly what it owes, and nothing at the end |
 | Picked buyers can be notified | `cd app && node --test --experimental-strip-types lib/server/push.test.ts lib/server/follow.test.ts` | Each picked buyer who asked for it gets one notification; the server only calls browsers' own notification services |
 | Each known attack is checked | `cd app && npm run attacks` (needs cargo and the `wasm32v1-none` target) | One line per attack with what happens (REFUSED, FLAGGED, …), ending `41 of 41 checked by a passing test`. The list is `attacks/attacks.json` |
@@ -27,6 +27,7 @@ cd app && npm install && npm run dev    # then open http://localhost:3000
 | The contract checks drand's signature itself | Read `contracts/preorder/src/drand.rs`; the test `refuses_the_random_number_from_another_round` | A BLS12-381 pairing check on chain. A wrong round's signature is refused |
 | The seller's bond goes to refunded buyers | The tests under `// --- The seller's bond ---` in `contracts/preorder/src/test.rs`; README example 2 | In example 2, each buyer gets $50 back: $35 locked plus the $15 bond |
 | Buyers are warned when the seller's money paid for orders | `cd app && npm run fakes` | Opens a preorder, has the seller fund three accounts (one through a middle account) that order beside six real buyers, then prints "the check flags 3 of 9 orders" and "it caught exactly the fakes", with a link to the warning on the live site |
+| A shop can run a preorder without learning which buyer has which place | With `npm run dev` running: `cd app && node --experimental-strip-types lib/server/try.ts http://localhost:3000` (about 6 minutes, real testnet orders) | One `ok` line per check: sizes, sent parcels, updates and addresses, and each refusal when the wrong person asks |
 | Nothing has an admin key | Read the header of `contracts/preorder/src/lib.rs` | No admin and no upgrade function. Nobody can move the money outside the rules |
 
 The transactions of three finished examples are linked in the README under "Every step of the three examples, on Stellar". Contract IDs are in `app/lib/network.json` (testnet, the live site) and `app/lib/network.futurenet.json` (the spare).

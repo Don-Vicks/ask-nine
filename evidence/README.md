@@ -4,6 +4,13 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ## 24 December 2026
 
+### Running a shop
+
+- A shop that sells clothes had no way to ask for a size. Now it lists its sizes, each buyer picks one, and once orders close the shop sees how many of each to cut.
+- The shop ticks parcels off as they go out, and each buyer sees when theirs was sent. It can post updates until it says everything's delivered. After that it can't: buyers are being asked by then.
+- None of this shows the shop which buyer number is whose. The list is in name order, and each line has a stand-in for the account.
+- **Checked on testnet:** `lib/server/try.ts` against the running site, with every refusal ([#40](https://asknine.vercel.app/p/40)). In Chrome at phone size, one browser was the shop and another a buyer, and practice buyers filled the other 19 places ([#41](https://asknine.vercel.app/p/41)). All our own accounts. No real shop has used it.
+
 ### Test orders on testnet, one transaction each
 
 These are our own test accounts, run by scripts and by hand. None of them is a customer. Unlike the README's three examples, where one contract plays every buyer, each buyer here has their own account and signs their own order.
