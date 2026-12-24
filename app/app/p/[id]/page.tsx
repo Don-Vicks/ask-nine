@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { dollars } from "@/lib/market";
 import { ready, shelf } from "@/lib/server/setup";
+import { price } from "@/lib/words";
 import { find, Glance, say, soon } from "./glance";
 import { PreorderPage } from "./preorder";
 
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const listing = ready().store ? await soon(shelf().listing(p.id)) : null;
 
   const { terms: t } = p;
-  const title = `${t.item}, ${dollars(t.price)}`;
+  const title = `${t.item}, ${price(t.price)}`;
   const description = `Preorder from ${t.shop}. ${say(p)}`;
   const images = listing?.photo ? [{ url: `/api/preorders/${id}/photo?${listing.photo}`, alt: t.item }] : undefined;
   return {

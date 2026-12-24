@@ -1,7 +1,6 @@
 import { cache } from "react";
-import { dollars } from "@/lib/market";
 import { market } from "@/lib/server/setup";
-import { glance } from "@/lib/words";
+import { glance, price } from "@/lib/words";
 
 const PATIENCE_MS = 2000;
 /** Null if it isn't there in time. */
@@ -19,7 +18,7 @@ export async function Glance({ id, children }: { id: string; children?: React.Re
     <>
       <h1 className="text-[32px]">{p.terms.item}</h1>
       <p className="text-soft">
-        {dollars(p.terms.price)}, from {p.terms.shop}
+        {price(p.terms.price)}, from {p.terms.shop}
       </p>
       <p>{say(p)}</p>
       {children}
