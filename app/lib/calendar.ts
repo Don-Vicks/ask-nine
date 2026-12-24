@@ -1,6 +1,6 @@
 // A reminder for a phone's own calendar, for anyone who can't get notifications. It has
 // nothing about the buyer in it: not their size, their address or which place they hold.
-import type { Preorder } from "./market.ts";
+import { dollars, type Preorder } from "./market.ts";
 
 const DAY = 86_400;
 const stamp = (time: number) => new Date(time * 1000).toISOString().replace(/[-:]|\.\d+/g, "");
@@ -41,7 +41,7 @@ export function calendar(p: Preorder, link: string, now: number) {
     "VERSION:2.0",
     "PRODID:-//Ask Nine//EN",
     ...event("due", t.deliver_by, `Has your ${t.item} come?`, `${t.shop} said it would by now. Open this to see if you’ve been asked.`),
-    ...event("last", t.deliver_by + t.grace - BigInt(DAY), `Check on your ${t.item}`, "If the shop hasn’t said it’s delivered by tomorrow, you can take your money back here."),
+    ...event("last", t.deliver_by + t.grace - BigInt(DAY), `Check on your ${t.item}`, `If the shop hasn’t said it’s delivered by tomorrow, you get ${dollars(t.price - t.upfront + t.bond)} back. Open this to collect it.`),
     "END:VCALENDAR",
   ];
   return `${lines.map(fold).join("\r\n")}\r\n`;
