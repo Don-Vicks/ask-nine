@@ -6,8 +6,8 @@
 
 ### Pay now. Most of it waits until it comes.
 
-Preorder clothes from a small shop you don't know yet. It gets the rest of the money only when nine buyers, picked at random, say theirs came.<br/>
-The money waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
+Pay a small shop you don't know, and your clothes might never come. On Ask Nine, nine buyers picked at random say if theirs came. Only then does the shop get the rest.<br/>
+Until then the money waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
 
 [![Check](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml/badge.svg)](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml)
 [![Contracts on testnet](https://img.shields.io/badge/contracts-testnet-111110)](https://stellar.expert/explorer/testnet/contract/CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR)
@@ -26,6 +26,15 @@ The money waits in a [Stellar](https://stellar.org) contract that nobody, not th
 
 ---
 
+## The problem
+
+A small shop posts a design on Instagram. It can't sew 20 of them without money, and you don't know if it'll send yours. So one side has to take the risk:
+
+- **If you pay first, it might never come.** Three Lagos buyers told fact-checkers they lost ₦850,000 between them to online sellers of second-hand goods, who took the money and stopped answering ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)). It happens with clothes too: in November 2026 Lagos's consumer agency opened complaint channels, citing tailors who never delivered ([MSME Africa](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)).
+- **If you pay on delivery, the shop might sew for nothing.** Konga's chief operating officer says it isn't working in Nigeria: on the day, buyers say their salary hasn't come ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)).
+
+**Ask Nine's answer:** everyone pays in full, the shop gets part of it to start, and the buyers themselves decide whether it gets the rest. **[Watch a shop send nothing](https://asknine.vercel.app/watch?nothing)**, and every buyer get their money back.
+
 ## Try it in 60 seconds
 
 No wallet, no account, no install. These are finished or open preorders on the live site.
@@ -39,9 +48,7 @@ No wallet, no account, no install. These are finished or open preorders on the l
 
 Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. The switch at the top shows the same preorder on **the shop's phone**. To check the code instead, [AGENTS.md](AGENTS.md) has a command for each claim.
 
-## The idea
-
-When you preorder from a small shop, you pay first and hope. When a shop takes preorders, it hopes buyers still pay when it's made. Ask Nine sits in the middle:
+## How it works
 
 1. **The shop gets part of the price up front, to make it,** never more than half. The app offers a bond the same size, ticked by default, so a buyer who's refunded loses nothing.
 2. **The rest is held in a Stellar contract.** Not the shop, not us: no one can move it outside the rules.
@@ -153,10 +160,7 @@ Network fees for a whole 20-order preorder, from opening to the last payment, ca
 
 **The buyer:** someone who saw the post, wants the piece, and has never bought from that shop.
 
-Some Lagos labels already sell in limited, made-to-order runs ([Zikoko](https://www.zikoko.com/pop/nigerian-fashion-brands-sell-out/)). Those are the well-known ones. This is for the ones that aren't yet. Both usual ways of paying fail them:
-
-- **Pay first, and buyers get burned.** In November 2026 Lagos's consumer agency opened complaint channels, citing tailors who take clothes to sew and never deliver ([MSME Africa](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)). Fact-checkers found vendors who take full payment, then block the buyer ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)).
-- **Pay on delivery, and sellers get burned.** Konga's COO said it doesn't work in Nigeria, because buyers may not have the money on the day ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)).
+Some Lagos labels already sell in limited, made-to-order runs ([Zikoko](https://www.zikoko.com/pop/nigerian-fashion-brands-sell-out/)). Those are the well-known ones. This is for the ones that aren't yet.
 
 With Ask Nine every order is paid for before the shop cuts the fabric, and buyers can't back out while it sews.
 
