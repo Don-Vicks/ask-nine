@@ -126,8 +126,17 @@ export function bellState(id: bigint, me: Person): "on" | "off" | "blocked" | "h
     return "off";
   }
 }
-/** Asks the person, then tells our server where this browser can be reached. */
-export async function turnOnBell(me: Person, id: bigint, key: string) {
+let turning: Promise<unknown> = Promise.resolve();
+/**
+ * Asks the person, then tells our server where this browser can be reached. One at a
+ * time: two at once each get an address, and the browser drops the first.
+ */
+export function turnOnBell(me: Person, id: bigint, key: string) {
+  const next = turning.catch(() => {}).then(() => (bellState(id, me) === "on" ? undefined : signUp(me, id, key)));
+  turning = next;
+  return next;
+}
+async function signUp(me: Person, id: bigint, key: string) {
   if ((await Notification.requestPermission()) !== "granted") return;
   await navigator.serviceWorker.register("/sw.js");
   const { pushManager } = await navigator.serviceWorker.ready;
