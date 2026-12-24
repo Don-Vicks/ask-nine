@@ -40,7 +40,7 @@ say(`preorder ${id} is open  ${tx(hash)}`);
 
 const look = async () => (await market.preorder(id)) as Preorder;
 await market.fill(await look(), 3);
-say("3 real buyers ordered with their own money");
+say("3 test buyers ordered with money the shop never sent");
 
 const open = () => market.chain.openAccount(newBrowserKey());
 const [fake1, fake2, middle, fake3] = [await open(), await open(), await open(), await open()];
@@ -52,7 +52,7 @@ const places: number[] = [];
 for (const fake of [fake1, fake2, fake3]) places.push((await market.order(id, fake)).place);
 say(`the three fakes ordered: places ${places.join(", ")}`);
 await market.fill(await look(), 9);
-say("3 more real buyers ordered");
+say("3 more test buyers ordered with money of their own");
 
 const p = await look();
 const buyers = new Map<string, number>();
