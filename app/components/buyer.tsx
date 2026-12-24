@@ -29,6 +29,7 @@ import { Board } from "./board";
 import { YOU } from "@/lib/pretend";
 import { MessageShop, pill } from "./contact";
 import { ItemBanner, ItemLine, ItemThumb, YouWerePicked } from "./item";
+import { HasItCome, YourOrder } from "./order";
 import { BellButton, useBell } from "./bell";
 import { News } from "./news";
 import { Parcel } from "./parcels";
@@ -711,6 +712,15 @@ function Waiting({
   );
 
   const late = now > Number(t.order_by);
+  const order = <YourOrder p={p} size={size} practice={practice} />;
+  const board = (
+    <div className="space-y-2.5">
+      <Board p={p} you={place} />
+      <Small>
+        You’re buyer {place}. The shop doesn’t need that number, so don’t send it, or a picture with the parcels on it.
+      </Small>
+    </div>
+  );
   if (p.orders < t.minimum) {
     return late ? (
       <Screen top={[<ItemLine key="item" p={p} />]} actions={foot}>
@@ -725,12 +735,13 @@ function Waiting({
         <h1 className="text-[34px]">You’re in</h1>
         {noAddress}
         <p>
-          You’re buyer {place}. {t.minimum - p.orders} more {t.minimum - p.orders === 1 ? "order" : "orders"} and it goes ahead.
+          {t.minimum - p.orders} more {t.minimum - p.orders === 1 ? "order" : "orders"} and it goes ahead. If not enough people
+          order by {day(t.order_by)}, you get all {dollars(t.price)} back.
         </p>
         <News p={p} />
-        <Board p={p} you={place} />
-        <p>If not enough people order, you get all {dollars(t.price)} back.</p>
+        {order}
         {!practice && <Remind p={p} me={me} told={told} now={now} />}
+        {board}
       </Screen>
     );
   }
@@ -747,19 +758,7 @@ function Waiting({
   }
   const overdue = now > Number(t.deliver_by);
   return (
-    <Screen
-      top={top}
-      actions={
-        <>
-          {!overdue && (
-            <Small>
-              If the shop hasn’t said it’s delivered by {day(last)}, you get {dollars(locked + t.bond)} back.
-            </Small>
-          )}
-          {actions}
-        </>
-      }
-    >
+    <Screen top={top} actions={actions}>
       <h1 className="text-[34px]">
         {overdue ? "It’s running late" : late || p.orders === t.places ? "It’s being made" : "It’s going ahead"}
       </h1>
@@ -769,16 +768,28 @@ function Waiting({
           ? `It should have arrived by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, you get ${dollars(locked + t.bond)} back.`
           : `It should arrive by ${day(t.deliver_by)}. Then nine buyers are asked if it came. You might be one.`}
       </p>
-      {sent && (
-        <Note>
-          <p>
-            <b>The shop says yours is on its way.</b> Sent {day(BigInt(sent))}.
-          </p>
-        </Note>
+      {allSent > 0 && (
+        <p>
+          <b>
+            {allSent} of {p.orders} sent
+          </b>
+          {practice || peek?.mine ? (sent ? ", yours too." : ", but not yours yet.") : "."}
+        </p>
       )}
+      {sent &&
+        (practice ? (
+          <Note>
+            <p>
+              <b>The shop says yours is on its way.</b> Sent {day(BigInt(sent))}.
+            </p>
+          </Note>
+        ) : (
+          <HasItCome p={p} me={me} sent={sent} arrived={peek?.mine?.arrived ?? null} look={refetch} />
+        ))}
       <News p={p} />
-      <Board p={p} you={place} />
+      {order}
       {!practice && <Remind p={p} me={me} told={told} now={now} />}
+      {board}
     </Screen>
   );
 }
@@ -808,7 +819,7 @@ function Remind({ p, me, told, now }: { p: Preorder; me: Person; told: Told; now
         bell={bell}
         otherwise={
           !email
-            ? "This browser can’t show notifications, so we can’t remind you."
+            ? "This browser can’t show notifications, so put it in your calendar instead."
             : told === "address"
               ? "We can’t remind you without your email. You can add it below."
               : "We can only remind you if you gave your email."
