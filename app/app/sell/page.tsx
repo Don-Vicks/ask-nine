@@ -45,7 +45,16 @@ const DAY = 86_400;
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense
+      fallback={
+        <Stage>
+          <Screen>
+            <h1 className="text-[34px]">Open a preorder</h1>
+            <p>Say what you’re making, the price, and how many. Then share the link with your customers.</p>
+          </Screen>
+        </Stage>
+      }
+    >
       <Choose />
     </Suspense>
   );

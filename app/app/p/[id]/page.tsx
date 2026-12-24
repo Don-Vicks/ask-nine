@@ -1,27 +1,22 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { dollars } from "@/lib/market";
-import { market, ready, shelf } from "@/lib/server/setup";
+import { ready, shelf } from "@/lib/server/setup";
+import { find, Glance, say, soon } from "./glance";
 import { PreorderPage } from "./preorder";
 
 type Props = { params: Promise<{ id: string }> };
 
-const PATIENCE_MS = 2000;
-
 /** What a shared link shows. If Stellar's slow, it's the site's own title instead. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  if (!/^[1-9]\d{0,17}$/.test(id)) return {};
-  const late = new Promise<null>((r) => setTimeout(r, PATIENCE_MS, null));
-  const look = <T,>(it: Promise<T>) => Promise.race([it.catch(() => null), late]);
-  const [p, listing] = await Promise.all([
-    look(market().preorder(BigInt(id))),
-    ready().store ? look(shelf().listing(BigInt(id))) : null,
-  ]);
+  const p = await find(id);
   if (!p) return {};
+  const listing = ready().store ? await soon(shelf().listing(p.id)) : null;
 
   const { terms: t } = p;
   const title = `${t.item}, ${dollars(t.price)}`;
-  const description = `Preorder from ${t.shop}. ${dollars(t.price - t.upfront)} of it is held until buyers say it came.`;
+  const description = `Preorder from ${t.shop}. ${say(p)}`;
   const images = listing?.photo ? [{ url: `/api/preorders/${id}/photo?${listing.photo}`, alt: t.item }] : undefined;
   return {
     title,
@@ -32,5 +27,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Props) {
-  return <PreorderPage id={(await params).id} />;
+  const { id } = await params;
+  return (
+    <PreorderPage
+      id={id}
+      first={
+        <Suspense fallback={<h1 className="text-[32px]">One moment</h1>}>
+          <Glance id={id} />
+        </Suspense>
+      }
+    />
+  );
 }

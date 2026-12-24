@@ -17,10 +17,9 @@ import { takings } from "@/lib/takings";
 import Link from "next/link";
 
 export function Shop() {
-  const { me, payer } = useSaved();
+  // Until the page wakes up nobody knows who's here, so it starts with what anyone can read.
+  const { me } = useSaved();
   const [signing, setSigning] = useState(false);
-  // Nobody knows who's here until the page wakes up, so don't guess.
-  if (!payer) return <div className="min-h-dvh" />;
   if (signing && !me) {
     return (
       <Stage>

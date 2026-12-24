@@ -18,19 +18,19 @@ const explorer = `${network.contractPage}${network.market}`;
 const drand = (round: number) =>
   `https://api2.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/${round}`;
 
-export function Draw({ id }: { id: string }) {
+export function Draw({ id, first }: { id: string; /** What to read while this loads. */ first: ReactNode }) {
   const known = /^\d{1,18}$/.test(id);
   return (
     <div className="min-h-dvh text-[17px] leading-[1.5]">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Nav />
-        {known ? <Checked id={BigInt(id)} /> : <h1 className="py-10 text-5xl">No such preorder</h1>}
+        {known ? <Checked id={BigInt(id)} first={first} /> : <h1 className="py-10 text-5xl">No such preorder</h1>}
       </div>
     </div>
   );
 }
 
-function Checked({ id }: { id: bigint }) {
+function Checked({ id, first }: { id: bigint; first: ReactNode }) {
   const { data: p, isError, failureCount } = usePreorder(id);
   useAutopilot(p, null);
   const work = useQuery({
@@ -56,12 +56,9 @@ function Checked({ id }: { id: bigint }) {
     refetchInterval: (q) => (q.state.data === p?.orders ? false : 10_000),
   });
 
+  if (p === undefined && !isError) return <main className="max-w-[560px] space-y-4 py-10">{first}</main>;
   if (!p) {
-    return (
-      <h1 className="py-10 text-5xl">
-        {p === null ? "No such preorder" : isError ? "The connection dropped. Try again." : "One moment"}
-      </h1>
-    );
+    return <h1 className="py-10 text-5xl">{p === null ? "No such preorder" : "The connection dropped. Try again."}</h1>;
   }
   const { terms: t } = p;
   // Until enough people order, the part to make it is locked too.

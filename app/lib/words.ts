@@ -94,6 +94,24 @@ export function orderLine(p: Preorder, mine: Mine, now: number, zone?: string): 
     : { text: `You’re getting ${dollars(p.refund)} back. Open this to collect it.`, act: true };
 }
 
+/** Where a preorder has got to, for someone who's just opened its link. */
+export function glance(p: Preorder, now: number): string {
+  const { terms: t } = p;
+  const locked = t.price - t.upfront;
+  const said = `${p.yes} of ${p.yes + p.no} buyers said it came`;
+  if (p.status === "Paid") return `${said}, so the shop was paid the ${dollars(locked * BigInt(p.orders))} that was held.`;
+  if (p.status === "Refunded") {
+    const why = p.batches ? said : p.orders < t.minimum ? "It didn’t go ahead" : "The shop didn’t deliver";
+    return `${why}, so every buyer gets ${dollars(p.refund)} back.`;
+  }
+  if (p.status !== "Open") return "The shop says it’s delivered. Buyers picked at random are being asked if theirs came.";
+  const count = `${p.orders} of ${t.places} ordered.`;
+  if (now >= Number(t.order_by) || p.orders === t.places) {
+    return p.orders < t.minimum ? `${count} Not enough people ordered, so everyone gets their money back.` : `${count} It’s being made.`;
+  }
+  return `${count} ${p.orders < t.minimum ? `It goes ahead at ${t.minimum}.` : "It’s going ahead."} ${dollars(locked)} of the ${dollars(t.price)} is held until buyers say it came.`;
+}
+
 /** How a shop's other preorders went, for someone deciding whether to trust it. */
 export function recordLine(others: Preorder[], more = false) {
   if (!others.length) return more ? "" : "This is the shop’s first preorder on Ask Nine.";

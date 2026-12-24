@@ -15,7 +15,18 @@ export function Me() {
   const router = useRouter();
   const { me, payer } = useSaved();
   // Nobody knows who's here until the page wakes up, so don't guess.
-  if (!payer) return <div className="min-h-dvh" />;
+  if (!payer) {
+    return (
+      <div className="min-h-dvh text-[17px] leading-[1.45]">
+        <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+          <Nav />
+          <main className="mx-auto max-w-[640px] pt-5">
+            <h1 className="text-[40px] sm:text-[52px]">My orders</h1>
+          </main>
+        </div>
+      </div>
+    );
+  }
   if (!me) {
     return (
       <Stage>

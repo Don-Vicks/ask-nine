@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DOLLAR, type Preorder, type Terms } from "./market.ts";
-import { day, left, orderLine, recordLine, saleLine, when } from "./words.ts";
+import { day, glance, left, orderLine, recordLine, saleLine, when } from "./words.ts";
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 const now = at("2026-12-17T12:00:00Z");
@@ -133,4 +133,16 @@ test("how a shop's other preorders went, in one line", () => {
     "The shop’s other preorders here: 2 delivered and paid, 1 refunded, 1 didn’t get enough orders, 1 still going.",
   );
   assert.equal(recordLine([one("Paid", 20)], true), "The shop’s latest preorders here: 1 delivered and paid.");
+});
+
+test("a preorder at a glance, for someone who's just opened the link", () => {
+  const at = (change: Partial<Preorder>) => glance(preorder(change), Number(preorder().terms.order_by) - 60);
+  const { places, minimum } = preorder().terms;
+  assert.match(at({ orders: 1 }), new RegExp(`^1 of ${places} ordered\\. It goes ahead at ${minimum}\\.`));
+  assert.match(at({ orders: places }), /It’s being made\.$/);
+  assert.match(at({ status: "Asking", orders: places, batches: 1 }), /being asked if theirs came/);
+  assert.match(at({ status: "Paid", orders: places, batches: 1, yes: 8, no: 1 }), /^8 of 9 buyers said it came, so the shop was paid/);
+  assert.match(at({ status: "Refunded", orders: places, batches: 1, yes: 0, no: 9, refund: 50n * DOLLAR }), /^0 of 9 .* every buyer gets \$50 back\.$/);
+  assert.match(at({ status: "Refunded", orders: 3, batches: 0, refund: 50n * DOLLAR }), /^It didn’t go ahead/);
+  assert.match(at({ status: "Refunded", orders: places, batches: 0, refund: 35n * DOLLAR }), /^The shop didn’t deliver/);
 });

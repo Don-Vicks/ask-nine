@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useRef, useState } from "react";
+import { type ReactNode, Suspense, useRef, useState } from "react";
 import { BuyerScreen } from "@/components/buyer";
 import { Board } from "@/components/board";
 import { ItemPicture } from "@/components/item";
@@ -14,15 +14,15 @@ import { Button, ButtonLink, Screen, useTop } from "@/components/ui";
 import { useAutopilot, usePlace, usePreorder } from "@/lib/live";
 import { useSaved } from "@/lib/saved";
 
-export function PreorderPage({ id }: { id: string }) {
+export function PreorderPage({ id, first }: { id: string; /** What to read while this loads. */ first: ReactNode }) {
   return (
     <Suspense>
-      {/^\d{1,18}$/.test(id) ? <Live key={id} id={BigInt(id)} /> : <Missing />}
+      {/^\d{1,18}$/.test(id) ? <Live key={id} id={BigInt(id)} first={first} /> : <Missing />}
     </Suspense>
   );
 }
 
-function Live({ id }: { id: bigint }) {
+function Live({ id, first }: { id: bigint; first: ReactNode }) {
   const asBuyer = useSearchParams().has("buyer");
   const { me, shop, runs } = useSaved();
   const [asShop, setAsShop] = useState(false);
@@ -43,8 +43,7 @@ function Live({ id }: { id: bigint }) {
         <Screen
           actions={isError && <Button onClick={() => refetch()}>Try again</Button>}
         >
-          <h1 className="text-[32px]">{isError ? "The connection dropped" : "One moment"}</h1>
-          {!isError && <Nobody />}
+          {isError ? <h1 className="text-[32px]">The connection dropped</h1> : first}
         </Screen>
       </Stage>
     );
