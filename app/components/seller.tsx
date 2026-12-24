@@ -7,7 +7,7 @@ import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
-import { useSaved } from "@/lib/saved";
+import { saveRun, useSaved } from "@/lib/saved";
 import { contactProblem, readContact } from "@/lib/contact";
 import { readSizes, sizesProblem } from "@/lib/sizes";
 import { pretendParcels } from "@/lib/pretend";
@@ -189,6 +189,8 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
 }
 
 function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boolean }) {
+  // Trying it from the buyer's side, there's a switch for this at the top.
+  const bothSides = useSaved().runs[String(p.id)]?.seller === "shop";
   const { terms: t } = p;
   const { store } = useReady();
   const [view, setView] = useState<"orders" | "edit" | "news" | "cancel">("orders");
@@ -201,7 +203,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
   const words = `${t.item}, ${dollars(t.price)}. ${t.upfront ? `${locked} of it` : "All of it"} is held until buyers say it came.`;
 
   if (view === "edit") return <EditListing p={p} me={me} back={() => setView("orders")} />;
-  if (view === "news") return <PostNews p={p} me={me} back={() => setView("orders")} />;
+  if (view === "news") return <PostNews p={p} me={me} practice={practice} back={() => setView("orders")} />;
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("orders")} />;
   return (
     <Screen
@@ -212,15 +214,17 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
             Share the link
           </Share>
           <div>
-            <Link href={`/p/${p.id}?buyer`} className={quietLink}>
-              See what buyers see
-            </Link>
+            {!bothSides && (
+              <Link href={`/p/${p.id}?buyer`} className={quietLink}>
+                See what buyers see
+              </Link>
+            )}
             {store && !practice && (
               <button type="button" className={quietLink} onClick={() => setView("edit")}>
                 {fixed(p, listing) ? "Change how buyers reach you" : "Change the photo, sizes or description"}
               </button>
             )}
-            {store && !practice && p.orders > 0 && (
+            {(store || practice) && p.orders > 0 && (
               <button type="button" className={quietLink} onClick={() => setView("news")}>
                 Post an update for buyers
               </button>
@@ -437,19 +441,20 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
   );
 }
 
-export type Parcels = ReturnType<typeof useParcels> & { list: Parcel[] | null };
+export type Parcels = ReturnType<typeof useParcels>;
 /** The shop's list, and what it takes to open it and tick it off. Kept after they go back. */
 function useParcels(p: Preorder, me: Person, practice: boolean) {
-  const [list, setList] = useState<Parcel[] | null>(null);
+  const run = useSaved().runs[String(p.id)];
+  const [kept, setList] = useState<Parcel[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const list = practice ? pretendParcels(p.orders, run?.seller === "shop", run?.sent) : kept;
   /** Saved sign-ins run out, so this may ask for a fingerprint. Says whether it worked. */
   async function load() {
     setBusy(true);
     setProblem("");
     try {
-      if (practice) setList((l) => l ?? pretendParcels(p.orders));
-      else setList(await getDeliveries(me, p.id));
+      if (!practice) setList(await getDeliveries(me, p.id));
       return true;
     } catch (e) {
       setProblem(sorry(e));
@@ -459,8 +464,12 @@ function useParcels(p: Preorder, me: Person, practice: boolean) {
     }
   }
   async function tick(refs: string[], sent: boolean) {
-    if (!practice) await markSent(me, p.id, refs, sent);
     const at = sent ? Math.floor(Date.now() / 1000) : null;
+    if (practice) {
+      const before = Object.entries(run?.sent ?? {}).filter(([ref]) => !refs.includes(ref));
+      return saveRun(p.id, { sent: Object.fromEntries(at ? [...before, ...refs.map((ref) => [ref, at])] : before) });
+    }
+    await markSent(me, p.id, refs, sent);
     setList((l) => l && l.map((d) => (refs.includes(d.ref) ? { ...d, sent: at } : d)));
   }
   return { list, busy, problem, load, tick };
@@ -481,7 +490,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
   const late = now > Number(t.deliver_by);
   useTop(view);
   // Someone with no address on the list hasn't been sent anything either.
-  const unsent = list ? p.orders - list.filter((d) => d.sent).length : 0;
+  const unsent = list && !practice ? p.orders - list.filter((d) => d.sent).length : 0;
   const all = dollars(each * BigInt(p.orders));
 
   async function ask() {
@@ -502,7 +511,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
       <ToSend p={p} parcels={parcels} practice={practice} back={() => setView("making")} />
     );
   }
-  if (view === "news") return <PostNews p={p} me={me} back={() => setView("making")} />;
+  if (view === "news") return <PostNews p={p} me={me} practice={practice} back={() => setView("making")} />;
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("making")} />;
   if (view === "sure") {
     return (
@@ -568,7 +577,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
               {parcels.busy ? "One moment…" : list?.some((d) => d.sent) ? "See who’s left to send" : "See who to send them to"}
             </Button>
           )}
-          {store && !practice && (
+          {(store || practice) && (
             <button type="button" className={quietLink} onClick={() => setView("news")} disabled={busy}>
               Post an update for buyers
             </button>

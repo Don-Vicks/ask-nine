@@ -3,7 +3,7 @@ import { tapEach } from "@/lib/server/follow";
 import { checkSent, Refused } from "@/lib/server/forms";
 import { answers, idOf, notTooMany, preorder, read, say, sellerOnly, whoIs, type Route } from "@/lib/server/http";
 import { type Preorder, taking } from "@/lib/market";
-import { onItsWay } from "@/lib/server/notices";
+import { onItsWay } from "@/lib/notices";
 import { bell, shelf } from "@/lib/server/setup";
 
 /**

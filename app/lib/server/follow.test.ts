@@ -7,7 +7,7 @@ import { DOLLAR, type Preorder } from "../market.ts";
 import { alreadyKnows, follow, type Server } from "./follow.ts";
 import type { Letter } from "./mail.ts";
 import { Secrets } from "./secrets.ts";
-import type { Notice } from "./notices.ts";
+import type { Notice } from "../notices.ts";
 import { SELLER, Shelf } from "./shelf.ts";
 import { fileStore } from "./store.ts";
 

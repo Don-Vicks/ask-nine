@@ -19,12 +19,18 @@ type Scene = {
   shop?: string;
   tx?: string;
   tone?: "yes" | "tom";
+  phones: { shop: Phone; buyers: Phone };
 };
+/** `rings` if it comes as a notification. If not, it's what the screen says. */
+type Phone = { rings?: boolean; says: string };
+const rings = (says: string): Phone => ({ rings: true, says });
+const shows = (says: string): Phone => ({ says });
 
 const PRICE = 50;
 const UPFRONT = 15;
 const BOND = 15;
 const HELD = PRICE - UPFRONT;
+const ITEM = "Ankara two-piece";
 const NUMBERS: Record<number, string> = { 9: "Nine", 12: "Twelve" };
 const NAMES = ["They all came", "Nothing came", "It’s close"];
 /** How long each scene stays, in milliseconds. */
@@ -42,6 +48,7 @@ function scenes(r: Replay): Scene[] {
       what: `The shop gets $${UPFRONT} from each to make them. The other $${HELD} is held, and nobody can move it early.`,
       tiles: everyone(),
       ...held,
+      phones: { shop: rings(`Orders have closed: ${r.orders} to make`), buyers: rings(`Your ${ITEM} is going ahead`) },
       tx: r.goesAhead,
     },
     {
@@ -49,6 +56,7 @@ function scenes(r: Replay): Scene[] {
       what: "Nobody’s been picked yet, not even in secret. The random number that picks them comes out a minute later.",
       tiles: everyone(),
       ...held,
+      phones: { shop: shows("They’ve all been delivered"), buyers: shows("You might be asked") },
       tx: r.delivered,
     },
   ];
@@ -67,6 +75,10 @@ function scenes(r: Replay): Scene[] {
         what: i ? "A new random number picks them, from everyone who hasn’t been asked." : "Each gets one question: did yours come?",
         tiles: picked,
         ...held,
+        phones: {
+          shop: i ? rings("It’s close, so more buyers are being asked") : shows("Asking nine buyers: did it come?"),
+          buyers: rings(`Did your ${ITEM} come?`),
+        },
         tx: g.draw,
       },
       {
@@ -74,6 +86,7 @@ function scenes(r: Replay): Scene[] {
         what: "Nobody can read an answer until time’s up, so nobody can follow the crowd.",
         tiles: state(() => "sealed"),
         ...held,
+        phones: { shop: shows("Remind all your buyers"), buyers: shows("Yes, it came, or No, it didn’t") },
         tx: g.sealed,
       },
       {
@@ -81,6 +94,7 @@ function scenes(r: Replay): Scene[] {
         what: i ? `With the first nine, that’s ${yes} of ${all}. Two in three is enough.` : g.yes.length >= 7 ? "Seven is enough." : g.yes.length <= 3 ? "Three or fewer means buyers get their money back." : "Four, five or six is too close to call.",
         tiles: state((n) => (g.yes.includes(n) ? "came" : "missing")),
         ...held,
+        phones: { shop: shows(`${yes} of ${all} said it came`), buyers: shows(`${yes} of ${all} said it came`) },
         tx: g.opened,
       },
     );
@@ -88,8 +102,8 @@ function scenes(r: Replay): Scene[] {
   const last = list[list.length - 1].tiles;
   list.push(
     r.paid
-      ? { title: "The shop gets the rest", what: `$${HELD} from each buyer, and its own bond back.`, tiles: last, at: "shop", amount: `$${HELD} each`, shop: `And $${UPFRONT} before`, tx: r.settled, tone: "yes" }
-      : { title: "Every buyer gets $50 back", what: `The $${HELD} that was held, and $${BOND} from the bond the shop put up.`, tiles: last, at: "buyers", amount: `$${HELD + BOND} each`, tx: r.refunded, tone: "tom" },
+      ? { title: "The shop gets the rest", what: `$${HELD} from each buyer, and its own bond back.`, tiles: last, at: "shop", amount: `$${HELD} each`, shop: `And $${UPFRONT} before`, tx: r.settled, tone: "yes", phones: { shop: rings(`You’ve been paid $${HELD * r.orders}`), buyers: rings(`${yes} of ${all} said it came`) } }
+      : { title: "Every buyer gets $50 back", what: `The $${HELD} that was held, and $${BOND} from the bond the shop put up.`, tiles: last, at: "buyers", amount: `$${HELD + BOND} each`, tx: r.refunded, tone: "tom", phones: { shop: rings(`Buyers of your ${ITEM} were refunded`), buyers: rings(`You’ve got $${HELD + BOND} back`) } },
   );
   return list;
 }
@@ -140,7 +154,7 @@ export function ReplayPlayer() {
       </div>
 
       <div className="mt-3 grid gap-x-14 gap-y-4 sm:mt-5 lg:grid-cols-[1.25fr_1fr] lg:grid-rows-[1fr_auto]">
-        <div className={`order-2 flex h-[max(300px,min(400px,calc(100dvh-490px)))] flex-col gap-4 rounded-[28px] p-4 transition-colors duration-500 sm:h-[max(440px,min(600px,calc(100dvh-270px)))] sm:gap-5 sm:rounded-[32px] sm:p-7 lg:order-1 lg:row-span-2 ${tone}`}>
+        <div className={`order-2 flex h-[max(236px,min(400px,calc(100dvh-610px)))] flex-col gap-4 rounded-[28px] p-4 transition-colors duration-500 sm:h-[max(440px,min(600px,calc(100dvh-270px)))] sm:gap-5 sm:rounded-[32px] sm:p-7 lg:order-1 lg:row-span-2 ${tone}`}>
           <div className="min-h-0 flex-1">
             <Tiles fill alt={scene.title} tiles={scene.tiles} />
           </div>
@@ -157,7 +171,7 @@ export function ReplayPlayer() {
               </li>
             ))}
           </ol>
-          <div aria-live="polite" className="mt-1 min-h-[164px] sm:mt-3 sm:min-h-[200px]">
+          <div aria-live="polite" className="mt-1 min-h-[150px] sm:mt-3 sm:min-h-[200px]">
             <h2 className="text-[28px] sm:text-[44px]">{scene.title}</h2>
             <p className="mt-2 max-w-[460px] text-[16px] leading-[1.4] text-soft sm:mt-3 sm:text-[18px]">{scene.what}</p>
             {scene.tx && (
@@ -168,6 +182,10 @@ export function ReplayPlayer() {
           </div>
         </div>
         <div className="order-3">
+          <dl className="mb-4 grid grid-cols-2 gap-2.5">
+            <PhoneSays name="The shop’s phone" {...scene.phones.shop} />
+            <PhoneSays name={scene.phones.buyers.says.startsWith("Did your") ? "Their phones" : "Buyers’ phones"} {...scene.phones.buyers} />
+          </dl>
           <div className="flex items-center gap-2.5">
             <button type="button" className={round} onClick={() => go(at - 1)} disabled={!at} aria-label="Back">
               <Icon name="back" size={22} />
@@ -196,3 +214,18 @@ export function ReplayPlayer() {
     </div>
   );
 }
+
+const PhoneSays = ({ name, says, rings }: Phone & { name: string }) => (
+  <div className="min-h-[92px] rounded-[18px] bg-wall px-3.5 py-3 leading-tight">
+    <dt className="flex items-center gap-1.5 text-[13px] text-soft">
+      {name}
+      {rings && (
+        <span title="A notification">
+          <Icon name="bell" size={15} weight={2.2} />
+          <span className="sr-only">, a notification</span>
+        </span>
+      )}
+    </dt>
+    <dd className="mt-1.5 text-[15px] font-semibold">{says}</dd>
+  </div>
+);

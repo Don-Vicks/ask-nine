@@ -3,7 +3,7 @@
 // carries it can't read it. public/sw.js opens it and shows it.
 import { createCipheriv, createECDH, createPrivateKey, hkdfSync, type KeyObject, randomBytes, sign } from "node:crypto";
 import { Refused } from "./forms.ts";
-import type { Notice } from "./notices.ts";
+import type { Notice } from "../notices.ts";
 
 /** The only places browsers take notifications. This server won't call anywhere else. */
 const CARRIERS = /^(fcm\.googleapis\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*notify\.windows\.com)$/;

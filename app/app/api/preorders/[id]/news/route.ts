@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { tapEach } from "@/lib/server/follow";
 import { checkNews, Refused } from "@/lib/server/forms";
 import { answers, idOf, notTooMany, preorder, read, say, sellerOnly, whoIs, type Route } from "@/lib/server/http";
-import { said } from "@/lib/server/notices";
+import { said } from "@/lib/notices";
 import { bell, shelf } from "@/lib/server/setup";
 import { SELLER } from "@/lib/server/shelf";
 

@@ -123,7 +123,7 @@ const STEPS: { title: string; what: string; notice: [title: string, words: strin
   },
   {
     title: "Say they’re delivered. Nine buyers are asked.",
-    what: "They’re picked at random and say if theirs came. If 7 or more say yes, the rest is yours. You’re never told who was picked.",
+    what: "They’re picked at random and say if theirs came. If 7 or more say yes, the rest is yours. You see their numbers, never their names.",
     notice: ["You’ve been paid $700", "8 of 9 buyers said their Ankara two-piece came."],
   },
 ];
@@ -185,8 +185,8 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
             from you. If you go quiet, buyers get the same two weeks after the day you promised.
           </Fact>
           <Fact ask="Why seven answers?">
-            It takes at least 7 of the buyers who are asked to answer, or they’re all refunded. So we help you remind
-            everyone, without telling you who was picked.
+            It takes at least 7 of the buyers who are asked to answer, or they’re all refunded. So there’s a button to remind
+            everyone who ordered, because you won’t know who was picked.
           </Fact>
           <Fact ask="Is it real money?">
             Not yet. Ask Nine is being tested, so the dollars are practice money, for you and for your buyers.

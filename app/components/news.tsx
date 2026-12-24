@@ -6,11 +6,13 @@ import { useState } from "react";
 import type { Person } from "@/lib/chain";
 import { sorry } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
+import { saveRun, useSaved } from "@/lib/saved";
 import { LONGEST_NEWS, postNews, useNews } from "@/lib/shop";
 import { Button, day, Oops, Screen, Small } from "./ui";
 
 export function News({ p }: { p: Preorder }) {
-  const news = useNews(p.id);
+  const live = useNews(p.id);
+  const news = useSaved().runs[String(p.id)]?.news ?? live;
   if (!news.length) return null;
   return (
     <section aria-labelledby="news">
@@ -29,13 +31,18 @@ export function News({ p }: { p: Preorder }) {
   );
 }
 
-export function PostNews({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
+export function PostNews({ p, me, practice, back }: { p: Preorder; me: Person; practice: boolean; back: () => void }) {
+  const before = useSaved().runs[String(p.id)]?.news ?? [];
   const client = useQueryClient();
   const [words, setWords] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
   async function post() {
+    if (practice) {
+      saveRun(p.id, { news: [{ at: Date.now(), words: words.trim() }, ...before] });
+      return back();
+    }
     setBusy(true);
     setProblem("");
     try {

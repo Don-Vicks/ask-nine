@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { SavedKey } from "./account";
 import type { Person } from "./chain";
+import type { News } from "./shop";
 import network from "./network.json";
 
 /** How much of a practice delivery turned up: the share of buyers who say yes. */
@@ -28,6 +29,9 @@ export type Run = {
   playing?: number;
   /** What the person here said, by group. */
   said: Record<number, boolean>;
+  /** What the practice shop told its buyers, and when it sent each parcel, by its stand-in. */
+  news?: News[];
+  sent?: Record<string, number>;
 };
 
 /** A passkey that's been made, for an account that isn't open yet. */

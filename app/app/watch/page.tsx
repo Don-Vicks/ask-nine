@@ -16,7 +16,7 @@ export default function Watch() {
         <ReplayPlayer />
         <p className="mt-8 max-w-[640px] text-[16px] text-soft">
           These three were played on Stellar’s test network on 23 December. We ran the shop and the buyers. Every step
-          links to its record.
+          links to its record. The phone messages are what Ask Nine sends at each step now.
         </p>
       </main>
     </div>

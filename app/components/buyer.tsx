@@ -23,6 +23,7 @@ import {
 } from "./delivery-form";
 import { Fingerprint } from "./fingerprint";
 import { Board } from "./board";
+import { YOU } from "@/lib/pretend";
 import { MessageShop } from "./contact";
 import { ItemBanner, ItemLine, YourOrder } from "./item";
 import { BellButton, useBell } from "./bell";
@@ -476,13 +477,15 @@ function Waiting({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   useTop(editing);
-  const { data: sent } = useQuery({
+  const run = useSaved().runs[String(p.id)];
+  const { data: really } = useQuery({
     queryKey: ["sent", String(p.id), me.address],
     queryFn: () => whenSent(me, p.id),
     enabled: asks && p.orders >= t.minimum && !taking(p, now),
     refetchInterval: 60_000,
     retry: false,
   });
+  const sent = practice ? run?.sent?.[YOU] : really;
 
   async function edit() {
     setProblem("");

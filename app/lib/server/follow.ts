@@ -4,7 +4,7 @@ import { ContractError } from "../chain.ts";
 import { timeOf } from "../drand.ts";
 import type { Market, Preorder } from "../market.ts";
 import * as mail from "./mail.ts";
-import { type Due, forBuyers, forShop, picked } from "./notices.ts";
+import { type Due, forBuyers, forShop, picked } from "../notices.ts";
 import type { Reach, Ring } from "./push.ts";
 import { SELLER, type Shelf } from "./shelf.ts";
 

@@ -1,8 +1,8 @@
 // What each notification says, and who it's for. Nothing here tells a shop who was
 // picked, and a phone's maker only ever carries it sealed (see push.ts).
-import { dollars, type Preorder } from "../market.ts";
-import { FEWEST_ANSWERS } from "../rules.ts";
-import { day } from "../words.ts";
+import { dollars, type Preorder } from "./market.ts";
+import { FEWEST_ANSWERS } from "./rules.ts";
+import { day } from "./words.ts";
 
 export type Notice = { title: string; body: string; url: string; /** A newer one with the same tag takes its place. */ tag: string };
 /** `once` is what it's remembered by, so nobody hears the same thing twice. */

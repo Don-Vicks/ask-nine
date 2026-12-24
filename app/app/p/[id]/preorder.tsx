@@ -1,12 +1,12 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useRef } from "react";
+import { Suspense, useRef, useState } from "react";
 import { BuyerScreen } from "@/components/buyer";
 import { Board } from "@/components/board";
 import { ItemPicture } from "@/components/item";
 import { Parcels } from "@/components/parcels";
-import { PracticeControls } from "@/components/practice";
+import { Buzz, PracticeControls, Sides } from "@/components/practice";
 import { SellerScreen } from "@/components/seller";
 import { About } from "@/components/about";
 import { Announce, Offline, PhoneBar, Stage, Steps } from "@/components/stage";
@@ -24,11 +24,12 @@ export function PreorderPage({ id }: { id: string }) {
 
 function Live({ id }: { id: bigint }) {
   const asBuyer = useSearchParams().has("buyer");
-  const { me, runs } = useSaved();
+  const { me, shop, runs } = useSaved();
+  const [asShop, setAsShop] = useState(false);
   const { data: p, isError, failureCount, refetch } = usePreorder(id);
   const { data: place, isLoading: looking } = usePlace(id, me?.address, p?.orders ?? 0);
   useAutopilot(p, place);
-  useTop(p?.status, p?.batches);
+  useTop(p?.status, p?.batches, asShop);
 
   // Someone with a place shouldn't see a stranger's screen first. Once something's
   // up, it stays: they could be partway through ordering.
@@ -52,7 +53,9 @@ function Live({ id }: { id: bigint }) {
   const run = runs[String(id)];
   const practice = !!run?.practice;
   // Someone deciding whether to buy sees the product. After that, it's about what's happening.
-  const mine = selling && !asBuyer;
+  // In practice this browser has the shop's key too, so they can look from its side.
+  const both = practice && run.seller === "shop" && !!shop && !!place;
+  const mine = (selling && !asBuyer) || (both && asShop);
   const showing = p.status !== "Open" || !!place || mine;
   const you = mine ? null : p.status === "Asking" && run?.playing && p.asked.includes(run.playing) ? run.playing : place;
   return (
@@ -61,15 +64,17 @@ function Live({ id }: { id: bigint }) {
       steps={
         <>
           <PhoneBar practice={practice} selling={mine} />
+          {both && <Sides shop={asShop} change={setAsShop} />}
           <Steps p={p} />
+          {practice && <Buzz p={p} run={run} shop={mine} place={place ?? null} />}
           {failureCount > 0 && <Offline />}
           <Announce />
         </>
       }
-      side={run?.practice ? <PracticeControls p={p} run={run} place={place ?? null} /> : <About p={p} />}
+      side={run?.practice ? <PracticeControls p={p} run={run} place={place ?? null} asShop={mine} /> : <About p={p} />}
     >
       {mine ? (
-        <SellerScreen p={p} me={me} />
+        <SellerScreen p={p} me={both && asShop ? shop : me!} />
       ) : (
         <BuyerScreen
           p={p}

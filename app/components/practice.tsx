@@ -7,6 +7,9 @@ import { now as clock } from "@/lib/clock";
 import { market, sorry } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { type Run, saved, saveRun, STORIES, type Story, useSaved } from "@/lib/saved";
+import { forBuyers, forShop, onItsWay, picked } from "@/lib/notices";
+import { YOU } from "@/lib/pretend";
+import { Icon } from "./icons";
 import { useGroup } from "./results";
 import { Practice } from "./stage";
 import { Button, ButtonLink, Oops, quietLink } from "./ui";
@@ -41,15 +44,16 @@ export function PickEnding({ p }: { p: Preorder }) {
 }
 
 /** One person trying this out has to be everyone else too. Shows up only when there's something to do. */
-export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; place: number | null }) {
+export function PracticeControls({ p, run, place, asShop = false }: { p: Preorder; run: Run; place: number | null; /** Looking from the shop's side. */ asShop?: boolean }) {
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const group = useGroup(p);
   const { places } = p.terms;
-  const selling = run.seller === "me";
+  const selling = asShop || run.seller === "me";
+  const mine = run.seller === "me";
 
-  async function asShop(act: (shop: NonNullable<ReturnType<typeof saved>["shop"]>) => Promise<unknown>) {
+  async function playShop(act: (shop: NonNullable<ReturnType<typeof saved>["shop"]>) => Promise<unknown>) {
     setBusy(true);
     setProblem("");
     try {
@@ -96,7 +100,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
                   className="px-2!"
                   onClick={() => {
                     saveRun(p.id, { story: s });
-                    asShop((shop) => market().delivered(p.id, shop));
+                    playShop((shop) => market().delivered(p.id, shop));
                   }}
                 >
                   {STORIES[s].label}
@@ -106,7 +110,7 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
             <button
               type="button"
               className={quietLink}
-              onClick={() => asShop((shop) => market().cancel(p.id, shop))}
+              onClick={() => playShop((shop) => market().cancel(p.id, shop))}
             >
               Or the shop cancels
             </button>
@@ -119,11 +123,11 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
   if (p.status === "Paid" || p.status === "Refunded") {
     return (
       <Practice selling={selling} over title="That’s it. Try another ending?">
-        <ButtonLink href={selling ? "/sell?practice" : "/try"}>
+        <ButtonLink href={mine ? "/sell?practice" : "/try"}>
           Start again
         </ButtonLink>
-        <Link href={selling ? "/try" : "/sell?practice"} className={quietLink}>
-          {selling ? "Try buying" : "Try selling"}
+        <Link href={mine ? "/try" : "/sell?practice"} className={quietLink}>
+          {mine ? "Try buying" : "Open one as the shop"}
         </Link>
       </Practice>
     );
@@ -143,5 +147,49 @@ export function PracticeControls({ p, run, place }: { p: Preorder; run: Run; pla
         Answer as buyer {group.places[4]}
       </Button>
     </Practice>
+  );
+}
+
+/** Trying it out, you can be on either side of the same preorder. */
+export function Sides({ shop, change }: { shop: boolean; change: (shop: boolean) => void }) {
+  return (
+    <div role="group" aria-label="Whose phone to look at" className="mx-6 mt-3 grid grid-cols-2 gap-1 rounded-full bg-wall p-1">
+      {[false, true].map((side) => (
+        <button
+          key={String(side)}
+          type="button"
+          aria-pressed={side === shop}
+          onClick={() => change(side)}
+          className={`min-h-11 rounded-full px-2 text-[15px] font-semibold ${side === shop ? "bg-ink text-white" : "text-ink"}`}
+        >
+          {side ? "The shop’s phone" : "Your phone"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** What this side would just have been sent. The same words our server sends for a real one. */
+export function Buzz({ p, run, shop, place }: { p: Preorder; run: Run; shop: boolean; place: number | null }) {
+  const now = clock();
+  if (!shop && !place) return null;
+  const asked = p.status === "Asking" && !!place && p.asked.includes(place) && now < Number(p.closes);
+  const due = shop
+    ? forShop(p, now)
+    : asked
+      ? picked(p, now)
+      : p.status === "Open" && run.sent?.[YOU]
+        ? onItsWay(p, now)
+        : forBuyers(p, now);
+  if (!due) return null;
+  const { title } = due.write();
+  return (
+    <p className="mx-6 mt-2.5 flex items-center gap-2.5 rounded-[14px] bg-sun px-3.5 py-2.5 text-[15px] leading-tight">
+      <Icon name="bell" size={19} weight={2} />
+      <span>
+        <span className="sr-only">{shop ? "The shop’s" : "Your"} phone says: </span>
+        <b className="font-semibold">{title}</b>
+      </span>
+    </p>
   );
 }
