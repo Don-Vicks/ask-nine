@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, openMine, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
+import { market, onlyHere, openMine, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
@@ -377,18 +377,20 @@ function Pay({
     <Screen
       back={busy ? undefined : back}
       top={busy ? [""] : undefined}
-      actions={
+      next={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button icon="finger" onClick={pay} disabled={!!busy || !!stop}>
+          <Button icon={onlyHere(me) ? undefined : "finger"} onClick={pay} disabled={!!busy || !!stop}>
             {busy || stop || `Pay ${dollars(t.price)}`}
           </Button>
-          <Small>
-            {balance !== undefined && balance >= t.price
-              ? `Balance after this: ${dollars(balance - t.price)}. Practice money.`
-              : "With practice money. We’ll give you some."}
-          </Small>
         </>
+      }
+      actions={
+        <Small>
+          {balance !== undefined && balance >= t.price
+            ? `Balance after this: ${dollars(balance - t.price)}. Practice money.`
+            : "With practice money. We’ll give you some."}
+        </Small>
       }
     >
       <h1 className="text-[32px]">Check and pay</h1>

@@ -152,7 +152,7 @@ export function Screen({
       )}
       {picture}
       <div className="space-y-4 px-6 pt-5">{children}</div>
-      {next && <div className="sticky bottom-0 z-10 mt-auto bg-white px-6 pb-3 pt-4 sm:static sm:pt-6">{next}</div>}
+      {next && <div className="sticky bottom-0 z-10 mt-auto space-y-2.5 bg-white px-6 pb-3 pt-4 sm:static sm:pt-6">{next}</div>}
       <div className={`space-y-2.5 px-6 pb-7 empty:hidden ${next ? "" : "mt-auto pt-6"}`}>{actions}</div>
     </main>
   );
