@@ -1,9 +1,9 @@
-import { Stage } from "@/components/stage";
+import { PhoneBar, Stage } from "@/components/stage";
 import { ButtonLink, Screen } from "@/components/ui";
 
 export default function NotFound() {
   return (
-    <Stage>
+    <Stage steps={<PhoneBar />}>
       <Screen
         actions={<ButtonLink href="/">Go to the start</ButtonLink>}
       >

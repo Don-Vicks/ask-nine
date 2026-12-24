@@ -1,11 +1,11 @@
 "use client";
 
-import { Stage } from "@/components/stage";
+import { PhoneBar, Stage } from "@/components/stage";
 import { Button, quietLink, Screen } from "@/components/ui";
 
 export default function Broke({ reset }: { reset: () => void }) {
   return (
-    <Stage>
+    <Stage steps={<PhoneBar />}>
       <Screen
         actions={
           <>

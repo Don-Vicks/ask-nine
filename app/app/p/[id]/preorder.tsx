@@ -26,7 +26,9 @@ function Live({ id, first }: { id: bigint; first: ReactNode }) {
   const asBuyer = useSearchParams().has("buyer");
   const { me, shop, runs } = useSaved();
   const [asShop, setAsShop] = useState(false);
-  const { data: p, isError, failureCount, refetch } = usePreorder(id);
+  const { data: p, dataUpdatedAt, errorUpdatedAt, refetch } = usePreorder(id);
+  // Stays true until something loads, not just between tries.
+  const lost = errorUpdatedAt > dataUpdatedAt;
   const { data: place, isLoading: looking } = usePlace(id, me?.address, p?.orders ?? 0);
   useAutopilot(p, place);
   useTop(p?.status, p?.batches, asShop);
@@ -39,12 +41,8 @@ function Live({ id, first }: { id: bigint; first: ReactNode }) {
   if (p === null) return <Missing />;
   if (!p || !shown.current) {
     return (
-      <Stage>
-        <Screen
-          actions={isError && <Button onClick={() => refetch()}>Try again</Button>}
-        >
-          {isError ? <h1 className="text-[32px]">The connection dropped</h1> : first}
-        </Screen>
+      <Stage steps={lost && <Offline />}>
+        <Screen actions={lost && <Button onClick={() => refetch()}>Try again</Button>}>{first}</Screen>
       </Stage>
     );
   }
@@ -66,7 +64,7 @@ function Live({ id, first }: { id: bigint; first: ReactNode }) {
           {both && <Sides shop={asShop} change={setAsShop} />}
           <Steps p={p} />
           {practice && <Buzz p={p} run={run} shop={mine} place={place ?? null} />}
-          {failureCount > 0 && <Offline />}
+          {lost && <Offline />}
           <Announce />
         </>
       }
@@ -92,7 +90,7 @@ function Live({ id, first }: { id: bigint; first: ReactNode }) {
 const Nobody = () => <Parcels alt="" parcels={Array.from({ length: 9 }, (_, i) => ({ n: i, state: "empty" }))} />;
 
 const Missing = () => (
-  <Stage>
+  <Stage steps={<PhoneBar />}>
     <Screen
       actions={<ButtonLink href="/try">Try a practice one</ButtonLink>}
     >

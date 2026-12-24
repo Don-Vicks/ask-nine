@@ -31,7 +31,8 @@ export function Draw({ id, first }: { id: string; /** What to read while this lo
 }
 
 function Checked({ id, first }: { id: bigint; first: ReactNode }) {
-  const { data: p, isError, failureCount } = usePreorder(id);
+  const { data: p, dataUpdatedAt, errorUpdatedAt } = usePreorder(id);
+  const lost = errorUpdatedAt > dataUpdatedAt;
   useAutopilot(p, null);
   const work = useQuery({
     queryKey: ["check", String(id), p?.batches, p?.status],
@@ -56,10 +57,15 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
     refetchInterval: (q) => (q.state.data === p?.orders ? false : 10_000),
   });
 
-  if (p === undefined && !isError) return <main className="max-w-[560px] space-y-4 py-10">{first}</main>;
-  if (!p) {
-    return <h1 className="py-10 text-5xl">{p === null ? "No such preorder" : "The connection dropped. Try again."}</h1>;
+  if (p === undefined) {
+    return (
+      <main className="max-w-[560px] space-y-4 py-10">
+        {lost && <Offline />}
+        {first}
+      </main>
+    );
   }
+  if (!p) return <h1 className="py-10 text-5xl">No such preorder</h1>;
   const { terms: t } = p;
   // Until enough people order, the part to make it is locked too.
   const all = (p.orders < t.minimum ? t.price : t.price - t.upfront) * BigInt(p.orders);
@@ -110,7 +116,7 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
             </Button>
           </div>
         )}
-        {failureCount > 0 && <Offline />}
+        {lost && <Offline />}
         <ul>
           {!over && p.orders > 0 && (
             <Check ok={held.data === undefined ? null : held.data >= all} title="The money is held">
