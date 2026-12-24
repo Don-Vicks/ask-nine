@@ -781,8 +781,10 @@ async function lastTime(id: string): Promise<Partial<Form>> {
 
 /** What buyers will be charged, in whole cents. Nothing if it isn't a number. */
 function priceOf({ currency, price }: Form) {
-  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(price.trim())) return 0n;
-  const typed = Number(price.replaceAll(",", ""));
+  // Only the sign of the one they've chosen: "$45,000" can't be taken for naira.
+  const plain = price.trim().replace(currency === "₦" ? /^(₦|NGN|N)/i : /^\$/, "").replace(/\s/g, "");
+  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(plain)) return 0n;
+  const typed = Number(plain.replaceAll(",", ""));
   return currency === "₦" ? fromNaira(typed) : BigInt(Math.round(typed * 100)) * CENT;
 }
 
