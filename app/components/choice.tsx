@@ -82,7 +82,8 @@ export function DeliversInput({
           { value: "included", title: "Included in the price" },
           { value: "buyer", title: "Buyer pays the rider" },
         ]}
-        onChange={(who) => onChange({ included: who === "included", note })}
+        // The two notes answer different questions, so one can't stand in for the other.
+        onChange={(who) => onChange({ included: who === "included", note: (who === "included") === included ? note : "" })}
         wrong={wrong}
       />
       {included !== null && (
