@@ -9,7 +9,7 @@ import { dollars, needed, type Preorder, secondAsk, taking } from "@/lib/market"
 import { naira, RATE } from "@/lib/naira";
 import { FEWEST_ANSWERS, SAFE_SECS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
-import { getListing, myDelivery, nudge, saveDelivery, session, useLatest, useListing, useReady, useSizes, peekDelivery } from "@/lib/shop";
+import { myDelivery, nudge, saveDelivery, session, useLatest, useListing, useReady, useSizes, peekDelivery } from "@/lib/shop";
 import { deliveryLine, ifItGoesWrong } from "@/lib/words";
 import {
   BLANK,
@@ -159,9 +159,8 @@ export function BuyerScreen(props: Props) {
 function Order({ p, me, looking, selling, practice, details, now, foot }: Props & Ways & { details: Details; now: number }) {
   const ready = useReady();
   const listing = useListing(p.id);
-  // The same question as useListing's, to know if it failed. Not knowing the sizes isn't the same as there being none.
-  const said = useQuery({ queryKey: ["listing", String(p.id)], queryFn: () => getListing(p.id), enabled: false });
-  const { sizes, known: sizesKnown } = useSizes(p.id);
+  // Not knowing the sizes isn't the same as there being none.
+  const { sizes, known: sizesKnown, ...said } = useSizes(p.id);
   const run = useSaved().runs[String(p.id)];
   const payment = usePayment(p.id, me?.address, p.orders);
   const flagged = !!useTrail(p).data?.flagged.length;
@@ -193,10 +192,10 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
     </ButtonLink>
   ) : payment === "looking" ? (
     <Checking />
-  ) : !practice && (ready.failed || said.isError) ? (
+  ) : !practice && (ready.failed || said.failed) ? (
     <>
       <Oops>We can’t take your address right now, so you can’t order yet.</Oops>
-      <Button onClick={() => (ready.failed ? ready.again() : said.refetch())} disabled={said.isFetching}>
+      <Button onClick={() => (ready.failed ? ready.again() : said.again())} disabled={said.looking}>
         Try again
       </Button>
     </>

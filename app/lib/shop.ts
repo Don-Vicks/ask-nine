@@ -210,13 +210,13 @@ function useListingQuery(id: bigint) {
     staleTime: 60_000,
     retry: false,
   });
-  return { listing: q.data ?? null, known: known && (!store || !q.isPending) };
+  return { listing: q.data ?? null, known: known && (!store || !q.isPending), failed: q.isLoadingError, looking: q.isFetching, again: q.refetch };
 }
 export const useListing = (id: bigint) => useListingQuery(id).listing;
-/** The sizes to choose from. `known` is false until our server has said, or failed to. */
+/** The sizes to choose from. `known` is false until our server has said, or failed to. `failed` if it never has. */
 export function useSizes(id: bigint) {
-  const { listing, known } = useListingQuery(id);
-  return { sizes: listing?.sizes ?? NO_SIZES, known };
+  const { listing, ...rest } = useListingQuery(id);
+  return { sizes: listing?.sizes ?? NO_SIZES, ...rest };
 }
 const NO_SIZES: string[] = [];
 export const useLatest = (id: bigint) =>
