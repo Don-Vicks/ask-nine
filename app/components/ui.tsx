@@ -198,17 +198,18 @@ export function Nav({ onSun = false }: { onSun?: boolean }) {
 
 /** A new screen starts at the top, even if the last button was far down. */
 export function useTop(...screen: unknown[]) {
-  const before = useRef(false);
+  const now = screen.map(String).join();
+  const before = useRef(now);
   useEffect(() => {
     window.scrollTo(0, 0);
     // Say the new screen out loud for people who can't see it change.
     const title = document.querySelector<HTMLElement>("main h1");
-    if (title && before.current) {
+    if (title && before.current !== now) {
       title.tabIndex = -1;
       title.focus({ preventScroll: true });
     }
-    before.current = true;
-  }, screen);
+    before.current = now;
+  }, [now]);
 }
 
 export function useNow() {
