@@ -9,7 +9,7 @@ const MOST_ORDERS = 400;
 
 /** Whether the shop's own money paid for any orders, from the site's record of payments. */
 export const GET = answers(async (request, context: Route) => {
-  await notTooMany(request, "trail", 30);
+  await notTooMany(request, "trail");
   const p = await preorder(await idOf(context));
   const buyers = new Map<string, number>();
   for (let n = 1; n <= p.orders; n += 10) {
@@ -32,5 +32,5 @@ export const GET = answers(async (request, context: Route) => {
   }
   const net = { url: network.rpc, token: network.token };
   const trail = await trailFor(shelf().store, net, p, buyers, new Set([network.market, network.practice]), sellersFrom);
-  return say({ ...trail, flagged: trail.flagged.map((f) => ({ ...f })) });
+  return say(trail);
 });
