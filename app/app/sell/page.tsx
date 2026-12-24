@@ -124,7 +124,11 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
     }
     let left = false;
     lastTime(again)
-      .then((part) => !left && fill(part))
+      .then(({ part, whole }) => {
+        if (left) return;
+        fill(part);
+        if (!whole) setProblem("We couldn’t bring back the sizes, delivery and description. Fill those in here, or reload to try again.");
+      })
       .catch(() => {
         if (left) return;
         fill({});
@@ -142,8 +146,9 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
     if (!practice) draft.write(next);
   }
 
-  // Without somewhere to keep them, there's no asking for a photo or who pays for delivery.
-  const details = !practice && ready.store;
+  // Without somewhere to keep them, there's no asking for a photo or who pays for delivery. Until we
+  // know, they're there, so the page doesn't move under someone typing.
+  const details = !practice && (ready.store || !ready.known);
   const wrong = check(form, details);
   const price = priceOf(form);
   const upfront = ((price / CENT) * BigInt(Number(form.share) || 0) / 100n) * CENT;
@@ -487,7 +492,7 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
           <>
             {problem && <Oops>{problem}</Oops>}
             <Button onClick={next} disabled={!!busy || (!practice && !ready.known)}>
-              {busy || "Next"}
+              {busy || (practice || ready.known ? "Next" : "One moment…")}
             </Button>
             {practice ? (
               <Link href="/sell" className={quietLink}>
@@ -684,7 +689,7 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
             <p className="font-semibold">If all {terms.places} sell</p>
             <dl className="space-y-1.5">
               {upfront > 0n && (
-                <Sum label={`You get to make them, starting at order ${wrong.minimum ? "…" : terms.minimum}`} amount={upfront * places} />
+                <Sum label={`You get to make them${wrong.minimum ? "" : `, starting at order ${terms.minimum}`}`} amount={upfront * places} />
               )}
               <Sum label="You get when buyers confirm they came" amount={locked * places} />
               {terms.bond > 0n && <Sum label="Your bond, put up now. Back when you’re paid" amount={terms.bond * places} />}
@@ -819,12 +824,16 @@ const draft = remember("ask-nine:new-preorder", () => sessionStorage);
 const lastShop = remember("ask-nine:last-shop", () => localStorage);
 
 /** What to start from when a shop sells something again. Only its own, and nothing about dates it can't still keep to. */
-async function lastTime(id: string): Promise<Partial<Form>> {
+async function lastTime(id: string): Promise<{ part: Partial<Form>; /** False if we couldn't read its details. */ whole: boolean }> {
   const p = await market().preorder(BigInt(id));
-  if (!p || p.terms.seller !== saved().me?.address) return {};
-  const said = await getListing(p.id).catch(() => null);
+  if (!p || p.terms.seller !== saved().me?.address) return { part: {}, whole: true };
+  let whole = true;
+  const said = await getListing(p.id).catch(() => {
+    whole = false;
+    return null;
+  });
   const { terms: t } = p;
-  return {
+  const part: Partial<Form> = {
     again: id,
     item: t.item,
     shop: t.shop,
@@ -843,6 +852,7 @@ async function lastTime(id: string): Promise<Partial<Form>> {
       ...(said.delivery && { delivers: said.delivery }),
     }),
   };
+  return { part, whole };
 }
 
 /** What buyers will be charged, in whole cents. Nothing if it isn't a number. */
