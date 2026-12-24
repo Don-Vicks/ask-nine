@@ -3,44 +3,59 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type HTMLAttributes, Suspense, useEffect, useRef, useState } from "react";
+import { type HTMLAttributes, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { Choices, type DeliversDraft, DeliversInput, deliversProblem, readDelivers } from "@/components/choice";
 import { Fingerprint } from "@/components/fingerprint";
-import { ContactInput, DescriptionInput, PhotoInput, SizesInput, Wrong } from "@/components/photo-input";
+import { ContactInput, DescriptionInput, GuideInput, PhotoInput, SizesInput, Wrong } from "@/components/photo-input";
 import { EXAMPLE } from "@/lib/example";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { Parcel } from "@/components/parcels";
 import { PhoneBar, Stage } from "@/components/stage";
 import { Button, day, Note, Oops, quietLink, Row, Screen, Small, Split, useTop } from "@/components/ui";
 import { text } from "@/lib/bytes";
-import { dates, market, openMine, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
+import { dates, market, openMine, openOnce, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
 import { DOLLAR, dollars } from "@/lib/market";
+import { fromNaira, naira, RATE } from "@/lib/naira";
 import { stockPhoto } from "@/lib/photos";
-import { saveRun, useSaved } from "@/lib/saved";
+import { saved, saveRun, useSaved } from "@/lib/saved";
 import { contactProblem, readContact } from "@/lib/contact";
 import { readSizes, sizesProblem } from "@/lib/sizes";
-import { saveListing, session, useReady } from "@/lib/shop";
+import { getListing, saveListing, session, useReady } from "@/lib/shop";
+import { price as inBoth } from "@/lib/words";
 
 const EMPTY = {
   item: "",
   shop: "",
-  price: "50",
-  places: "20",
-  minimum: "20",
-  orderDays: "14",
-  deliverDays: "42",
-  share: "30",
-  bonded: "yes",
-  answerDays: "2",
-  email: "",
-  description: "",
   photo: "",
+  currency: "₦" as "₦" | "$",
+  price: "",
+  places: "20",
+  orderDays: "14",
   sizes: "",
+  guide: "",
+  delivers: { included: null, note: "" } as DeliversDraft,
+  description: "",
   contact: "",
+  share: "30",
+  bonded: "" as "" | "yes" | "no",
+  deliverDays: "42",
+  minimum: "20",
+  answerDays: "3",
+  email: "",
+  /** The preorder this one started as a copy of. */
+  again: "",
 };
-const PRACTICE = { ...EMPTY, ...EXAMPLE };
 type Form = typeof EMPTY;
-type Field = Exclude<keyof Form, "description" | "photo" | "bonded">;
+const PRACTICE: Form = { ...EMPTY, ...EXAMPLE, currency: "$", price: "50", bonded: "yes" };
+/** What can be wrong, in the order it's on the screen. Each is the id of the thing to fix. */
+const ASKED = [
+  "item", "shop", "photo", "price", "places", "orderDays", "sizes", "delivers", "deliversNote", "contact",
+  "share", "bonded", "deliverDays", "minimum", "answerDays", "email",
+] as const;
+type Asked = (typeof ASKED)[number];
+type Field = Exclude<Asked, "photo" | "sizes" | "delivers" | "deliversNote" | "contact" | "bonded">;
 
+const CENT = DOLLAR / 100n;
 const DAY = 86_400;
 
 export default function Page() {
@@ -61,17 +76,20 @@ export default function Page() {
 }
 
 function Choose() {
-  const practice = useSearchParams().has("practice");
-  return <Sell key={String(practice)} practice={practice} />;
+  const asked = useSearchParams();
+  const practice = asked.has("practice");
+  const again = (!practice && /^\d{1,18}$/.exec(asked.get("again") ?? "")?.[0]) || "";
+  return <Sell key={`${practice} ${again}`} practice={practice} again={again} />;
 }
 
-function Sell({ practice }: { practice: boolean }) {
+/** `again` is one of the shop's own that ended, to start from. */
+function Sell({ practice, again }: { practice: boolean; again: string }) {
   const router = useRouter();
   const client = useQueryClient();
   const { me } = useSaved();
   const ready = useReady();
   const [form, setForm] = useState<Form>(practice ? PRACTICE : EMPTY);
-  const [left, setLeft] = useState<Partial<Record<Field, boolean>>>({});
+  const [left, setLeft] = useState<Partial<Record<Asked, boolean>>>({});
   const [step, setStep] = useState<"form" | "sign" | "check">("form");
   const [made, setMade] = useState<bigint | null>(null);
   const [busy, setBusy] = useState("");
@@ -80,24 +98,45 @@ function Sell({ practice }: { practice: boolean }) {
   useTop(step, made);
 
   // The phone's own back button leaves this page. What they typed should still be here after.
+  const [fetching, setFetching] = useState(!!again);
   useEffect(() => {
-    if (!practice) setForm((f) => ({ ...f, ...lastShop.read(), ...draft.read() }));
-  }, [practice]);
+    if (practice) return;
+    const typed = draft.read();
+    const fill = (part: Partial<Form>) => setForm((f) => ({ ...f, ...lastShop.read(), ...part }));
+    if (!again || typed.again === again) {
+      fill(typed);
+      return setFetching(false);
+    }
+    let left = false;
+    lastTime(again)
+      .then((part) => !left && fill(part))
+      .catch(() => {
+        if (left) return;
+        fill({});
+        setProblem("We couldn’t bring back the last one. Fill it in here, or reload to try again.");
+      })
+      .finally(() => !left && setFetching(false));
+    return () => {
+      left = true;
+    };
+  }, [practice, again]);
   function change(part: Partial<Form>) {
     const next = { ...form, ...part };
     setForm(next);
     if (!practice) draft.write(next);
   }
 
-  const wrong = check(form);
-  const price = BigInt(Math.round(Number(form.price) * 100) || 0);
-  const upfront = (price * BigInt(Number(form.share) || 0)) / 100n;
+  // Without somewhere to keep them, there's no asking for a photo or who pays for delivery.
+  const details = !practice && ready.store;
+  const wrong = check(form, details);
+  const price = priceOf(form);
+  const upfront = ((price / CENT) * BigInt(Number(form.share) || 0) / 100n) * CENT;
   const terms = {
     item: form.item.trim(),
     shop: form.shop.trim(),
-    price: price * (DOLLAR / 100n),
-    upfront: upfront * (DOLLAR / 100n),
-    bond: form.bonded === "yes" ? upfront * (DOLLAR / 100n) : 0n,
+    price,
+    upfront,
+    bond: form.bonded === "yes" ? upfront : 0n,
     places: Number(form.places),
     minimum: Number(form.minimum),
     ...dates(
@@ -111,15 +150,16 @@ function Sell({ practice }: { practice: boolean }) {
   const listing = {
     description: form.description.trim(),
     ...(form.photo && { photo: form.photo }),
-    ...(sizes.length && { sizes }),
-    ...(form.contact.trim() && { contact: readContact(form.contact) }),
+    ...(sizes.length && { sizes, guide: form.guide.trim() }),
+    delivery: readDelivers(form.delivers),
+    contact: readContact(form.contact),
     ...(ready.email && form.email.trim() && { email: form.email.trim() }),
   };
-  const extras = !practice && ready.store && Object.values(listing).some(Boolean);
 
   function next() {
-    const first = (Object.keys(EMPTY) as Field[]).find((k) => wrong[k]);
+    const first = ASKED.find((k) => wrong[k]);
     if (!first) {
+      setProblem("");
       if (me) return setStep("check");
       // Practice needs no fingerprint: a throwaway account in this browser will do.
       if (practice) {
@@ -130,7 +170,7 @@ function Sell({ practice }: { practice: boolean }) {
       }
       return setStep("sign");
     }
-    setLeft(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, true])));
+    setLeft(Object.fromEntries(ASKED.map((k) => [k, true])));
     const input = document.getElementById(first);
     if (more.current?.contains(input)) more.current.open = true;
     input?.focus();
@@ -142,16 +182,17 @@ function Sell({ practice }: { practice: boolean }) {
     try {
       // Phones only ask for a fingerprint soon after a tap, so this one can't wait
       // until after. If it doesn't work, the preorder still can.
-      if (extras) await session(me!).catch(() => {});
+      if (details) await session(me!).catch(() => {});
       // The bond is practice money too, while Ask Nine is on a test network.
       if (terms.bond > 0n) await topUp(me!, terms.bond * BigInt(terms.places));
-      const { id } = await market().create(me!, terms);
+      const full = { ...terms, seller: me!.address, token: market().chain.network.token };
+      const id = practice ? (await market().create(me!, terms)).id : await openOnce(me!, full);
       saveRun(id, { practice, seller: "me", fillTo: 0 });
       if (!practice) {
         draft.clear();
         lastShop.write({ shop: form.shop, contact: form.contact });
       }
-      if (!extras) return router.push(`/p/${id}`);
+      if (!details) return router.push(`/p/${id}`);
       setMade(id);
       await tell(id);
     } catch (e) {
@@ -183,6 +224,16 @@ function Sell({ practice }: { practice: boolean }) {
     />
   );
 
+  if (fetching) {
+    return (
+      <Stage steps={<PhoneBar selling />}>
+        <Screen>
+          <h1 className="text-[32px]">Bringing back the last one…</h1>
+        </Screen>
+      </Stage>
+    );
+  }
+
   if (made !== null) {
     return (
       <Stage picture={preview}>
@@ -205,7 +256,7 @@ function Sell({ practice }: { practice: boolean }) {
           <p>
             {busy
               ? "Now adding your details to it."
-              : "But your details didn’t save. That’s the photo, sizes, description and how to reach you. People can still order, and you can add these later."}
+              : "But your details didn’t save. That’s the photo, sizes, delivery, description and how to reach you. People can still order, and you can add these later."}
           </p>
         </Screen>
       </Stage>
@@ -230,7 +281,12 @@ function Sell({ practice }: { practice: boolean }) {
           top={practice ? ["Practice"] : busy ? [""] : undefined}
           actions={
             <>
-              {problem && <Oops>{problem}</Oops>}
+              {problem && (
+                <Oops>
+                  {problem}
+                  {!practice && " Trying again is fine: if it did open, we’ll find it instead of opening another."}
+                </Oops>
+              )}
               <Button icon={practice ? undefined : "finger"} onClick={open} disabled={!!busy}>
                 {busy || "Open for orders"}
               </Button>
@@ -243,43 +299,82 @@ function Sell({ practice }: { practice: boolean }) {
           }
         >
           <h1 className="text-[32px]">Look right?</h1>
-          <p>You can’t change these later.</p>
-          <dl>
-            <Row big label={<span className="break-words">{terms.item}</span>} value={dollars(terms.price)} />
-            <Row
-              label="How many"
-              value={terms.places}
-              note={`Goes ahead at ${terms.minimum}. Orders close ${day(terms.order_by)}`}
-            />
-            {!practice && sizes.length > 0 && <Row label="Sizes" value={sizes.join(", ")} note="Buyers pick one when they order" />}
-            {!practice && form.contact.trim() && <Row label="Buyers reach you on" value={readContact(form.contact)} />}
-            {terms.upfront > 0n && (
+          <section aria-labelledby="fixed">
+            <h2 id="fixed" className="text-[20px]">Fixed once you open</h2>
+            <dl>
               <Row
-                label="You get to make it"
-                value={`${dollars(terms.upfront)} each`}
-                note={`Once ${terms.minimum} people order`}
+                big
+                label={<span className="break-words">{terms.item}</span>}
+                note={<span className="break-words">From {terms.shop}</span>}
+                value={
+                  <span className="block text-right">
+                    {dollars(terms.price)}
+                    <span className="block text-[14px] font-normal tracking-normal text-soft">about {naira(terms.price)}</span>
+                  </span>
+                }
               />
-            )}
-            <Row label="You get when buyers confirm" value={`${dollars(locked)} each`} note="Once 7 of the 9 asked say it came. If it’s close, more are asked and two in three decide" />
-            {terms.bond > 0n && (
               <Row
-                label="Your bond"
-                value={dollars(terms.bond * BigInt(terms.places))}
-                note={`${dollars(terms.bond)} a place, held from now. Back to you when you’re paid. If buyers are refunded after it goes ahead, each gets ${dollars(terms.bond)} of it. That includes when fewer than ${FEWEST_ANSWERS} answer.`}
+                label="How many"
+                value={terms.places}
+                note={`Goes ahead at ${terms.minimum}. Orders close ${day(terms.order_by)}`}
               />
-            )}
-            <Row
-              label="Deliver by"
-              value={day(terms.deliver_by)}
-              note={`After ${day(terms.deliver_by + terms.grace)}, buyers get ${dollars(locked + terms.bond)} back`}
-            />
-            {!practice && (
+              {terms.upfront > 0n && (
+                <Row
+                  label="You get to make it"
+                  value={`${dollars(terms.upfront)} each`}
+                  note={`Once ${terms.minimum} people order`}
+                />
+              )}
+              <Row label="You get when buyers confirm" value={`${dollars(locked)} each`} note="Once 7 of the 9 asked say it came. If it’s close, more are asked and two in three decide" />
+              {terms.bond > 0n ? (
+                <Row
+                  label="Your bond"
+                  value={dollars(terms.bond * BigInt(terms.places))}
+                  note={`${dollars(terms.bond)} a place, held from now. Back to you when you’re paid. If buyers are refunded after it goes ahead, each gets ${dollars(terms.bond)} of it. That includes when fewer than ${FEWEST_ANSWERS} answer.`}
+                />
+              ) : (
+                terms.upfront > 0n && (
+                  <Row label="Your bond" value="None" note={`Buyers see that ${dollars(terms.upfront)} of what they pay isn’t covered`} />
+                )
+              )}
               <Row
-                label="Buyers get to answer"
-                value={form.answerDays === "1" ? "1 day" : `${Number(form.answerDays)} days`}
+                label="Deliver by"
+                value={day(terms.deliver_by)}
+                note={`After ${day(terms.deliver_by + terms.grace)}, buyers get ${dollars(locked + terms.bond)} back`}
               />
-            )}
-          </dl>
+              {!practice && (
+                <Row
+                  label="Buyers get to answer"
+                  value={form.answerDays === "1" ? "1 day" : `${Number(form.answerDays)} days`}
+                />
+              )}
+            </dl>
+          </section>
+          {details && (
+            <section aria-labelledby="changes" className="pt-3">
+              <h2 id="changes" className="text-[20px]">You can change until someone orders</h2>
+              <dl>
+                <Row label="Photo" value={<img src={form.photo} alt="Your photo" className="h-28 w-24 rounded-[12px] bg-wall object-contain" />} />
+                {sizes.length > 0 && (
+                  <Row label="Sizes" value="" note={<span className="break-words">{sizes.join(", ")}{listing.guide && `. ${listing.guide}`}</span>} />
+                )}
+                <Row
+                  label="Delivery"
+                  value=""
+                  note={
+                    <span className="break-words">
+                      {form.delivers.included ? "Included in the price" : "Buyer pays the rider"}
+                      {form.delivers.note.trim() && `: ${form.delivers.note.trim()}`}
+                    </span>
+                  }
+                />
+                {listing.description && (
+                  <Row label="Description" value="" note={<span className="whitespace-pre-line break-words">{listing.description}</span>} />
+                )}
+                <Row label="Buyers reach you on" value={listing.contact} note="This one you can change any time" />
+              </dl>
+            </section>
+          )}
         </Screen>
       </Stage>
     );
@@ -293,6 +388,8 @@ function Sell({ practice }: { practice: boolean }) {
       suffix?: string;
       inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
       optional?: boolean;
+      /** The id of a line that explains what's typed. */
+      about?: string;
     } = {},
   ) => {
     const shown = left[k] && wrong[k];
@@ -304,7 +401,7 @@ function Sell({ practice }: { practice: boolean }) {
           <span
             className={`mt-1 flex h-[54px] items-center rounded-box border-[1.5px] bg-white px-4 text-[17px] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink ${shown ? "border-tom" : "border-line"}`}
           >
-            {k === "price" && "$"}
+            {k === "price" && <span className="mr-0.5">{form.currency}</span>}
             <input
               id={k}
               className="w-full min-w-0 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-soft/80"
@@ -312,9 +409,9 @@ function Sell({ practice }: { practice: boolean }) {
               placeholder={extra.hint}
               inputMode={extra.inputMode ?? "numeric"}
               autoComplete={k === "email" ? "email" : "off"}
-              maxLength={k === "email" ? 200 : extra.inputMode === "text" ? 60 : 8}
+              maxLength={k === "email" ? 200 : extra.inputMode === "text" ? 60 : k === "price" ? 13 : 8}
               aria-invalid={!!shown}
-              aria-describedby={shown ? `${k}-wrong` : undefined}
+              aria-describedby={shown ? `${k}-wrong` : extra.about}
               onChange={(e) => change({ [k]: e.target.value })}
               onBlur={() => form[k] && setLeft((l) => ({ ...l, [k]: true }))}
             />
@@ -326,13 +423,16 @@ function Sell({ practice }: { practice: boolean }) {
     );
   };
   const places = BigInt(wrong.places ? 0 : terms.places);
+  const minimum = BigInt(wrong.minimum || wrong.places ? 0 : terms.minimum);
+  const priced = !wrong.price;
 
   return (
     <Stage steps={<PhoneBar practice={practice} selling />} picture={preview}>
       <Screen
         actions={
           <>
-            <Button onClick={next} disabled={!!busy}>
+            {problem && <Oops>{problem}</Oops>}
+            <Button onClick={next} disabled={!!busy || (!practice && !ready.known)}>
               {busy || "Next"}
             </Button>
             {practice ? (
@@ -351,85 +451,190 @@ function Sell({ practice }: { practice: boolean }) {
         {practice && <p>This is practice. We’ve filled it in, and pretend buyers will order.</p>}
         {field("item", "Item", { inputMode: "text", hint: "Ankara two-piece" })}
         {field("shop", "Your shop", { inputMode: "text", hint: "The name buyers know" })}
-        <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
-          {field("price", "Price", { inputMode: "decimal" })}
-          {field("places", "How many")}
+        {details && (
+          <PhotoInput
+            needed
+            value={form.photo}
+            note={form.again ? "Choose the photo again. The old one stays with the old preorder." : undefined}
+            onChange={(photo) => change({ photo })}
+            wrong={left.photo ? wrong.photo : undefined}
+          />
+        )}
+        <div className="space-y-2.5">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              {field("price", "Price", { inputMode: "decimal", hint: form.currency === "₦" ? "45,000" : "50", about: priced ? "comes-to" : undefined })}
+            </div>
+            <div role="group" aria-label="Priced in" className="mt-[27px] grid h-[54px] w-[116px] shrink-0 grid-cols-2 gap-1 rounded-full bg-wall p-1">
+              {(["₦", "$"] as const).map((currency) => (
+                <button
+                  key={currency}
+                  type="button"
+                  aria-label={currency === "₦" ? "Naira" : "Dollars"}
+                  aria-pressed={form.currency === currency}
+                  onClick={() => change({ currency })}
+                  className="rounded-full text-[17px] font-semibold aria-pressed:bg-ink aria-pressed:text-white"
+                >
+                  {currency}
+                </button>
+              ))}
+            </div>
+          </div>
+          {priced && (
+            <>
+              <p id="comes-to">
+                {form.currency === "₦" ? (
+                  <>
+                    <b>{dollars(price)}</b>, fixed in dollars. That’s what buyers pay.
+                  </>
+                ) : (
+                  <>about {naira(price)}</>
+                )}
+              </p>
+              {!wrong.share && (
+                <Note>
+                  <p className="font-semibold">What one order pays you</p>
+                  <dl className="space-y-1.5">
+                    {upfront > 0n && (
+                      <Sum label={`Before you deliver, once ${wrong.minimum ? "enough" : terms.minimum} people order`} amount={upfront} />
+                    )}
+                    <Sum label="After, when buyers say it came" amount={locked} />
+                  </dl>
+                </Note>
+              )}
+              <Small>
+                Naira here is a guide, at the{" "}
+                <a href={RATE.link} target="_blank" rel="noreferrer" className="underline">
+                  {RATE.from}
+                </a>
+                ’s rate for {RATE.on}: ₦{RATE.naira.toLocaleString("en-NG")} to $1.
+              </Small>
+            </>
+          )}
         </div>
-        {!practice && ready.store && (
+        <div>
+          <div className="grid grid-cols-2 gap-x-3">
+            {field("places", "How many")}
+            {field("orderDays", "Take orders for", { suffix: "days" })}
+          </div>
+          <div className="mt-1.5 space-y-1.5 text-[14px] text-soft">
+            {minimum > 0n && (
+              <p>
+                It needs {terms.minimum} orders.
+                {minimum === places && ` If you offer ${terms.places}, every one must sell.`}
+                {minimum === places && form.bonded === "no" && " With no bond, offering more costs you nothing up front."}
+              </p>
+            )}
+            <p>You get sizes when orders close, so a shorter order time gets you cutting sooner.</p>
+          </div>
+        </div>
+        {!practice && ready.failed && (
+          <Note>
+            <p>We can’t save a photo, sizes or delivery details right now. You can open without them and add them later.</p>
+            <button type="button" onClick={() => ready.again()} className="min-h-11 font-semibold underline underline-offset-4">
+              Try again
+            </button>
+          </Note>
+        )}
+        {details && (
           <>
             <SizesInput
               value={form.sizes}
               onChange={(typed) => change({ sizes: typed })}
               wrong={left.sizes ? wrong.sizes : undefined}
             />
-            <PhotoInput value={form.photo} onChange={(photo) => change({ photo })} />
+            {sizes.length > 0 && <GuideInput value={form.guide} onChange={(guide) => change({ guide })} />}
+            <DeliversInput
+              value={form.delivers}
+              onChange={(delivers) => change({ delivers })}
+              wrong={left.delivers ? wrong.delivers : undefined}
+              wrongNote={left.deliversNote ? wrong.deliversNote : undefined}
+            />
             <DescriptionInput value={form.description} onChange={(description) => change({ description })} />
             <ContactInput
+              needed
               value={form.contact}
               onChange={(contact) => change({ contact })}
               wrong={left.contact ? wrong.contact : undefined}
             />
           </>
         )}
+        <section aria-labelledby="start" className="space-y-3.5 pt-3">
+          <h2 id="start" className="text-[20px]">Your money to start</h2>
+          {field("share", "Paid to you up front", { suffix: "%" })}
+          {Number(form.share) > 0 && (
+            <>
+              <p>
+                A bond is your own money, held from the day you open. If it goes ahead and buyers end up refunded, they
+                get it. It helps when buyers don’t know you yet.
+              </p>
+              <Choices
+                id="bonded"
+                label="Will you put up a bond?"
+                value={form.bonded}
+                options={[
+                  {
+                    value: "yes",
+                    title: "Put up a bond",
+                    more: priced && minimum > 0n && Number(form.share) < 50 ? (
+                      <Start
+                        now={`You put up ${dollars(upfront * places)} of your own now, and get it back when you’re paid.`}
+                        at={terms.minimum}
+                        cash={upfront * minimum}
+                        spent={upfront * places}
+                        buyers={`if it goes ahead and they’re refunded, they get all ${dollars(price)} back.`}
+                      />
+                    ) : (
+                      "You put up as much as you get up front. Refunded buyers get everything back."
+                    ),
+                  },
+                  {
+                    value: "no",
+                    title: "No bond",
+                    more: priced && minimum > 0n && Number(form.share) < 50 ? (
+                      <Start
+                        now="You put up nothing."
+                        at={terms.minimum}
+                        cash={upfront * minimum}
+                        spent={0n}
+                        buyers={`if it goes ahead and they’re refunded, they get ${dollars(locked)} of their ${dollars(price)} back. The other ${dollars(upfront)} isn’t covered.`}
+                      />
+                    ) : (
+                      "The money you get up front is there for fabric. Buyers see it isn’t covered."
+                    ),
+                  },
+                ]}
+                onChange={(bonded) => change({ bonded })}
+                wrong={left.bonded ? wrong.bonded : undefined}
+              />
+            </>
+          )}
+        </section>
         <details ref={more}>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">
             More options
           </summary>
           <div className="grid grid-cols-2 gap-x-3 gap-y-3.5 pt-2">
-            {field("orderDays", "Take orders for", { suffix: "days" })}
             {field("deliverDays", "Deliver within", { suffix: "days" })}
             {field("minimum", "Goes ahead at", { suffix: "orders" })}
-            {field("share", "Paid to you up front", { suffix: "%" })}
-            {form.share !== "0" && (
-              <label className="col-span-2 flex min-h-11 items-start gap-3 text-base">
-                <input
-                  type="checkbox"
-                  className="mt-1 size-5 accent-ink"
-                  checked={form.bonded === "yes"}
-                  onChange={(e) => change({ bonded: e.target.checked ? "yes" : "no" })}
-                />
-                <span>
-                  <b>Back it with a bond.</b> You put up the same amount of your own money now. If buyers end up
-                  refunded, it pays back what they paid up front, so buyers who don’t know you take less of a risk.
-                  You get it back when you’re paid.
-                </span>
-              </label>
-            )}
             {!practice && field("answerDays", "Buyers answer in", { suffix: "days" })}
-            {!practice && ready.store && ready.email && (
+            {details && ready.email && (
               <div className="col-span-2">
                 {field("email", "Email, for news about your orders", { inputMode: "email", optional: true })}
               </div>
             )}
           </div>
         </details>
-        {!wrong.price && !wrong.share && places > 0n && (
+        {priced && !wrong.share && places > 0n && (
           <Note>
             <p className="font-semibold">If all {terms.places} sell</p>
-            <dl className="space-y-1.5 font-normal">
-              {terms.upfront > 0n && (
-                <div className="flex justify-between gap-3">
-                  <dt>You get once {terms.minimum} order, to make them</dt>
-                  <dd className="font-semibold">{dollars(terms.upfront * places)}</dd>
-                </div>
+            <dl className="space-y-1.5">
+              {upfront > 0n && (
+                <Sum label={`You get once ${wrong.minimum ? "enough" : terms.minimum} order, to make them`} amount={upfront * places} />
               )}
-              <div className="flex justify-between gap-3">
-                <dt>You get when buyers confirm they came</dt>
-                <dd className="font-semibold">{dollars(locked * places)}</dd>
-              </div>
-              {terms.bond > 0n && (
-                <div className="flex justify-between gap-3 text-soft">
-                  <dt>Your bond, put up now. Back when you’re paid</dt>
-                  <dd className="font-semibold">{dollars(terms.bond * places)}</dd>
-                </div>
-              )}
+              <Sum label="You get when buyers confirm they came" amount={locked * places} />
+              {terms.bond > 0n && <Sum label="Your bond, put up now. Back when you’re paid" amount={terms.bond * places} />}
             </dl>
-            {terms.bond > 0n && (
-              <p>
-                The bond is as much as you get to make them, so you need that much of your own to start. No spare
-                cash? Turn it off in More options. Buyers will see that the first {dollars(terms.upfront)} isn’t covered.
-              </p>
-            )}
             {!practice && !wrong.minimum && terms.minimum < 40 && (
               <p>At least {FEWEST_ANSWERS} buyers must answer when asked if it came, so plan to remind them.</p>
             )}
@@ -437,6 +642,46 @@ function Sell({ practice }: { practice: boolean }) {
         )}
       </Screen>
     </Stage>
+  );
+}
+
+function Sum({ label, amount }: { label: string; amount: bigint }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt>{label}</dt>
+      <dd className="shrink-0 text-right font-semibold">
+        {dollars(amount)}
+        <span className="block text-[14px] font-normal text-soft">about {naira(amount)}</span>
+      </dd>
+    </div>
+  );
+}
+
+/** What a shop has in hand on the day it goes ahead, and what its buyers are told. */
+function Start({ now, at, cash, spent, buyers }: { now: string; at: number; cash: bigint; spent: bigint; buyers: string }) {
+  const hand = cash - spent;
+  const lines: [string, ReactNode][] = [
+    [
+      `At order ${at}:`,
+      hand > 0n ? (
+        <>you get {dollars(cash)}, so you have <b>{inBoth(hand)}</b> to spend on fabric.</>
+      ) : hand === 0n ? (
+        <>you get {dollars(cash)}, the same as you put up. That leaves <b>$0</b> extra for fabric.</>
+      ) : (
+        <>you get {dollars(cash)}. That’s still <b>{inBoth(-hand)}</b> less than you put up.</>
+      ),
+    ],
+    ["Buyers see:", buyers],
+  ];
+  return (
+    <span className="mt-1 block space-y-1.5 text-[15px]">
+      <span className="block">{now}</span>
+      {lines.map(([when, what]) => (
+        <span key={when} className="block">
+          <span className="font-semibold">{when}</span> {what}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -467,7 +712,10 @@ function Preview({
           <span className="min-w-0 break-words">{item || "Your item"}</span>
           {money && <span>{dollars(money.upfront + money.locked)}</span>}
         </div>
-        <p className="mb-4 break-words text-[15px] text-soft">{shop || "Your shop"}</p>
+        <div className="mb-4 flex justify-between gap-3 text-[15px] text-soft">
+          <span className="min-w-0 break-words">{shop || "Your shop"}</span>
+          {money && <span className="shrink-0">about {naira(money.upfront + money.locked)}</span>}
+        </div>
         {money && money.upfront > 0n && <Split {...money} />}
       </div>
     </div>
@@ -497,29 +745,68 @@ const remember = (key: string, where: () => Storage) => ({
     }
   },
 });
-const draft = remember("ask-nine:draft", () => sessionStorage);
+const draft = remember("ask-nine:new-preorder", () => sessionStorage);
 /** So a second preorder doesn't start with typing the shop's name again. */
 const lastShop = remember("ask-nine:last-shop", () => localStorage);
 
-function check(form: Form): Partial<Record<Field, string>> {
+/** What to start from when a shop sells something again. Only its own, and nothing about dates it can't still keep to. */
+async function lastTime(id: string): Promise<Partial<Form>> {
+  const p = await market().preorder(BigInt(id));
+  if (!p || p.terms.seller !== saved().me?.address) return {};
+  const said = await getListing(p.id).catch(() => null);
+  const { terms: t } = p;
+  return {
+    again: id,
+    item: t.item,
+    shop: t.shop,
+    currency: "$",
+    price: (Number(t.price) / Number(DOLLAR)).toFixed(2).replace(".00", ""),
+    places: String(t.places),
+    minimum: String(t.minimum),
+    deliverDays: String(Number(EMPTY.orderDays) + Math.round(Number(t.deliver_by - t.order_by) / DAY)),
+    share: String(Math.round((Number(t.upfront) / Number(t.price)) * 100)),
+    bonded: t.bond > 0n ? "yes" : "no",
+    ...(said && {
+      sizes: said.sizes.join(", "),
+      guide: said.guide,
+      description: said.description,
+      contact: said.contact,
+      ...(said.delivery && { delivers: said.delivery }),
+    }),
+  };
+}
+
+/** What buyers will be charged, in whole cents. Nothing if it isn't a number. */
+function priceOf({ currency, price }: Form) {
+  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(price.trim())) return 0n;
+  const typed = Number(price.replaceAll(",", ""));
+  return currency === "₦" ? fromNaira(typed) : BigInt(Math.round(typed * 100)) * CENT;
+}
+
+/** `details` if there's somewhere to keep a photo and the rest, so a shop is asked for them. */
+function check(form: Form, details: boolean): Partial<Record<Asked, string>> {
   const whole = (k: Field, from: number, to: number) =>
     /^\d+$/.test(form[k]) && Number(form[k]) >= from && Number(form[k]) <= to;
-  const wrong: Partial<Record<Field, string>> = {};
+  const wrong: Partial<Record<Asked, string>> = {};
   // The contract counts bytes, and some letters take more than one.
   for (const k of ["item", "shop"] as const) {
     if (text(form[k].trim()).length > 64) wrong[k] = "That’s a bit long. Shorten it.";
   }
   if (!form.item.trim()) wrong.item = "Say what it is.";
   if (!form.shop.trim()) wrong.shop = "Say who’s selling it.";
-  const price = Number(form.price);
-  if (!/^\d+(\.\d{1,2})?$/.test(form.price)) wrong.price = "Use numbers, like 49.99.";
-  else if (price < 1 || price > 10_000) wrong.price = "From $1 to $10,000.";
+  const price = priceOf(form);
+  const most = 10_000n * DOLLAR;
+  if (!form.price.trim()) wrong.price = "Say the price.";
+  else if (!price) wrong.price = form.currency === "₦" ? "Use numbers, like 45,000." : "Use numbers, like 49.99.";
+  else if (price < DOLLAR || price > most)
+    wrong.price = form.currency === "₦" ? `From about ${naira(DOLLAR)} to ${naira(most)}, which is $1 to $10,000.` : "From $1 to $10,000.";
   if (!whole("places", 20, 200)) wrong.places = "From 20 to 200.";
   else if (!whole("minimum", 20, Number(form.places)))
     wrong.minimum = form.places === "20" ? "It has to be 20." : `From 20 to ${form.places}.`;
   if (!whole("share", 0, 49)) wrong.share = "From 0 to 49%, so most of it is held.";
-  else if (form.bonded === "yes" && (price * Number(form.share) * Number(form.places)) / 100 > 10_000)
-    wrong.share = "With a bond, the up-front part for every place can be $10,000 at most for now. Lower it, or turn the bond off.";
+  else if (form.bonded === "yes" && (price * BigInt(form.share) * BigInt(Number(form.places) || 0)) / 100n > most)
+    wrong.share = "With a bond, the up-front part for every place can be $10,000 at most for now. Lower it, or choose no bond.";
+  if (Number(form.share) > 0 && !form.bonded) wrong.bonded = "Choose one.";
   // The contract stops at 90 days, by its own clock. This leaves room for a fast one.
   if (!whole("orderDays", 1, 89)) wrong.orderDays = "From 1 to 89 days.";
   else {
@@ -527,11 +814,16 @@ function check(form: Form): Partial<Record<Field, string>> {
     if (!whole("deliverDays", close + 1, close + 180))
       wrong.deliverDays = `Count from today: ${close + 1} to ${close + 180} days.`;
   }
-  const sizes = sizesProblem(readSizes(form.sizes));
-  if (sizes) wrong.sizes = sizes;
-  const contact = contactProblem(readContact(form.contact));
-  if (contact) wrong.contact = contact;
+  if (details) {
+    if (!form.photo) wrong.photo = "Add a photo, so buyers can see it.";
+    wrong.sizes = sizesProblem(readSizes(form.sizes));
+    if (form.delivers.included === null) wrong.delivers = "Say who pays for delivery.";
+    wrong.deliversNote = deliversProblem(form.delivers);
+    const contact = readContact(form.contact);
+    if (!contact) wrong.contact = "Add one, so buyers can reach you.";
+    else if (contactProblem(contact)) wrong.contact = contactProblem(contact);
+    if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) wrong.email = "Check the email address.";
+  }
   if (!whole("answerDays", 1, 7)) wrong.answerDays = "From 1 to 7 days.";
-  if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) wrong.email = "Check the email address.";
   return wrong;
 }
