@@ -77,7 +77,7 @@ export function MoneyTrack({ at, amount, light = false, shop }: { at: Spot; amou
       </div>
       <div className="mt-2 grid grid-cols-3">
         {(["buyers", "held", "shop"] as const).map((spot, i) => (
-          <span key={spot} className={`${["text-left", "text-center", "text-right"][i]} ${spot === at ? "font-semibold" : "opacity-75"}`}>
+          <span key={spot} className={`${["text-left", "text-center", "text-right"][i]} ${spot === at ? "font-semibold" : "opacity-90"}`}>
             {{ buyers: "Buyers", held: "Held", shop: "Shop" }[spot]}
             {spot === "shop" && shop && <span className="block text-[13px] font-normal">{shop}</span>}
           </span>
@@ -149,7 +149,7 @@ export function Board({ p, you, full = false }: { p: Preorder; you?: number | nu
           </span>
           <span className="min-w-0">
             <b className="block truncate font-semibold">{t.item}</b>
-            <span className="block truncate opacity-80">{t.shop}</span>
+            <span className="block truncate opacity-90">{t.shop}</span>
           </span>
         </div>
       )}
