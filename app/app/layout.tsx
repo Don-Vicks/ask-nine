@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -27,8 +28,33 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={instrument.variable}>
       <body className="font-sans">
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <Foot />
+        </Providers>
       </body>
     </html>
   );
 }
+
+const foot = "inline-flex min-h-11 items-center font-medium text-ink underline";
+
+/** Under every page. Our server only checks preorders that give people a day or more to answer. */
+const Foot = () => (
+  <footer className="mx-auto max-w-[1240px] px-6 pb-8 pt-4 text-[14px] leading-[1.5] text-soft sm:px-8">
+    <div className="border-t border-rule pt-4">
+      <p className="max-w-[640px]">
+        Ask Nine is a test, on Stellar’s test network. The rules and the money are on Stellar, not with us. Each step
+        still needs someone with the page open, or our own check, morning and evening. Practice ones need the page open.
+      </p>
+      <div className="flex gap-x-6">
+        <Link href="/#questions" className={foot}>
+          Questions
+        </Link>
+        <Link href="/shop" className={foot}>
+          For shops
+        </Link>
+      </div>
+    </div>
+  </footer>
+);
