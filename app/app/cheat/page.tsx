@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Nav } from "@/components/ui";
 import { play, type Round } from "@/lib/odds";
 import { pick } from "@/lib/rules";
@@ -24,6 +24,7 @@ export default function Cheat() {
   const [round, setRound] = useState<Round | null>(null);
   const [tries, setTries] = useState(0);
   const [wins, setWins] = useState(0);
+  const result = useRef<HTMLDivElement>(null);
 
   const pocket = new Set(line.slice(0, bribed));
 
@@ -56,10 +57,10 @@ export default function Cheat() {
     <div className="min-h-dvh text-[17px] leading-[1.45]">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Nav />
-        <main className="grid gap-10 pb-16 pt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-12">
+        <main className="grid gap-x-12 gap-y-5 pb-16 pt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[auto_1fr]">
           <div>
             <h1 className="text-[34px] sm:text-[56px]">Test the protection</h1>
-            <p className="mb-7 mt-4 text-[19px]">
+            <p className="mb-5 mt-3 text-[17px] sm:mb-7 sm:mt-4 sm:text-[19px]">
               A shop takes 200 orders and sends none. It has $3,000 from the start, and $7,000
               is held. Say how many buyers it gets to lie for it, and watch the random pick at work.
             </p>
@@ -103,14 +104,19 @@ export default function Cheat() {
             </div>
             <button
               type="button"
-              onClick={() => run(1)}
+              onClick={() => {
+                run(1);
+                // On a short phone it's partly below the screen.
+                requestAnimationFrame(() => result.current?.scrollIntoView({ block: "nearest" }));
+              }}
               className="mt-3.5 min-h-14 w-full rounded-full bg-ink text-[17px] font-semibold text-white"
             >
               Ask nine buyers at random
             </button>
             <div
+              ref={result}
               aria-live="polite"
-              className={`mt-6 min-h-[132px] rounded-box px-6 py-5 ${!round ? "bg-ink text-white" : round.paid ? "bg-tom text-white" : "bg-yes text-white"}`}
+              className={`mt-6 min-h-[132px] scroll-my-3 rounded-box px-6 py-5 ${!round ? "bg-ink text-white" : round.paid ? "bg-tom text-white" : "bg-yes text-white"}`}
             >
               <p className="text-3xl font-semibold leading-[1.05] tracking-[-0.04em]">{head}</p>
               <p className="mt-2 text-[19px] font-semibold">
@@ -129,17 +135,8 @@ export default function Cheat() {
                 )}
               </p>
             </div>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 text-[17px] font-semibold">
-              <p>
-                Buyers protected {(tries - wins).toLocaleString("en-GB")} of {tries.toLocaleString("en-GB")} times
-                {tries >= 1000 && ` (${(((tries - wins) / tries) * 100).toFixed(1)}%)`}
-              </p>
-              <button type="button" onClick={() => run(1000)} className="min-h-11 underline underline-offset-4">
-                Try 1,000 times
-              </button>
-            </div>
           </div>
-          <div>
+          <div className="md:row-span-2">
             <div aria-hidden className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-x-1 gap-y-1.5 sm:gap-x-1.5 sm:gap-y-2">
               {Array.from({ length: PLACES }, (_, i) => {
                 const said = round?.asked.get(i + 1);
@@ -168,6 +165,15 @@ export default function Cheat() {
                 </li>
               ))}
             </ul>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 text-[17px] font-semibold md:self-start">
+            <p>
+              Buyers protected {(tries - wins).toLocaleString("en-GB")} of {tries.toLocaleString("en-GB")} times
+              {tries >= 1000 && ` (${(((tries - wins) / tries) * 100).toFixed(1)}%)`}
+            </p>
+            <button type="button" onClick={() => run(1000)} className="min-h-11 underline underline-offset-4">
+              Try 1,000 times
+            </button>
           </div>
         </main>
       </div>
