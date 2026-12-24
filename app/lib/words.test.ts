@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DOLLAR, type Preorder, type Terms } from "./market.ts";
-import { day, glance, left, orderLine, recordLine, saleLine, when } from "./words.ts";
+import { day, glance, ifItGoesWrong, left, pitch, orderLine, recordLine, saleLine, when } from "./words.ts";
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 const now = at("2026-12-17T12:00:00Z");
@@ -138,11 +138,31 @@ test("how a shop's other preorders went, in one line", () => {
 test("a preorder at a glance, for someone who's just opened the link", () => {
   const at = (change: Partial<Preorder>) => glance(preorder(change), Number(preorder().terms.order_by) - 60);
   const { places, minimum } = preorder().terms;
-  assert.match(at({ orders: 1 }), new RegExp(`^1 of ${places} ordered\\. It goes ahead at ${minimum}\\.`));
+assert.match(at({ orders: 0 }), new RegExp(`^Goes ahead at ${minimum} orders, by .*held until buyers say it came\\.$`));
+  assert.doesNotMatch(at({ orders: 1 }), /1 of/);
   assert.match(at({ orders: places }), /It’s being made\.$/);
   assert.match(at({ status: "Asking", orders: places, batches: 1 }), /being asked if theirs came/);
   assert.match(at({ status: "Paid", orders: places, batches: 1, yes: 8, no: 1 }), /^8 of 9 buyers said it came, so the shop was paid/);
   assert.match(at({ status: "Refunded", orders: places, batches: 1, yes: 0, no: 9, refund: 50n * DOLLAR }), /^0 of 9 .* every buyer gets \$50 back\.$/);
   assert.match(at({ status: "Refunded", orders: 3, batches: 0, refund: 50n * DOLLAR }), /^It didn’t go ahead/);
   assert.match(at({ status: "Refunded", orders: places, batches: 0, refund: 35n * DOLLAR }), /^The shop didn’t deliver/);
+});
+
+test("what a shop sends its customers says what, how much, and by when", () => {
+  const p = preorder();
+  const now = Number(p.terms.order_by) - 40 * 86_400;
+  const listing = { description: "", photo: true, contact: "", guide: "", sizes: ["S", "M"], delivery: { included: false, note: "about ₦3,000 in Lagos" } };
+  const words = pitch(p, listing, now, "UTC");
+  assert.ok(words.startsWith(`${p.terms.item} by ${p.terms.shop}. `));
+  assert.match(words, /\(about ₦[\d,]+\)\. Sizes S, M\. You pay for delivery: about ₦3,000 in Lagos\. Order by .*, arrives by .*\. \$\d+ of it is held until buyers say it came\.$/);
+  assert.doesNotMatch(pitch(p, null, now, "UTC"), /Sizes|delivery/);
+});
+
+test("a buyer hears all the ways it can go wrong, with this shop's own amounts", () => {
+  const { terms } = preorder();
+  const cover = (upfront: bigint, bond: bigint) => ifItGoesWrong({ ...terms, price: 50n * DOLLAR, upfront: upfront * DOLLAR, bond: bond * DOLLAR }, 0, "UTC");
+  assert.equal(cover(15n, 15n).length, 3);
+  assert.match(cover(15n, 15n)[0].then, /^You get \$50 back after/);
+  assert.match(cover(15n, 0n)[1].then, /everyone gets \$35 back/);
+  assert.equal(cover(15n, 5n)[3].when, "The other $10");
 });

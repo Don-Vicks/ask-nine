@@ -1,6 +1,8 @@
 // Dates, times and where a preorder has got to, in plain words and the reader's
 // own time zone.
-import { dollars, type Preorder } from "./market.ts";
+import { dollars, type Preorder, type Terms } from "./market.ts";
+import { naira } from "./naira.ts";
+import type { Listing } from "./shop.ts";
 
 type Time = bigint | number;
 
@@ -95,7 +97,7 @@ export function orderLine(p: Preorder, mine: Mine, now: number, zone?: string): 
 }
 
 /** Where a preorder has got to, for someone who's just opened its link. */
-export function glance(p: Preorder, now: number): string {
+export function glance(p: Preorder, now: number, zone = "Africa/Lagos"): string {
   const { terms: t } = p;
   const locked = t.price - t.upfront;
   const said = `${p.yes} of ${p.yes + p.no} buyers said it came`;
@@ -109,7 +111,42 @@ export function glance(p: Preorder, now: number): string {
   if (now >= Number(t.order_by) || p.orders === t.places) {
     return p.orders < t.minimum ? `${count} Not enough people ordered, so everyone gets their money back.` : `${count} It’s being made.`;
   }
-  return `${count} ${p.orders < t.minimum ? `It goes ahead at ${t.minimum}.` : "It’s going ahead."} ${dollars(locked)} of the ${dollars(t.price)} is held until buyers say it came.`;
+  // Every shop shares its link before anyone has ordered, so the count waits until it says something good.
+  const ahead = p.orders < t.minimum ? `Goes ahead at ${t.minimum} orders, by ${day(t.order_by, now, zone)}.` : `${count} It’s going ahead.`;
+  return `${ahead} ${dollars(locked)} of the ${dollars(t.price)} is held until buyers say it came.`;
+}
+
+/** "$32.20 (about ₦45,000)" */
+export const price = (amount: bigint) => `${dollars(amount)} (about ${naira(amount)})`;
+
+/** "Delivery included: Lagos only" or "You pay for delivery: about ₦3,000 in Lagos" */
+export const deliveryLine = ({ included, note }: NonNullable<Listing["delivery"]>) =>
+  included ? `Delivery included${note ? `: ${note}` : ""}` : `You pay for delivery: ${note}`;
+
+/** What a shop sends its customers with the link. */
+export function pitch({ terms: t }: Pick<Preorder, "terms">, listing: Listing | null, now: number, zone?: string) {
+  const by = (time: Time) => day(time, now, zone);
+  return [
+    `${t.item} by ${t.shop}. ${price(t.price)}.`,
+    listing?.sizes.length && `Sizes ${listing.sizes.join(", ")}.`,
+    listing?.delivery && `${deliveryLine(listing.delivery)}.`,
+    `Order by ${by(t.order_by)}, arrives by ${by(t.deliver_by)}.`,
+    `${dollars(t.price - t.upfront)} of it is held until buyers say it came.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** The three ways it can go wrong, for someone deciding whether to pay. */
+export function ifItGoesWrong(t: Terms, now: number, zone?: string): { when: string; then: string }[] {
+  const back = dollars(t.price - t.upfront + t.bond);
+  const gap = t.upfront - t.bond;
+  return [
+    { when: "The shop goes quiet", then: `You get ${back} back after ${day(t.deliver_by + t.grace, now, zone)}.` },
+    { when: "Buyers say it didn’t come", then: `Nine are asked. If 3 or fewer say yes, or fewer than 7 answer, everyone gets ${back} back. In between, more are asked.` },
+    { when: "Only yours is missing", then: "The shop is still paid, so you’d have to sort it out with them." },
+    ...(gap > 0n ? [{ when: `The other ${dollars(gap)}`, then: "The shop keeps it once this goes ahead, whatever happens." }] : []),
+  ];
 }
 
 /** How a shop's other preorders went, for someone deciding whether to trust it. */
