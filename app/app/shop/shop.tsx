@@ -185,7 +185,7 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
           </Fact>
           <Fact ask="What’s the bond?">
             Money of your own that you can put up, as much as you take up front. You get it back when you’re paid. If
-            buyers are refunded, it goes to them. You can turn it off, and buyers will see that.
+            buyers are refunded, it goes to them. It’s your choice, and buyers see which you chose.
           </Fact>
           <Fact ask="What if a buyer has a problem?">
             Add your WhatsApp or Instagram, and every buyer gets a button to message you. If one parcel goes missing,

@@ -46,7 +46,7 @@ const Foot = () => (
       <p className="max-w-[640px]">
         Ask Nine is a test, on Stellar’s test network. The rules and the money are on Stellar, not with us. A preorder
         moves to its next step when someone has its page open, or when we check, every morning and evening. A practice
-        one only moves while its page is open.
+        one only moves while its page is open. Stock photos are from Unsplash.
       </p>
       <div className="flex gap-x-6">
         <Link href="/#questions" className={foot}>

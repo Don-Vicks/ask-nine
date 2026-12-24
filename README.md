@@ -151,7 +151,7 @@ It's the usual answer for made-to-order clothes, and if you already know each ot
 
 ## What exists already, and what's new here
 
-- **Escrow services** hold the money too, but a company decides who's right, one buyer at a time, and a minimum fee can be as much as the whole two-piece.
+- **Escrow services** hold the money too, but a company decides who's right, one buyer at a time.
 - **Random juries on other blockchains** aren't new either: they draw jurors who stake a token and rule on disputes from evidence.
 - **What's new here is who's on the jury.** The jurors are the buyers themselves. They don't weigh evidence: each knows if their own parcel came. Nobody has to open a dispute, because every preorder ends with the question.
 - **Two things make that hold up on Stellar.** The contract checks drand's signature itself (BLS12-381, on chain), so nobody can steer the pick. And answers are sealed to a future drand round, so buyers answer once and nobody sees a vote early.
@@ -248,7 +248,7 @@ Most first preorders will be small, so here's the same thing when half of the re
 | Share that are fake | 20 buyers | 50 buyers | 100 buyers | 200 buyers |
 |---|---|---|---|---|
 | 1 in 5 | under 0.1% | 0.3% | 0.6% | 0.8% |
-| About 1 in 3 | 7% | 15% | 15% | 17% |
+| 35% | 7% | 15% | 15% | 17% |
 | Half | 68% | 69% | 67% | 65% |
 
  Silence hurts honest sellers too: with 20 buyers and only 3 in 10 replying, a seller who delivered everything is paid 39% of the time. The rules are in [odds.ts](app/lib/odds.ts), and [docs/fake-buyers.md](docs/fake-buyers.md#small-preorders-and-silence) has more.
@@ -289,6 +289,6 @@ The detail on each is in [docs/limits.md](docs/limits.md). There's no admin and 
 
 Stellar smart contracts (soroban-sdk 26), Stellar passkey signatures, the Stellar asset contract, stellar-sdk, drand quicknet, noble-curves and Next.js. Written with Claude Code.
 
-The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples and practice runs and the landing page's examples, always labelled; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Palmgrove Studio is a made-up shop.
+The example product photos are from [Unsplash](https://unsplash.com), under the Unsplash licence. They only appear on our own examples, practice runs and the home page, always labelled, and the woman sewing on the home page and the page for shops is a stock photo too; a real seller's preorder shows the seller's photo or a drawing ([lib/photos.ts](app/lib/photos.ts)). Palmgrove Studio is a made-up shop.
 
 MIT licence.

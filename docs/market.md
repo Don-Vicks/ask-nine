@@ -31,7 +31,7 @@ Buyers pay in a dollar token on Stellar. On the test network the app gives out p
 
 ## How it would make money
 
-Not built yet. The plan is a small fee on the money released to the shop, around 1.5%, and nothing on refunds, so Ask Nine only earns when a buyer says their order came. Escrow services charge from about 2.5%, and one of the best known has a minimum fee as high as the whole price of a $50 two-piece.
+Not built yet. The plan is a small fee on the money released to the shop, around 1.5%, and nothing on refunds, so Ask Nine only earns when a buyer says their order came.
 
 ## What makes it hard for small shops
 

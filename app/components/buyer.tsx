@@ -326,7 +326,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
           <MessageShop p={p} about={`Hi, I’m looking at your ${t.item} on Ask Nine.`} look={pill}>
             Message the shop
           </MessageShop>
-          <Small>The shop typed this name itself. Check that its own page links here.</Small>
+          <Small>The shop typed its own name. Check that its page links here.</Small>
         </div>
       )}
       <p className="break-words">
