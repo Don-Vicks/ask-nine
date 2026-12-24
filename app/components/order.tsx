@@ -15,7 +15,8 @@ import { day, Note, Oops, Row, Small } from "./ui";
 
 /**
  * Enough to take up a problem with the shop. Who was picked is public by number, so the
- * buyer's number isn't here or in anything they'd send.
+ * buyer's number isn't here or in anything they'd send. Nor is the day they paid in what they'd
+ * send: on a quiet day, that alone finds the number.
  */
 export function YourOrder({ p, size, practice }: { p: Preorder; size?: string; practice: boolean }) {
   const paid = useSaved().paid[String(p.id)];
@@ -27,7 +28,7 @@ export function YourOrder({ p, size, practice }: { p: Preorder; size?: string; p
   const on = paid ? new Date(paid * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
   const words = [
     `My order on Ask Nine: ${t.item}${size ? `, size ${size}` : ""}, from ${t.shop}.`,
-    `${price(t.price)} paid${on && ` on ${on}`}, preorder ${p.id}.`,
+    `${price(t.price)} paid, preorder ${p.id}.`,
     p.orders < t.minimum && `It goes ahead if enough people order by ${day(t.order_by)}.`,
     `It should arrive by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, I get ${back} back.`,
     `${location.origin}/p/${p.id}`,
