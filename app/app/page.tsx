@@ -21,12 +21,16 @@ export default function Landing() {
           <div className="grid items-center gap-10 pb-12 pt-6 sm:pb-20 lg:grid-cols-[1.12fr_1fr] lg:gap-16 lg:pt-8">
             <div>
               <h1 className="text-[50px] leading-[0.95] tracking-[-0.05em] sm:text-[84px] lg:text-[66px] xl:text-[84px]">
-                Pay now. Most of it waits until it comes.
+                Pay now. Most of it waits until your clothes come.
               </h1>
-              <p className="mt-6 max-w-[500px] text-[19px] leading-[1.4] sm:text-[22px]">
-                Pay a shop you don’t know, and your clothes might never come. Here, nine buyers picked at random say
-                if theirs came. Only then does the shop get the rest.
-              </p>
+              <div className="mt-6 flex gap-4">
+                <p className="max-w-[500px] flex-1 text-[18px] leading-[1.4] sm:text-[22px]">
+                  Pay a shop you don’t know, and your clothes might never come. Here, nine buyers picked at random say
+                  if theirs came. Only then does the shop get the rest.
+                </p>
+                {/* On a phone the nine are further down, so the clothes come up here. */}
+                <img src={closeUp("suit", 500)} alt="A man in an Ankara two-piece, an example" className="h-[210px] w-[128px] rounded-[24px] bg-wall object-cover sm:hidden" />
+              </div>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/try" className="sm:w-auto sm:px-8">
                   Try it with practice money

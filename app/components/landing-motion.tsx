@@ -2,6 +2,7 @@
 
 // The front page's moving part: nine buyers answer, and the money goes one way or the other.
 import { useEffect, useState } from "react";
+import { closeUp } from "@/lib/photos";
 import { MoneyTrack, Tiles } from "./board";
 
 const PLACES = [2, 4, 7, 8, 11, 13, 14, 17, 20];
@@ -29,19 +30,22 @@ export function LiveNine() {
   const done = at >= 13;
   return (
     <div className="space-y-5" role="img" aria-label="An example. Nine buyers of a $50 two-piece are asked if it came. If 8 of 9 say yes, the shop gets the $35 that was held. If 1 of 9 says yes, buyers get it back.">
-      <div className="flex min-h-9 items-center justify-between gap-3">
-        <span className="text-[22px] font-semibold tracking-[-0.03em] sm:text-[26px]">
-          {done ? `${yes} of 9 said yes` : "Did your two-piece come?"}
-        </span>
-        {done ? (
-          <span key={t < LAST ? "paid" : "back"} className={`pop rounded-full px-3.5 py-1.5 text-[15px] font-semibold text-white ${yes >= 7 ? "bg-yes" : "bg-tom"}`}>
-            {yes >= 7 ? "Shop paid" : "Buyers refunded"}
+      <div className="flex min-h-9 items-center gap-5">
+        <img src={closeUp("suit", 300)} alt="" className="hidden size-[116px] shrink-0 rounded-[24px] bg-wall object-cover sm:block" />
+        <div className="flex flex-1 items-center justify-between gap-x-3 gap-y-1.5 sm:flex-col sm:items-start">
+          <span className="text-[22px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]">
+            {done ? `${yes} of 9 said yes` : "Did your two-piece come?"}
           </span>
-        ) : (
-          <span className="text-[15px]">Example</span>
-        )}
+          {done ? (
+            <span key={t < LAST ? "paid" : "back"} className={`pop rounded-full px-3.5 py-1.5 text-[15px] font-semibold text-white ${yes >= 7 ? "bg-yes" : "bg-tom"}`}>
+              {yes >= 7 ? "Shop paid" : "Buyers refunded"}
+            </span>
+          ) : (
+            <span className="py-1.5 text-[15px]">Example</span>
+          )}
+        </div>
       </div>
-      <div className="h-[330px] sm:h-[390px]">
+      <div className="h-[330px] sm:h-[360px]">
         <Tiles
           fill
           alt=""
