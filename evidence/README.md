@@ -50,7 +50,7 @@ These are our own test accounts, run by scripts and by hand. None of them is a c
 
 **A whole preorder with 20 separate accounts: [#33](https://asknine.vercel.app/p/33)**
 
-20 browsers on the live site each signed up with a passkey (a simulated fingerprint) and ordered, four at a time, in 40 to 98 seconds each. Nine were picked. Eight answered and one stayed silent on purpose. The answers stay sealed until 22:30 Lagos time on 24 December.
+20 browsers on the live site each signed up with a passkey (a simulated fingerprint) and ordered, four at a time, in 40 to 98 seconds each. Nine were picked. Eight answered and one stayed silent on purpose. The answers stayed sealed until 22:30 Lagos time on 24 December, then opened together: 7 yes and 1 no. The silent buyer was replaced by another random one. That buyer's test browser is gone, so they'll be silent too, and #33 will go on replacing them for some days before it ends.
 
 | Step | On Stellar |
 |---|---|
@@ -60,6 +60,8 @@ These are our own test accounts, run by scripts and by hand. None of them is a c
 | Shop says delivered; the draw is fixed to a future drand round | [tx](https://stellar.expert/explorer/testnet/tx/f19e8d1732cc583104f839b79742ef1a371ebe45fdcc59058f44805b88a25341) |
 | Nine drawn, drand signature checked by the contract | [tx](https://stellar.expert/explorer/testnet/tx/86542a9cbd042770ace546dd0a9f93ce70175f0e1cf4073511452de9969acef7) |
 | Eight sealed answers | [1](https://stellar.expert/explorer/testnet/tx/c49d9738a099be1d2fb0c6271dd3d3b56d38ba7d30483df7cdc2bebcfead6046) [2](https://stellar.expert/explorer/testnet/tx/b874c26e8a588ef93bcf7a369f21d2a31b13605fc5b8b8e5ca289fb242e8cb71) [3](https://stellar.expert/explorer/testnet/tx/2f967976a79ce1a3a364976419bc1dcc24d632b2f1dae2d992f33b0fc56429d3) [4](https://stellar.expert/explorer/testnet/tx/ed784587a674fac83ec46161786002df8cce6b259802dc6616d3e3401ba2c400) [5](https://stellar.expert/explorer/testnet/tx/0375200070aae656a27a6df9896b749311aa56d7052ed662d06278f55075e7ed) [6](https://stellar.expert/explorer/testnet/tx/673377355374b2c73ec36edd039e3865e044b4a424f09f09375fcfc3f579a236) [7](https://stellar.expert/explorer/testnet/tx/a2502ae7717bc4677df41df5d8f4e2c1cd322bf3151390c2c47821e0f77daac6) [8](https://stellar.expert/explorer/testnet/tx/fcef740b26cd4ab05d568efbbf1292e3e0e731c4b06259417372d8a328fe359c) |
+| Eight answers opened after time was up, checked by the contract | [tx](https://stellar.expert/explorer/testnet/tx/0ebe1dcc49410d47e3a12334c149dcd7dd0e2edea770c3dd8f2abe55d0fbef03) |
+| One more buyer drawn, for the silent one | [tx](https://stellar.expert/explorer/testnet/tx/23f4d2c94b2d010624a938796545b16954a8a7ecc767d5777526ef4973681d16) |
 
 **Phones and browsers: [#37](https://asknine.vercel.app/p/37)** ([opened](https://stellar.expert/explorer/testnet/tx/ce52111a0ad476195717d907873fddab0f45714e8990922a383cf091236c7723))
 
