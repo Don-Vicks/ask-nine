@@ -6,12 +6,14 @@ import { type ReactNode, useState } from "react";
 import { Fingerprint } from "@/components/fingerprint";
 import { PhoneNotice } from "@/components/phone-notice";
 import { List, useLooks } from "@/components/preorder-list";
+import { PretendList } from "@/components/pretend-list";
 import { SignOut } from "@/components/sign-out";
 import { Stage } from "@/components/stage";
 import { ButtonLink, Nav, quietLink } from "@/components/ui";
 import type { Person } from "@/lib/chain";
 import { useBalance, useSales } from "@/lib/live";
 import { dollars } from "@/lib/market";
+import { photo } from "@/lib/photos";
 import { useSaved } from "@/lib/saved";
 import { takings } from "@/lib/takings";
 import Link from "next/link";
@@ -131,36 +133,46 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
   return (
     <Page>
       <main className="pb-20 pt-6 sm:pt-10">
-        <div className="max-w-[820px]">
-          <h1 className="text-[46px] leading-[0.98] tracking-[-0.045em] sm:text-[76px]">Every order paid before you cut the fabric.</h1>
-          <p className="mt-5 max-w-[560px] text-[19px] leading-[1.4] sm:text-[21px]">
-            For shops that sew in batches. Buyers pay in full when they order, and can’t back out while you sew.
-          </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href="/sell" className="sm:w-auto sm:px-8">
-              Open a preorder
-            </ButtonLink>
-            <ButtonLink href="/sell?practice" look="line" className="sm:w-auto sm:px-8">
-              Practise with pretend buyers
-            </ButtonLink>
+        <div className="grid items-center gap-9 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
+          <div>
+            <h1 className="text-[46px] leading-[0.98] tracking-[-0.045em] sm:text-[76px]">Every order paid before you cut the fabric.</h1>
+            <p className="mt-5 max-w-[560px] text-[19px] leading-[1.4] sm:text-[21px]">
+              For shops that sew in batches. Buyers pay in full when they order, and can’t back out while you sew.
+            </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <ButtonLink href="/sell" className="sm:w-auto sm:px-8">
+                Open a preorder
+              </ButtonLink>
+              <ButtonLink href="/sell?practice" look="line" className="sm:w-auto sm:px-8">
+                Practise with pretend buyers
+              </ButtonLink>
+            </div>
+            {signIn && (
+              <button type="button" onClick={signIn} className={`${quietLink} mt-2 sm:w-fit!`}>
+                Already have a shop here? Sign in
+              </button>
+            )}
           </div>
-          {signIn && (
-            <button type="button" onClick={signIn} className={`${quietLink} mt-2 sm:w-fit!`}>
-              Already have a shop here? Sign in
-            </button>
-          )}
+          <img
+            src={`${photo("maker", 1100)}&ar=1:1&crop=focalpoint&fp-x=0.42&fp-y=0.62&fp-z=1.5`}
+            alt="Hands sewing at a machine"
+            className="h-[260px] w-full rounded-[32px] bg-wall object-cover sm:h-[380px] lg:h-[460px]"
+          />
         </div>
 
         <h2 className="mt-16 text-[34px] sm:mt-24 sm:text-[52px]">What you do, and what your phone tells you</h2>
         <ol className="mt-8 grid gap-4 md:grid-cols-2 md:gap-5">
           {STEPS.map(({ title, what, notice }, i) => (
-            <li key={title} className="flex flex-col justify-between gap-7 rounded-[28px] bg-wall p-6 sm:p-8">
-              <div>
-                <span className="mb-4 flex size-8 items-center justify-center rounded-full bg-sun text-[16px] font-semibold">{i + 1}</span>
-                <h3 className="text-[26px] leading-[1.08] sm:text-[32px]">{title}</h3>
-                <p className="mt-3 text-soft">{what}</p>
+            <li key={title} className={`rounded-[28px] bg-wall p-6 sm:p-8 ${i < 2 ? "" : "md:col-span-2"} ${i === 2 ? "grid gap-7 md:grid-cols-2 md:gap-12" : ""}`}>
+              <div className={`flex h-full flex-col justify-between gap-7 ${i === 3 ? "md:grid md:grid-cols-2 md:items-center md:gap-12" : ""}`}>
+                <div>
+                  <span className="mb-4 flex size-8 items-center justify-center rounded-full bg-sun text-[16px] font-semibold">{i + 1}</span>
+                  <h3 className="text-[26px] leading-[1.08] sm:text-[32px]">{title}</h3>
+                  <p className="mt-3 text-soft">{what}</p>
+                </div>
+                <PhoneNotice title={notice[0]}>{notice[1]}</PhoneNotice>
               </div>
-              <PhoneNotice title={notice[0]}>{notice[1]}</PhoneNotice>
+              {i === 2 && <PretendList />}
             </li>
           ))}
         </ol>
