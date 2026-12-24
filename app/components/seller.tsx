@@ -535,7 +535,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
   // Someone with no address on the list hasn't been sent anything either.
   const toGo = list ? p.orders - list.filter((d) => d.sent).length : p.orders;
   // But there's nothing to tick for them, so only the rest can keep the shop here.
-  const toTick = list ? list.filter((d) => !d.sent).length : p.orders;
+  const toTick = list?.length ? list.filter((d) => !d.sent).length : p.orders;
   const noAddress = list ? p.orders - list.length : 0;
   const unsent = list && !practice ? toGo : 0;
   const lists = store || practice;
