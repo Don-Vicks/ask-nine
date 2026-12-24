@@ -461,7 +461,7 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
           <DescriptionInput value={words ?? listing?.description ?? ""} onChange={setWords} />
         </>
       )}
-      <ContactInput value={reach ?? listing?.contact ?? ""} onChange={setReach} wrong={wrongContact} />
+      <ContactInput needed={!!listing?.contact} value={reach ?? listing?.contact ?? ""} onChange={setReach} wrong={wrongContact} />
       <Small>
         {fixed(p, listing)
           ? "People have ordered, so the rest can’t change now."
@@ -632,6 +632,8 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
       }
     >
       <h1 className="text-[34px]">{late ? "Have they been delivered?" : `${p.orders} sold. Now make them.`}</h1>
+      {list && <Arrived p={p} list={list} here={parcels.here} />}
+      {list && sizes.length > 0 && <CuttingList sizes={sizes} list={list} orders={p.orders} />}
       <Board p={p} />
       {late && (
         <p>
@@ -639,8 +641,6 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
           {dollars(backEach)} back each.
         </p>
       )}
-      {list && <Arrived p={p} list={list} here={parcels.here} />}
-      {list && sizes.length > 0 && <CuttingList sizes={sizes} list={list} />}
       <dl>
         {t.upfront > 0n && <Row big label="Yours now" value={dollars(t.upfront * BigInt(p.orders))} />}
         <Row label="Held until buyers confirm" value={all} note="Yours when buyers say it came" />

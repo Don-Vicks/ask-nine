@@ -97,7 +97,7 @@ export function ToSend({
           </p>
         </Note>
       )}
-      {sizes.length > 0 && <CuttingList sizes={sizes} list={list} />}
+      {sizes.length > 0 && <CuttingList sizes={sizes} list={list} orders={p.orders} />}
       {list.length > 0 && open && <p>Tick each one when you send it. That buyer hears it’s on the way.</p>}
       <ul>
         {list.map((d) => (
@@ -124,7 +124,7 @@ export function ToSend({
               {d.sent && <span className="text-[15px] text-soft"> · sent {day(BigInt(d.sent))}</span>}
               {d.late && <span className="block font-semibold text-tom">Not yet: they say it hasn’t come</span>}
               <span className="block whitespace-pre-line">{d.address}</span>
-              {d.phone && <Reach p={p} phone={d.phone} />}
+              {d.phone && <Reach p={p} name={d.name} phone={d.phone} />}
             </span>
             {d.size && <span className="shrink-0 rounded-[10px] bg-wall px-3 py-1 font-semibold">{d.size}</span>}
           </li>
@@ -154,7 +154,7 @@ export function Arrived({ p, list, here }: { p: Preorder; list: Parcel[]; here: 
   );
 }
 
-function Reach({ p, phone }: { p: Preorder; phone: string }) {
+function Reach({ p, name, phone }: { p: Preorder; name: string; phone: string }) {
   const chat = contactLink(readNumber(phone), `Hi, this is ${p.terms.shop} about your ${p.terms.item}.`);
   const link = "inline-flex min-h-11 items-center underline underline-offset-4";
   return (
@@ -163,16 +163,17 @@ function Reach({ p, phone }: { p: Preorder; phone: string }) {
         {phone}
       </a>
       {chat && (
-        <a href={chat.href} target="_blank" rel="noreferrer" className={`${link} font-semibold`}>
-          Message on WhatsApp
+        <a href={chat.href} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${name}`} className={`${link} font-semibold`}>
+          WhatsApp
         </a>
       )}
     </span>
   );
 }
 
-export function CuttingList({ sizes, list }: { sizes: string[]; list: Delivery[] }) {
-  const unknown = list.filter((d) => !d.size).length;
+export function CuttingList({ sizes, list, orders }: { sizes: string[]; list: Delivery[]; orders: number }) {
+  // With the ones who haven't given an address, so it always adds up to every order.
+  const unknown = orders - list.filter((d) => d.size).length;
   return (
     <section aria-labelledby="to-make">
       <h2 id="to-make" className="mb-2 text-[20px]">
