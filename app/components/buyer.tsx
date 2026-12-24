@@ -316,9 +316,12 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         </>
       }
     >
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <h1 className="min-w-0 break-words text-[30px] lg:text-[36px]">{t.item}</h1>
-        <span className="text-[26px] font-semibold tracking-[-0.03em] lg:text-[30px]">{dollars(t.price)}</span>
+        <p className="shrink-0 text-right">
+          <b className="block text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] lg:text-[30px]">{dollars(t.price)}</b>
+          <span className="block text-[15px] text-soft">about {naira(t.price)}</span>
+        </p>
       </div>
       <p className="-mt-2! break-words text-soft">{t.shop}</p>
       {flagged && <ShopMoney p={p} />}
@@ -334,13 +337,17 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         <b>Arrives by {day(t.deliver_by)}.</b>
         {listing?.delivery && ` ${deliveryLine(listing.delivery)}.`}
       </p>
-      {!practice && <Small>Ask Nine is being tested, so you pay with practice money.</Small>}
       {listing?.description && <p className="whitespace-pre-line break-words">{listing.description}</p>}
       {sizes.length > 0 && !practice && (
         <p className="break-words">
           <b>Sizes:</b> {sizes.join(", ")}
+          {listing?.guide && <span className="block text-[15px]">{listing.guide}</span>}
         </p>
       )}
+      {!practice && <Small>It’s one order per account. If you want two, or two sizes, ask the shop.</Small>}
+      <Small>
+        {!practice && "Ask Nine is being tested, so you pay with practice money. "}Naira is a guide, at the <Rate /> rate.
+      </Small>
       {t.upfront > 0n ? (
         <Split upfront={t.upfront} locked={locked} bond={t.bond} />
       ) : (
@@ -355,19 +362,23 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       <Taken p={p} closed={!!stop} />
       {!practice && <ShopRecord p={p} />}
       <News p={p} />
-      <ShopMoney p={p} />
-      <div className="flex gap-4 rounded-box bg-wall px-4.5 py-4 text-[15px]">
-        <Parcel state="missing" className="h-11 shrink-0" />
-        <div>
-          <h2 className="mb-1 text-[17px] tracking-[-0.02em]">If it never comes</h2>
-          <p>
-            Nine random buyers are asked if theirs came. <b>7 yes</b> pays the shop. <b>3 or fewer</b>, and you get{" "}
-            <b>{dollars(locked + t.bond)} back</b>
-            {t.upfront > t.bond && `, but not ${t.bond > 0n ? "all of " : ""}the ${dollars(t.upfront)} it was paid to make it`}. In
-            between, up to 12 more are asked.
-          </p>
+      {!flagged && <ShopMoney p={p} />}
+      <section aria-labelledby="never" className="rounded-box bg-wall px-4.5 py-4 text-[15px]">
+        <div className="mb-1 flex items-center justify-between gap-3">
+          <h2 id="never" className="text-[20px]">
+            If it never comes
+          </h2>
+          <Parcel state="missing" className="h-10 shrink-0" />
         </div>
-      </div>
+        <dl className="divide-y divide-dim">
+          {ifItGoesWrong(t, now).map(({ when, then }) => (
+            <div key={when} className="py-2.5 last:pb-0">
+              <dt className="font-semibold">{when}</dt>
+              <dd>{then}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </Screen>
   );
 }
@@ -521,12 +532,22 @@ function Pay({
         <Row label="Held until buyers confirm" value={dollars(locked)} note="Yours back if buyers say it didn’t come" />
         <Row label="Arrives by" value={day(t.deliver_by)} />
         {!practice && (
-          <Row label="Time to answer" value={left(Number(t.answer_secs), 0)} note="If you’re asked whether it came" />
+          <Row
+            label="Time to answer"
+            value={left(Number(t.answer_secs), 0)}
+            note={`You may be asked if it came, around ${day(t.deliver_by)}`}
+          />
         )}
       </dl>
       <Note>
         <p>
           If fewer than {t.minimum} people order by {day(t.order_by)}, you get all {dollars(t.price)} back.
+        </p>
+        <p>
+          <b>Changing your mind</b> isn’t possible once you pay.
+        </p>
+        <p>
+          <b>If only yours goes missing</b>, the shop is still paid, so you’d have to sort it out with them.
         </p>
       </Note>
     </Screen>
@@ -879,7 +900,10 @@ function Asking({
           {said === undefined ? "You’ve answered" : `Thanks. You said ${said ? "yes" : "no"}.`}
         </h1>
         {said === undefined && <p>Your answer is sealed until the end, so we can’t show you what you said.</p>}
-        <p>That’s all you need to do. {results}</p>
+        <p>
+          That’s all you need to do. {results} After that, anyone can see what buyer {place} said. The shop isn’t shown which
+          number is you.
+        </p>
         <Board p={p} you={place} />
       </Screen>
     );
@@ -979,13 +1003,17 @@ function DidItCome({
               </Button>
             </>
           )}
-          <Small>{time} Nobody sees your answer until the end.</Small>
+          <Small>
+            {time} Nobody sees your answer until time’s up. Then anyone can see what buyer {place} said. The shop isn’t shown
+            which number is you.
+          </Small>
         </>
       }
     >
-      <h1 className="text-[34px]">Did your {p.terms.item} arrive?</h1>
+      <h1 className="text-[34px]">Did your {p.terms.item} come?</h1>
       <p>
-        {p.terms.shop} says it’s delivered. You’re one of the buyers picked to check.
+        {p.terms.shop} says it’s delivered. <b>Say yes</b> if your order reached you, even if you don’t love it.{" "}
+        <b>Say no</b> if it never came.
       </p>
       <Rule p={p} />
     </Screen>
