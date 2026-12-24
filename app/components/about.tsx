@@ -42,7 +42,7 @@ function steps(p: Preorder, batches: Batch[]): Step[] {
   const known = replays.find((r) => r.id === String(p.id));
   const list: Step[] = [
     // The contract sets the draw for a minute after the shop says so.
-    { what: "The shop said it’s delivered", at: timeOf(Number(batches[0].round)) - 60, tx: known?.delivered },
+    { what: "The shop said it was delivered", at: timeOf(Number(batches[0].round)) - 60, tx: known?.delivered },
   ];
   batches.forEach((b, i) => {
     const n = b.places.length;

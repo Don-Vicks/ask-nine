@@ -44,8 +44,9 @@ const Foot = () => (
   <footer className="mx-auto max-w-[1240px] px-6 pb-8 pt-4 text-[14px] leading-[1.5] text-soft sm:px-8">
     <div className="border-t border-rule pt-4">
       <p className="max-w-[640px]">
-        Ask Nine is a test, on Stellar’s test network. The rules and the money are on Stellar, not with us. Each step
-        still needs someone with the page open, or our own check, morning and evening. Practice ones need the page open.
+        Ask Nine is a test, on Stellar’s test network. The rules and the money are on Stellar, not with us. The next
+        step happens when someone has the page open, or when we check, every morning and evening. Practice ones need the
+        page open.
       </p>
       <div className="flex gap-x-6">
         <Link href="/#questions" className={foot}>
