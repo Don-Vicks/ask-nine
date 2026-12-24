@@ -728,6 +728,36 @@ fn counting_waits_for_unopened_answers_but_not_for_ever() {
     assert_eq!(w.get().yes, 0);
 }
 
+/// A shop with three fakes picked opens their answers and leaves the six real ones shut.
+#[test]
+fn leaving_out_the_real_answers_fails_if_one_person_opens_them() {
+    for watched in [false, true] {
+        let w = World::asking(40);
+        let places = w.batch();
+        let mut shops = vec![&w.env];
+        let mut real = vec![&w.env];
+        for (i, place) in places.iter().enumerate() {
+            let fake = i < 3;
+            w.answer(place, fake);
+            if fake { &mut shops } else { &mut real }.push_back(w.opened(place, fake));
+        }
+        let closes = w.get().closes;
+        w.at(closes);
+        w.client().open(&w.p, &shops);
+        refused!(w.client().try_settle(&w.p), Error::AnswersStillSealed);
+        if watched {
+            // Anyone can: it takes no signature.
+            w.client().open(&w.p, &real);
+            assert_eq!(w.client().settle(&w.p), Status::Refunded);
+        } else {
+            // Nobody looked for a whole extra answering time, so six others get asked instead.
+            w.at(closes + ANSWER_SECS);
+            assert_eq!(w.client().settle(&w.p), Status::Drawing);
+            assert_eq!((w.get().yes, w.get().no), (3, 0));
+        }
+    }
+}
+
 #[test]
 fn an_answer_from_an_earlier_group_is_too_late() {
     let w = World::asking(40);
@@ -1006,9 +1036,12 @@ fn money_in_equals_money_out_however_it_goes() {
     let mut ended = [0; 2];
     for run in 1..=80u64 {
         let mut dice = Dice(run.wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let places = dice.roll(MIN_PLACES, 45);
+        // One in ten is a big one, up to the most there can be.
+        let most = if run % 10 == 0 { MAX_PLACES } else { 45 };
+        let places = dice.roll(MIN_PLACES, most);
+        let price = dice.roll(2, PRICE as u32) as i128;
         let minimum = dice.roll(MIN_PLACES, places);
-        let upfront = dice.roll(0, PRICE as u32 / 2) as i128;
+        let upfront = dice.roll(0, price as u32 / 2) as i128;
         let bond = dice.roll(0, upfront as u32) as i128;
 
         // Too many to keep a record of each one.
@@ -1019,6 +1052,7 @@ fn money_in_equals_money_out_however_it_goes() {
         let staked = bond * places as i128;
         StellarAssetClient::new(&w.env, &w.token).mint(&w.seller, &staked);
         let mut t = w.terms(places, minimum);
+        t.price = price;
         t.upfront = upfront;
         t.bond = bond;
         w.p = w.client().create(&t);
@@ -1026,14 +1060,14 @@ fn money_in_equals_money_out_however_it_goes() {
         for n in 1..=dice.roll(minimum * 3 / 4, places) as i128 {
             w.order();
             let kept = if n >= minimum as i128 {
-                PRICE - upfront
+                price - upfront
             } else {
-                PRICE
+                price
             };
             assert_eq!(w.held(), n * kept + staked, "run {run}, order {n}");
         }
         let orders = w.get().orders;
-        let locked = orders as i128 * (PRICE - upfront) + staked;
+        let locked = orders as i128 * (price - upfront) + staked;
 
         if orders < minimum {
             w.at(t.order_by);
