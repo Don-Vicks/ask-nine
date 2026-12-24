@@ -156,8 +156,9 @@ async function signUp(me: Person, id: bigint, key: string) {
   }
 }
 /** Whether this person has said yes to notifications here before, and is still signed in. No need to ask twice. */
-export const saidYes = (me: Person) =>
-  "Notification" in window && Notification.permission === "granted" && !!kept(me);
+export const saidYes = (me: Person) => "Notification" in window && Notification.permission === "granted" && saidWho(me);
+/** Whether our server can be asked things without another fingerprint. */
+export const saidWho = (me: Person) => !!kept(me);
 /** Seller only. In name order, never by place number, so nobody learns who was picked. */
 export const getDeliveries = (me: Person, id: bigint) => as<Parcel[]>(me, `/preorders/${id}/deliveries`);
 export const markSent = (me: Person, id: bigint, refs: string[], sent: boolean) =>

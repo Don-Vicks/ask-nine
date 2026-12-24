@@ -10,8 +10,8 @@ import { FEWEST_ANSWERS } from "@/lib/rules";
 import { useSaved } from "@/lib/saved";
 import { contactProblem, readContact } from "@/lib/contact";
 import { readSizes, sizesProblem } from "@/lib/sizes";
-import { PRETEND_SIZES, pretendParcels } from "@/lib/pretend";
-import { getDeliveries, type Listing, markSent, nudge, type Parcel, photoUrl, saveListing, useListing, useReady, useSizes } from "@/lib/shop";
+import { pretendParcels } from "@/lib/pretend";
+import { getDeliveries, type Listing, markSent, nudge, type Parcel, photoUrl, saidWho, saveListing, useListing, useReady } from "@/lib/shop";
 import { BellButton, useBell } from "./bell";
 import { ItemLine } from "./item";
 import { Board } from "./board";
@@ -32,12 +32,27 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   const top: [ReactNode, ReactNode] = [<ItemLine key="item" p={p} />, <Held key="held" amount={locked * BigInt(p.orders)} />];
   const { runs } = useSaved();
   const practice = runs[String(p.id)]?.practice || t.answer_secs <= PRACTICE_ANSWER_SECS;
+  const { store } = useReady();
+  const parcels = useParcels(p, me, practice);
+  const [looking, setLooking] = useState(false);
+  useTop(looking);
+  const orders = (store || practice) && (
+    <>
+      {parcels.problem && <Oops>{parcels.problem}</Oops>}
+      <button type="button" className={quietLink} disabled={parcels.busy} onClick={async () => setLooking(await parcels.load())}>
+        {parcels.busy ? "One moment…" : "See who ordered"}
+      </button>
+    </>
+  );
+  if (looking && parcels.list && (p.status === "Asking" || p.status === "Paid")) {
+    return <ToSend p={p} parcels={parcels} practice={practice} back={() => setLooking(false)} />;
+  }
 
   if (p.status === "Open") {
     const closed = p.orders === t.places || now > Number(t.order_by);
     if (!closed) return <Selling p={p} me={me} practice={practice} />;
     if (p.orders < t.minimum || now > Number(t.deliver_by + t.grace)) return <NotGoingAhead p={p} practice={practice} />;
-    return <Making p={p} me={me} practice={practice} />;
+    return <Making p={p} me={me} practice={practice} parcels={parcels} />;
   }
   if (p.status === "Drawing") return <Drawing p={p} top={top} seller />;
   if (p.status === "Asking") {
@@ -48,6 +63,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         actions={
           <>
             {!practice && <Remind p={p} />}
+            {orders}
             <Link href={`/p/${p.id}/draw`} className={quietLink}>
               See how they were picked
             </Link>
@@ -78,6 +94,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
             <Link href={`/p/${p.id}/draw`} className={quietLink}>
               Check who was picked
             </Link>
+            {orders}
           </>
         }
       >
@@ -420,14 +437,41 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
   );
 }
 
-function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolean }) {
+export type Parcels = ReturnType<typeof useParcels> & { list: Parcel[] | null };
+/** The shop's list, and what it takes to open it and tick it off. Kept after they go back. */
+function useParcels(p: Preorder, me: Person, practice: boolean) {
+  const [list, setList] = useState<Parcel[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  /** Saved sign-ins run out, so this may ask for a fingerprint. Says whether it worked. */
+  async function load() {
+    setBusy(true);
+    setProblem("");
+    try {
+      if (practice) setList((l) => l ?? pretendParcels(p.orders));
+      else setList(await getDeliveries(me, p.id));
+      return true;
+    } catch (e) {
+      setProblem(sorry(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function tick(refs: string[], sent: boolean) {
+    if (!practice) await markSent(me, p.id, refs, sent);
+    const at = sent ? Math.floor(Date.now() / 1000) : null;
+    setList((l) => l && l.map((d) => (refs.includes(d.ref) ? { ...d, sent: at } : d)));
+  }
+  return { list, busy, problem, load, tick };
+}
+
+function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practice: boolean; parcels: Parcels }) {
   const client = useQueryClient();
   const now = useNow();
   const { store } = useReady();
   const [view, setView] = useState<"making" | "list" | "news" | "sure" | "cancel">("making");
-  const { sizes } = useSizes(p.id);
-  // Kept after they go back, so we can say if any aren't ticked off.
-  const [list, setList] = useState<Parcel[] | null>(null);
+  const { list } = parcels;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const { terms: t } = p;
@@ -436,7 +480,8 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
   const last = t.deliver_by + t.grace;
   const late = now > Number(t.deliver_by);
   useTop(view);
-  const unsent = list?.filter((d) => !d.sent).length ?? 0;
+  // Someone with no address on the list hasn't been sent anything either.
+  const unsent = list ? p.orders - list.filter((d) => d.sent).length : 0;
   const all = dollars(each * BigInt(p.orders));
 
   async function ask() {
@@ -452,36 +497,9 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
     }
   }
 
-  /** Saved sign-ins run out, so this may ask for a fingerprint. */
-  async function addresses() {
-    setBusy(true);
-    setProblem("");
-    try {
-      if (practice) setList((l) => l ?? pretendParcels(p.orders));
-      else setList(await getDeliveries(me, p.id));
-      setView("list");
-    } catch (e) {
-      setProblem(sorry(e));
-    }
-    setBusy(false);
-  }
-
-  async function tick(refs: string[], sent: boolean) {
-    if (!practice) await markSent(me, p.id, refs, sent);
-    const at = sent ? Math.floor(Date.now() / 1000) : null;
-    setList((l) => l && l.map((d) => (refs.includes(d.ref) ? { ...d, sent: at } : d)));
-  }
-
   if (view === "list" && list) {
     return (
-      <ToSend
-        p={p}
-        list={list}
-        sizes={practice ? PRETEND_SIZES : sizes}
-        practice={practice}
-        tick={tick}
-        back={() => setView("making")}
-      />
+      <ToSend p={p} parcels={parcels} practice={practice} back={() => setView("making")} />
     );
   }
   if (view === "news") return <PostNews p={p} me={me} back={() => setView("making")} />;
@@ -506,10 +524,10 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
         <p>
           Nine random buyers will be asked. You can only do this once, so wait until they’ve all landed.
         </p>
-        {unsent > 0 && unsent < p.orders && (
+        {unsent > 0 && (
           <Oops>
-            {unsent} {unsent === 1 ? "isn’t" : "aren’t"} ticked as sent. If {unsent === 1 ? "it hasn’t" : "they haven’t"} gone
-            out yet, wait.
+            {unsent} of {p.orders} {unsent === 1 ? "isn’t" : "aren’t"} ticked as sent. If {unsent === 1 ? "it hasn’t" : "they haven’t"}{" "}
+            gone out yet, wait.
           </Oops>
         )}
         <Note>
@@ -531,16 +549,23 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
     <Screen
       top={[<ItemLine key="item" p={p} />]}
       next={
-        <Button onClick={() => setView("sure")} disabled={busy}>
+        <Button
+          onClick={async () => {
+            // To say how many aren't ticked off. Not having the list doesn't stop them.
+            if (store && !practice && saidWho(me)) await parcels.load();
+            setView("sure");
+          }}
+          disabled={busy || parcels.busy}
+        >
           They’ve all been delivered
         </Button>
       }
       actions={
         <>
-          {problem && <Oops>{problem}</Oops>}
+          {parcels.problem && <Oops>{parcels.problem}</Oops>}
           {(store || practice) && (
-            <Button look="line" onClick={addresses} disabled={busy}>
-              {busy ? "One moment…" : "See who to send them to"}
+            <Button look="line" onClick={async () => (await parcels.load()) && setView("list")} disabled={busy || parcels.busy}>
+              {parcels.busy ? "One moment…" : list?.some((d) => d.sent) ? "See who’s left to send" : "See who to send them to"}
             </Button>
           )}
           {store && !practice && (

@@ -5,27 +5,29 @@
 import { useState } from "react";
 import type { Preorder } from "@/lib/market";
 import { sorry } from "@/lib/live";
-import type { Delivery, Parcel } from "@/lib/shop";
+import { PRETEND_SIZES } from "@/lib/pretend";
+import { type Delivery, type Parcel, useSizes } from "@/lib/shop";
 import { countSizes } from "@/lib/sizes";
 import { Icon } from "./icons";
+import type { Parcels } from "./seller";
 import { Button, day, Note, Oops, Screen, Small } from "./ui";
 
 export function ToSend({
   p,
-  list,
-  sizes,
+  parcels: { list: given, tick },
   practice,
-  tick,
   back,
 }: {
   p: Preorder;
-  list: Parcel[];
-  sizes: string[];
+  parcels: Parcels;
   practice: boolean;
-  /** Saves that these were sent, or weren't after all. */
-  tick: (refs: string[], sent: boolean) => Promise<unknown>;
   back: () => void;
 }) {
+  const saved = useSizes(p.id).sizes;
+  const sizes = practice ? PRETEND_SIZES : saved;
+  const list = given ?? [];
+  // Once buyers are being asked, it's only there to look things up.
+  const open = p.status === "Open";
   const [saving, setSaving] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState("");
@@ -79,10 +81,10 @@ export function ToSend({
       }
     >
       <h1 className="text-[32px]">
-        {waiting.length === list.length ? "Who to send them to" : `${list.length - waiting.length} of ${p.orders} sent`}
+        {!open ? "Who ordered" : waiting.length === list.length ? "Who to send them to" : `${list.length - waiting.length} of ${p.orders} sent`}
       </h1>
       {practice && <p>These are made-up buyers. Yours would be here once orders close.</p>}
-      {missing > 0 && (
+      {missing > 0 && open && (
         <Note>
           <p>
             <b>
@@ -93,36 +95,42 @@ export function ToSend({
         </Note>
       )}
       {sizes.length > 0 && <CuttingList sizes={sizes} list={list} />}
-      {list.length > 0 && <p>Tick each one when you send it. That buyer sees it’s on the way.</p>}
+      {list.length > 0 && open && <p>Tick each one when you send it. That buyer hears it’s on the way.</p>}
       <ul>
         {list.map((d) => (
           <li key={d.ref} className="flex items-start gap-3 border-b border-rule py-3.5 last:border-0">
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={!!d.sent}
-              aria-label={`Sent to ${d.name}`}
-              disabled={saving.length > 0}
-              onClick={() => mark([d.ref], !d.sent)}
-              className="-m-2 flex size-11 shrink-0 items-center justify-center"
-            >
-              <span
-                className={`flex size-7 items-center justify-center rounded-[9px] border-[1.5px] ${d.sent ? "border-yes bg-yes text-white" : "border-line"} ${saving.includes(d.ref) ? "opacity-40" : ""}`}
+            {open && (
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={!!d.sent}
+                aria-label={`Sent to ${d.name}`}
+                disabled={saving.length > 0}
+                onClick={() => mark([d.ref], !d.sent)}
+                className="-m-2 flex size-11 shrink-0 items-center justify-center"
               >
-                {d.sent && <Icon name="tick" size={18} />}
-              </span>
-            </button>
+                <span
+                  className={`flex size-7 items-center justify-center rounded-[9px] border-[1.5px] ${d.sent ? "border-yes bg-yes text-white" : "border-line"} ${saving.includes(d.ref) ? "opacity-40" : ""}`}
+                >
+                  {d.sent && <Icon name="tick" size={18} />}
+                </span>
+              </button>
+            )}
             <span className="min-w-0 flex-1 break-words">
               <b>{d.name}</b>
               {d.sent && <span className="text-[15px] text-soft"> · sent {day(BigInt(d.sent))}</span>}
               <span className="block whitespace-pre-line">{d.address}</span>
-              {d.phone && <span className="block">{d.phone}</span>}
+              {d.phone && (
+                <a href={`tel:${d.phone.replace(/[^\d+]/g, "")}`} className="block underline">
+                  {d.phone}
+                </a>
+              )}
             </span>
             {d.size && <span className="shrink-0 rounded-[10px] bg-wall px-3 py-1 font-semibold">{d.size}</span>}
           </li>
         ))}
       </ul>
-      {waiting.length > 0 && (
+      {waiting.length > 0 && open && (
         <Button look="line" onClick={() => mark(waiting, true)} disabled={saving.length > 0}>
           {waiting.length === list.length ? "Mark them all as sent" : `Mark the other ${waiting.length} as sent`}
         </Button>
