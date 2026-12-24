@@ -294,9 +294,9 @@ test("Postgres is sent one transaction, with values as parameters, and its error
   assert.equal(await store.claimIn("people", "ada", "1", 150), false);
   reply = rows([], [], [], [["ada", "1"], ["bob", "2"]]);
   assert.deepEqual(await store.all("people"), { ada: "1", bob: "2" });
-  reply = rows([], [], []);
+  reply = rows([]);
   await store.sweep();
-  assert.match(asked.at(-1)!.body.queries[1].query, /^DELETE FROM ask_named WHERE k IN \(SELECT k FROM ask_forget WHERE until <= /);
+  assert.match(asked.at(-1)!.body.queries[0].query, /^WITH due AS \(DELETE FROM ask_forget WHERE until <= /);
   for (reply of [{ status: 400, body: { message: "secret" } }, { status: 200, body: { message: "secret" } }]) {
     await assert.rejects(store.get("a"), (e: Error) => !e.message.includes("secret"));
   }

@@ -184,11 +184,12 @@ export function postgresStore(connection: string): Store {
     },
     async sweep() {
       await make();
-      const due = `SELECT k FROM ask_forget WHERE until <= ${NOW}`;
       await send([
-        q(`DELETE FROM ask_values WHERE k IN (${due})`),
-        q(`DELETE FROM ask_named WHERE k IN (${due})`),
-        q(`DELETE FROM ask_forget WHERE until <= ${NOW}`),
+        q(
+          `WITH due AS (DELETE FROM ask_forget WHERE until <= ${NOW} RETURNING k),
+           plain AS (DELETE FROM ask_values USING due WHERE ask_values.k = due.k)
+           DELETE FROM ask_named USING due WHERE ask_named.k = due.k`,
+        ),
       ]);
     },
     getIn: async (key, name) =>
