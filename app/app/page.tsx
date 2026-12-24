@@ -5,8 +5,10 @@ import { Logo } from "@/components/icons";
 import { LiveNine } from "@/components/landing-motion";
 import type { ParcelState } from "@/components/parcels";
 import { ButtonLink, Nav, Split } from "@/components/ui";
-import { DOLLAR } from "@/lib/market";
-import { closeUp, type Photo, photo } from "@/lib/photos";
+import { EXAMPLE, GOODS } from "@/lib/example";
+import { DOLLAR, dollars } from "@/lib/market";
+import { naira, RATE } from "@/lib/naira";
+import { closeUp, photo } from "@/lib/photos";
 
 const wrap = "mx-auto max-w-[1240px] px-5 sm:px-8";
 const section = `${wrap} pt-20 sm:pt-32`;
@@ -49,6 +51,44 @@ export default function Landing() {
       </header>
 
       <main>
+        <section className={section}>
+          <h2 className={`${heading} max-w-[800px]`}>For clothes sewn after you order</h2>
+          <p className="mt-5 max-w-[640px] text-[18px] text-soft">
+            Made first for small shops in Lagos: post one design, take 20 to 200 orders, then sew them all. Pick one of
+            these to order it with practice money. {EXAMPLE.shop.split(",")[0]} is a made-up shop.
+          </p>
+          <ul className="mt-10 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-3">
+            {GOODS.map(({ item, price, photo: name, at }, i) => (
+              <li key={item} className="max-md:first:col-span-2">
+                <Link href={`/try?item=${i}`} className="block">
+                  <img
+                    src={photo(name, 700)}
+                    alt={`${item}, an example`}
+                    loading="lazy"
+                    className={`w-full rounded-[24px] bg-wall object-cover ${at} ${i ? "aspect-[4/5]" : "aspect-square md:aspect-[4/5]"}`}
+                  />
+                  <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 text-[16px] font-semibold sm:text-[19px]">
+                    <span>{item}</span>
+                    <span>{dollars(price)}</span>
+                  </span>
+                  <span className="flex flex-wrap justify-between gap-x-3 text-[15px] text-soft">
+                    <span>S to XL, in 6 weeks</span>
+                    <span>about {naira(price)}</span>
+                  </span>
+                  <span className="mt-1 inline-flex min-h-11 items-center text-[16px] font-semibold underline underline-offset-4">Try ordering it</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-[15px] text-soft">
+            Prices are in dollars. Naira is a guide, at the{" "}
+            <a href={RATE.link} target="_blank" rel="noreferrer" className="underline">
+              {RATE.from}
+            </a>
+            ’s rate for {RATE.on}.
+          </p>
+        </section>
+
         <section className={section}>
           <h2 className={`${heading} max-w-[860px]`}>Today, one side has to take the risk</h2>
           <div className="mt-8 grid gap-4 sm:mt-12 md:grid-cols-2 md:gap-5">
@@ -132,33 +172,6 @@ export default function Landing() {
               </p>
             </li>
           </ol>
-        </section>
-
-        <section className={section}>
-          <div className="flex items-end justify-between gap-4">
-            <h2 className={`${heading} max-w-[800px]`}>For clothes sewn after you order</h2>
-            <span className="pb-2 text-[15px] text-soft">Examples</span>
-          </div>
-          <p className="mt-5 max-w-[640px] text-[18px] text-soft">
-            Made first for small shops in Lagos: post one design, take 20 to 200 orders, then sew them all.
-          </p>
-          <ul className="mt-10 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 md:grid-cols-3">
-            {GOODS.map(([name, item, price, how, at]) => (
-              <li key={name} className="max-md:last:hidden">
-                <img
-                  src={photo(name, 700)}
-                  alt={`${item}, an example`}
-                  loading="lazy"
-                  className={`aspect-[4/5] w-full rounded-[24px] bg-wall object-cover ${at}`}
-                />
-                <div className="mt-3 flex items-baseline justify-between gap-2 text-[15px] font-semibold sm:text-[18px]">
-                  <span>{item}</span>
-                  <span>{price}</span>
-                </div>
-                <div className="text-[15px] text-soft">{how}</div>
-              </li>
-            ))}
-          </ul>
         </section>
 
         <section className={section}>
@@ -307,9 +320,3 @@ function Question({ ask, children }: { ask: string; children: ReactNode }) {
     </details>
   );
 }
-
-const GOODS: [Photo, string, string, string, string][] = [
-  ["suit", "Ankara two-piece", "$50", "20 orders and they’re sewn", "object-[50%_20%]"],
-  ["shirt", "Print shirt", "$35", "One print, one batch", "object-[50%_30%]"],
-  ["dress", "Wax-print dress", "$60", "Sewn after orders close", "object-[50%_25%]"],
-];
