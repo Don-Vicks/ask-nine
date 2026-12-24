@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Chain, steady } from "./chain.ts";
 import network from "./network.json" with { type: "json" };
@@ -21,7 +21,14 @@ test("a busy server is asked again, and a real refusal isn't", async () => {
   assert.equal(asks, 1);
 });
 
+/** A request that's stuck only here doesn't keep Node going, the way a real connection does. */
+function stayUp(t: TestContext) {
+  const timer = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(timer));
+}
+
 test("a request that never gets an answer is given up on and asked again", async (t) => {
+  stayUp(t);
   let asks = 0;
   t.mock.method(globalThis, "fetch", (_: unknown, init: RequestInit) => {
     if (++asks > 1) return Promise.resolve(Response.json({ jsonrpc: "2.0", id: 1, result: { status: "healthy" } }));
@@ -33,6 +40,7 @@ test("a request that never gets an answer is given up on and asked again", async
 });
 
 test("an answer that stops halfway is asked for again", async (t) => {
+  stayUp(t);
   let asks = 0;
   t.mock.method(globalThis, "fetch", (_: unknown, init: RequestInit) => {
     if (++asks > 1) return Promise.resolve(Response.json({ jsonrpc: "2.0", id: 1, result: { status: "healthy" } }));
