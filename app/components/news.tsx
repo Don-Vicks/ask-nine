@@ -7,7 +7,8 @@ import type { Person } from "@/lib/chain";
 import { sorry } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { saveRun, useSaved } from "@/lib/saved";
-import { LONGEST_NEWS, postNews, useLatest } from "@/lib/shop";
+import { LONGEST_NEWS, newsPhotoUrl, postNews, useLatest } from "@/lib/shop";
+import { PhotoInput } from "./photo-input";
 import { Button, day, Oops, Screen, Small } from "./ui";
 
 export function News({ p }: { p: Preorder }) {
@@ -20,10 +21,13 @@ export function News({ p }: { p: Preorder }) {
         From the shop
       </h2>
       <ul className="space-y-2.5">
-        {news.map(({ at, words }) => (
+        {news.map(({ at, words, photo }) => (
           <li key={at} className="break-words rounded-box bg-wall px-4.5 py-3.5">
             <span className="block text-[14px] text-soft">{day(BigInt(Math.floor(at / 1000)))}</span>
             <span className="whitespace-pre-line">{words}</span>
+            {photo && (
+              <img src={newsPhotoUrl(p.id, { at })} alt="Photo from the shop" loading="lazy" className="mt-3 max-h-[460px] w-full rounded-[12px] object-contain" />
+            )}
           </li>
         ))}
       </ul>
@@ -35,6 +39,7 @@ export function PostNews({ p, me, practice, back }: { p: Preorder; me: Person; p
   const before = useSaved().runs[String(p.id)]?.news ?? [];
   const client = useQueryClient();
   const [words, setWords] = useState("");
+  const [photo, setPhoto] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -46,7 +51,7 @@ export function PostNews({ p, me, practice, back }: { p: Preorder; me: Person; p
     setBusy(true);
     setProblem("");
     try {
-      await postNews(me, p.id, words.trim());
+      await postNews(me, p.id, words.trim(), photo || undefined);
       await client.invalidateQueries({ queryKey: ["news", String(p.id)] });
       back();
     } catch (e) {
@@ -65,7 +70,7 @@ export function PostNews({ p, me, practice, back }: { p: Preorder; me: Person; p
           <Button onClick={post} disabled={busy || !words.trim()}>
             {busy ? "Posting…" : "Post it"}
           </Button>
-          <Small>Anyone with the link can read it, and you can’t take it back.</Small>
+          <Small>Anyone with the link can see it, and you can’t take it back.</Small>
         </>
       }
     >
@@ -81,6 +86,7 @@ export function PostNews({ p, me, practice, back }: { p: Preorder; me: Person; p
           onChange={(e) => setWords(e.target.value)}
         />
       </label>
+      {!practice && <PhotoInput value={photo} onChange={setPhoto} />}
       <News p={p} />
     </Screen>
   );
