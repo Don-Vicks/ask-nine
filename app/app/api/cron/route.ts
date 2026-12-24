@@ -17,6 +17,8 @@ export const GET = answers(async (request) => {
     throw new Refused(401, "Only for the regular check.");
   }
   const until = Date.now() / 1000 + WORK_SECS;
+  // Addresses go when we said they would, whether or not anyone looks at them again.
+  await shelf().store.sweep().catch((e: Error) => console.error(`Clearing what's due stopped: ${e.name}`));
   // Keep the record of payments going, so it never has a gap the network has forgotten.
   await catchUp(shelf().store, { url: network.rpc, token: network.token }).catch((e: Error) => console.error(`Reading payments stopped: ${e.name}`));
   const server = { market: await mover(), shelf: shelf(), send: sender(), ring: bell().ring, site: site(request) };

@@ -153,8 +153,8 @@ export function DeliveryForm({
         )}
       </form>
       <Small>
-        Only the shop is shown this, and only after orders close. We keep it encrypted, and 30 days after the preorder ends
-        nobody can see it here any more. Ask Nine is being tested, so a made-up address is fine.
+        Only the shop is shown this, and only after orders close. We keep it encrypted, and delete it about 30 days after the
+        preorder ends. Ask Nine is being tested, so a made-up address is fine.
       </Small>
     </Screen>
   );

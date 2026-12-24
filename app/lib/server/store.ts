@@ -1,6 +1,6 @@
 // Where the server keeps things: Upstash Redis or Neon Postgres when it's live, and plain files
 // when someone's working on it.
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Times to forget things at are in seconds since 1970. */
@@ -13,6 +13,8 @@ export type Store = {
   /** Adds one, and says what it comes to. Starts again after `secs`. */
   count(key: string, secs: number): Promise<number>;
   forgetAt(key: string, time: number): Promise<void>;
+  /** Deletes everything that's due to be forgotten, so nothing stays just because nobody asked for it again. */
+  sweep(): Promise<void>;
 
   // A key can hold a set of named values instead.
   getIn(key: string, name: string): Promise<string | null>;
@@ -53,6 +55,8 @@ export function redisStore(url: string, token: string): Store {
     remove: (key) => run("DEL", key),
     count: async (key, secs) => (await together(["SET", key, 0, "EX", secs, "NX"], ["INCR", key]))[1],
     forgetAt: (key, time) => run("EXPIREAT", key, time),
+    // Redis does this by itself.
+    sweep: async () => {},
     getIn: (key, name) => run("HGET", key, name),
     setIn: async (key, name, value, forgetAt) => void (await then(key, ["HSET", key, name, value], forgetAt)),
     claimIn: async (key, name, value, forgetAt) =>
@@ -67,7 +71,7 @@ export function redisStore(url: string, token: string): Store {
 
 /** Postgres on Neon, over its HTTPS endpoint, so there's no driver to install. Three small tables:
  * plain values, named values, and when a key is forgotten. A forgotten key is cleared the next time
- * anything touches it. */
+ * anything touches it, or by `sweep`. */
 export function postgresStore(connection: string): Store {
   const host = new URL(connection.replace(/^postgres(ql)?:/, "https:")).hostname;
   type Query = { query: string; params: (string | number | null)[] };
@@ -178,6 +182,15 @@ export function postgresStore(connection: string): Store {
         ),
       );
     },
+    async sweep() {
+      await make();
+      const due = `SELECT k FROM ask_forget WHERE until <= ${NOW}`;
+      await send([
+        q(`DELETE FROM ask_values WHERE k IN (${due})`),
+        q(`DELETE FROM ask_named WHERE k IN (${due})`),
+        q(`DELETE FROM ask_forget WHERE until <= ${NOW}`),
+      ]);
+    },
     getIn: async (key, name) =>
       (await on(key, q("SELECT v FROM ask_named WHERE k = $1 AND name = $2", key, name)))[0]?.[0] ?? null,
     async setIn(key, name, value, forgetAt) {
@@ -256,6 +269,18 @@ export function fileStore(folder: string, now = () => Date.now() / 1000): Store 
     async forgetAt(key, until) {
       const kept = read(key);
       if (kept) write(key, { ...kept, until });
+    },
+    async sweep() {
+      let files: string[] = [];
+      try {
+        files = readdirSync(folder).filter((name) => name.endsWith(".json"));
+      } catch {
+        // Nothing's been kept yet.
+      }
+      for (const name of files) {
+        const key = decodeURIComponent(name.slice(0, -5));
+        if (!read(key)) rmSync(at(key), { force: true });
+      }
     },
     getIn: async (key, name) => named(key)[name] ?? null,
     async setIn(key, name, value, forgetAt) {

@@ -229,8 +229,11 @@ test("files keep things until they're due to go", async () => {
   assert.equal(await store.count("visits", 10), 1);
   assert.equal(await store.getIn("people", "bob"), "2");
   await store.forgetAt("people", 115);
+  await store.set("kept", "1");
   now = 115;
   assert.deepEqual(await store.all("people"), {});
+  await store.sweep();
+  assert.deepEqual(readdirSync(folder).sort(), ["kept.json", "turn.json", "visits.json"]);
 });
 
 test("Redis is asked for the same things, and its errors don't repeat what was sent", async (t) => {
@@ -288,6 +291,9 @@ test("Postgres is sent one transaction, with values as parameters, and its error
   assert.equal(await store.claimIn("people", "ada", "1", 150), false);
   reply = rows([], [], [], [["ada", "1"], ["bob", "2"]]);
   assert.deepEqual(await store.all("people"), { ada: "1", bob: "2" });
+  reply = rows([], [], []);
+  await store.sweep();
+  assert.match(asked.at(-1)!.body.queries[1].query, /^DELETE FROM ask_named WHERE k IN \(SELECT k FROM ask_forget WHERE until <= /);
   for (reply of [{ status: 400, body: { message: "secret" } }, { status: 200, body: { message: "secret" } }]) {
     await assert.rejects(store.get("a"), (e: Error) => !e.message.includes("secret"));
   }
@@ -304,7 +310,10 @@ test("a real Postgres keeps things until they're due to go", { skip: !process.en
   assert.deepEqual(counts.sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const wins = await Promise.all(Array.from({ length: 8 }, (_, i) => store.claimIn(k + "one", "x", String(i))));
   assert.equal(wins.filter(Boolean).length, 1);
+  await store.setIn(k + "gone", "ada", "1", Math.floor(Date.now() / 1000) + 1);
   await wait(3);
+  await store.sweep();
+  assert.deepEqual(await store.all(k + "gone"), {});
   assert.equal(await store.claim(k + "turn", "you", 2), true);
   for (const key of ["turn", "race", "one"]) await store.remove(k + key);
 });
