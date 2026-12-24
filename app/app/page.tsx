@@ -120,7 +120,7 @@ export default function Landing() {
               <h3 className="text-[32px] leading-[1.04] sm:text-[46px]">Here, most of the money waits.</h3>
               <p className="mt-4 max-w-[560px] text-[18px] sm:text-[20px]">
                 Buyers pay in full, so the shop isn’t left with clothes nobody pays for. But it only gets part of it to
-                start. The rest moves when buyers say theirs came. They decide, not the shop and not us.
+                start. The rest moves when buyers say theirs came.
               </p>
             </div>
             <ButtonLink href="/watch?nothing">Watch a shop send nothing</ButtonLink>
@@ -168,7 +168,7 @@ export default function Landing() {
               </h3>
               <div className="mt-8 grid gap-4 md:grid-cols-2 md:gap-5">
                 <Ending tone="bg-yes" yes={8} at="shop" title="7 or more say yes" what="The shop gets the $35." />
-                <Ending tone="bg-tom" yes={1} at="buyers" title="3 or fewer say yes" what="Every buyer gets their $35 back." />
+                <Ending tone="bg-tom" yes={1} at="buyers" title="3 or fewer say yes" what="Every buyer gets $35 back, and the $15 too if the shop put up a bond." />
               </div>
               <p className="mt-5 text-soft">
                 In between, it’s too close. Up to 12 more buyers are asked, and two in three have to say yes.
@@ -301,9 +301,9 @@ function Risk({ when, big, sources, children }: { when: string; big: string; sou
 function Ending({ tone, yes, at, title, what }: { tone: string; yes: number; at: "shop" | "buyers"; title: string; what: string }) {
   const state = (i: number): ParcelState => (yes > 4 ? (i === 5 ? "missing" : "came") : i === 5 ? "came" : "missing");
   return (
-    <div className={`rounded-[32px] p-6 text-white sm:p-9 ${tone}`}>
+    <div className={`flex flex-col rounded-[32px] p-6 text-white sm:p-9 ${tone}`}>
       <h4 className="text-[28px] font-semibold leading-tight tracking-[-0.035em] sm:text-[34px]">{title}</h4>
-      <p className="mb-6 mt-1 text-[18px]">{what}</p>
+      <p className="mb-auto mt-1 pb-6 text-[18px]">{what}</p>
       <Tiles alt={`${yes} of 9 said it came`} tiles={Array.from({ length: 9 }, (_, i) => ({ n: [...PICKED][i], state: state(i) }))} />
       <div className="mt-6">
         <MoneyTrack at={at} amount="$35" light />
