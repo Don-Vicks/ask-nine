@@ -46,7 +46,7 @@ const Page = ({ children }: { children: ReactNode }) => (
 
 function Mine({ me }: { me: Person }) {
   const sales = useSales();
-  const looks = useLooks(sales.ids, "seller", me.address);
+  const looks = useLooks(sales.ids, "seller", me);
   const { data: balance } = useBalance(me.address);
   if (sales.ids && !sales.ids.length && !sales.failed) return <ForShops me={me} />;
 

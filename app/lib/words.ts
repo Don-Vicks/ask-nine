@@ -63,7 +63,7 @@ export function left(until: number, now: number) {
 export type Line = { text: string; act?: boolean };
 
 /** What only this buyer's own place can say. */
-export type Mine = { asked: boolean; answered: boolean; refunded: boolean };
+export type Mine = { asked: boolean; answered: boolean; refunded: boolean; /** The shop ticked it off as sent. */ sent?: boolean };
 
 export function orderLine(p: Preorder, mine: Mine, now: number, zone?: string): Line {
   const { terms: t } = p;
@@ -78,7 +78,9 @@ export function orderLine(p: Preorder, mine: Mine, now: number, zone?: string): 
         : { text: `Not enough people ordered. Open this to get your ${dollars(t.price)} back.`, act: true };
     }
     const last = t.deliver_by + t.grace;
-    if (now < Number(t.deliver_by)) return { text: `Being made. Arrives by ${by(t.deliver_by)}.` };
+    if (now < Number(t.deliver_by)) {
+      return { text: `${mine.sent ? "The shop says it’s on its way" : "Being made"}. Arrives by ${by(t.deliver_by)}.` };
+    }
     return now < Number(last)
       ? { text: `Running late. If it isn’t delivered by ${by(last)}, you get ${back} back.` }
       : { text: `It wasn’t delivered in time. Open this to get your ${back} back.`, act: true };
@@ -91,6 +93,20 @@ export function orderLine(p: Preorder, mine: Mine, now: number, zone?: string): 
     ? { text: `Your ${dollars(p.refund)} is back with you.` }
     : { text: `You’re getting ${dollars(p.refund)} back. Open this to collect it.`, act: true };
 }
+
+/** How a shop's other preorders went, for someone deciding whether to trust it. */
+export function recordLine(others: Preorder[], more = false) {
+  if (!others.length) return more ? "" : "This is the shop’s first preorder on Ask Nine.";
+  const [paid, refunded, short, going] = [0, 0, 0, 0].map((_, i) => others.filter((p) => ending(p) === i).length);
+  const parts = [
+    paid && `${paid} delivered and paid`,
+    refunded && `${refunded} refunded`,
+    short && `${short} didn’t get enough orders`,
+    going && `${going} still going`,
+  ].filter(Boolean);
+  return `The shop’s ${more ? "latest" : "other"} preorders here: ${parts.join(", ")}.`;
+}
+const ending = (p: Preorder) => (p.status === "Paid" ? 0 : p.status !== "Refunded" ? 3 : p.orders < p.terms.minimum ? 2 : 1);
 
 export function saleLine(p: Preorder, now: number, zone?: string): Line {
   const { terms: t } = p;

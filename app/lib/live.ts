@@ -57,6 +57,22 @@ function useMine(list: "orders" | "sales") {
   };
 }
 
+/** The shop's other preorders, without its practice ones. `more` if there were too many to read. */
+export function useRecord(p: Preorder) {
+  const { seller } = p.terms;
+  return useQuery({
+    queryKey: ["record", seller, String(p.id)],
+    queryFn: async () => {
+      const ids = await market().sales(seller);
+      const all = await Promise.all(ids.filter((id) => id !== p.id).map((id) => market().preorder(id)));
+      const others = all.filter((o) => !!o && o.terms.answer_secs > PRACTICE_ANSWER_SECS) as Preorder[];
+      return { others, more: ids.length === PAGE };
+    },
+    staleTime: 60_000,
+    ...SAY_SO,
+  });
+}
+
 /** What the person here has bought, newest first. */
 export const useOrders = () => useMine("orders");
 /** What the person here is selling, newest first. */

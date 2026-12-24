@@ -11,7 +11,7 @@ import { saveRun, useSaved } from "@/lib/saved";
 import { contactProblem, readContact } from "@/lib/contact";
 import { readSizes, sizesProblem } from "@/lib/sizes";
 import { pretendParcels } from "@/lib/pretend";
-import { getDeliveries, type Listing, markSent, nudge, type Parcel, photoUrl, saidWho, saveListing, useListing, useReady } from "@/lib/shop";
+import { getDeliveries, type Listing, markSent, nudge, type Parcel, photoUrl, saidWho, saveListing, useListing, useReady, useSizes } from "@/lib/shop";
 import { BellButton, useBell } from "./bell";
 import { ItemLine } from "./item";
 import { Board } from "./board";
@@ -195,6 +195,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
   const { store } = useReady();
   const [view, setView] = useState<"orders" | "edit" | "news" | "cancel">("orders");
   const listing = useListing(p.id);
+  const { known } = useSizes(p.id);
   const more = t.minimum - p.orders;
   const places = t.places - p.orders;
   useTop(view);
@@ -265,6 +266,11 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
         </p>
       )}
       {!practice && <ShopBell p={p} me={me} />}
+      {store && !practice && known && !listing?.contact && (
+        <p>
+          <b>Buyers can’t message you yet.</b> Add your WhatsApp or Instagram below.
+        </p>
+      )}
       <News p={p} />
       <ShopMoney p={p} seller />
     </Screen>

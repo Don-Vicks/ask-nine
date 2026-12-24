@@ -9,20 +9,27 @@ import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, type useOrders } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { useSaved } from "@/lib/saved";
+import { getNews, peekDelivery } from "@/lib/shop";
 import { type Line, type Mine, orderLine, saleLine } from "@/lib/words";
 
 const LOOK_EVERY = 20_000;
 const PAGE = 20;
 
 type Side = "buyer" | "seller";
-type Look = { p: Preorder; mine: Mine };
+type Look = { p: Preorder; mine: Mine; /** The last thing the shop told its buyers. */ news?: string };
 
 const NOTHING: Mine = { asked: false, answered: false, refunded: false };
 
 /** Only what one line needs: a whole page of these is looked up at once. */
-async function look(id: bigint, as: Side, person: string): Promise<Look | null> {
+async function look(id: bigint, as: Side, me: Person): Promise<Look | null> {
+  const person = me.address;
   const p = await market().preorder(id);
   if (!p) return null;
+  if (as === "buyer" && p.status === "Open" && p.orders >= p.terms.minimum && p.terms.answer_secs > PRACTICE_ANSWER_SECS) {
+    // Both are extras, so the list doesn't wait on them working.
+    const [news, peek] = await Promise.all([getNews(id).catch(() => []), peekDelivery(me, id).catch(() => null)]);
+    return { p, mine: { ...NOTHING, sent: !!peek?.mine?.sent }, news: news[0]?.words };
+  }
   const matters = p.status === "Asking" || p.status === "Refunded";
   const place = as === "buyer" && matters ? await market().placeOf(id, person) : null;
   if (!place) return { p, mine: NOTHING };
@@ -34,23 +41,23 @@ async function look(id: bigint, as: Side, person: string): Promise<Look | null> 
 }
 
 /** Where a preorder is, in the same four steps its page shows. */
-function stageOf(p: Preorder) {
+function stageOf(p: Preorder, sent?: boolean) {
   if (p.status === "Paid") return { at: 3, name: "Paid" };
   if (p.status === "Refunded") return { at: 3, name: "Refunded" };
   if (p.status !== "Open") return { at: 2, name: "Buyers voting" };
   if (p.orders < p.terms.minimum) return { at: 0, name: "Taking orders" };
-  return { at: 1, name: "Being made" };
+  return { at: 1, name: sent ? "On its way" : "Being made" };
 }
 
 const finished = ({ p, mine }: Look, as: Side) =>
   p.status === "Paid" || (p.status === "Refunded" && (as === "seller" || mine.refunded));
 
 /** How each of these stands, looked up together and kept fresh. */
-export function useLooks(ids: bigint[] | undefined, as: Side, person: string) {
+export function useLooks(ids: bigint[] | undefined, as: Side, me: Person) {
   return useQueries({
     queries: (ids ?? []).map((id) => ({
-      queryKey: ["line", String(id), as, person],
-      queryFn: () => look(id, as, person),
+      queryKey: ["line", String(id), as, me.address],
+      queryFn: () => look(id, as, me),
       refetchInterval: (q: { state: { data?: Look | null } }) =>
         q.state.data && finished(q.state.data, as) ? false : LOOK_EVERY,
     })),
@@ -71,7 +78,7 @@ export function List({
 }) {
   const now = useNow();
   const { runs } = useSaved();
-  const looks = useLooks(ids, as, me.address);
+  const looks = useLooks(ids, as, me);
 
   if (!ids?.length) {
     if (failed) {
@@ -97,13 +104,13 @@ export function List({
         : saleLine(data.p, now)
       : { text: looks[i].isPending ? "One moment" : "We couldn’t look this one up. Open it to try again." };
     const practice = runs[String(id)]?.practice || (data && data.p.terms.answer_secs <= PRACTICE_ANSWER_SECS);
-    return { id, terms: data?.p.terms, line, practice, stage: data ? stageOf(data.p) : null };
+    return { id, terms: data?.p.terms, line, practice, stage: data ? stageOf(data.p, data.mine.sent) : null, news: data?.news };
   });
   return (
     <>
       <ul className="space-y-2.5">
         {[...rows.filter((r) => r.line.act), ...rows.filter((r) => !r.line.act)].map(
-          ({ id, terms, line, practice, stage }) => (
+          ({ id, terms, line, practice, stage, news }) => (
             <li key={String(id)}>
               <Link
                 href={`/p/${id}`}
@@ -136,6 +143,7 @@ export function List({
                   </span>
                 )}
                 <span className={`mt-2.5 block text-[16px] ${line.act ? "font-semibold" : ""}`}>{line.text}</span>
+                {news && <span className="mt-1.5 line-clamp-2 break-words text-[15px] text-soft">From the shop: “{news}”</span>}
                 </span>
               </Link>
             </li>

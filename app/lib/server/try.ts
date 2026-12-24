@@ -3,6 +3,7 @@
 //
 //   node --experimental-strip-types lib/server/try.ts http://localhost:3000
 import assert from "node:assert/strict";
+import { createECDH, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { newBrowserKey, sign } from "../account.ts";
@@ -86,10 +87,11 @@ ok(`preorder ${id} is open`);
 assert.equal(await shop.getListing(id), null);
 await refused("a stranger saving the listing", 403, shop.saveListing(stranger, id, { description: "Mine" }));
 await refused("a photo that isn't one", 400, shop.saveListing(seller, id, { description: "", photo: "data:image/jpeg;base64,aGVsbG8=" }));
-await shop.saveListing(seller, id, { description: "Warm and dry", photo, sizes: ["S", "M", "L"], email: "shop@mail.example" });
-assert.deepEqual(await shop.getListing(id), { description: "Warm and dry", photo: true, sizes: ["S", "M", "L"] });
+await refused("a way to be reached that isn’t one", 400, shop.saveListing(seller, id, { description: "", contact: "javascript:alert(1)" }));
+await shop.saveListing(seller, id, { description: "Warm and dry", photo, sizes: ["S", "M", "L"], contact: "+234 801 234 5678", email: "shop@mail.example" });
+assert.deepEqual(await shop.getListing(id), { description: "Warm and dry", photo: true, sizes: ["S", "M", "L"], contact: "+2348012345678" });
 await shop.saveListing(seller, id, { description: "Warm, dry and green" });
-assert.deepEqual(await shop.getListing(id), { description: "Warm, dry and green", photo: true, sizes: ["S", "M", "L"] });
+assert.deepEqual(await shop.getListing(id), { description: "Warm, dry and green", photo: true, sizes: ["S", "M", "L"], contact: "+2348012345678" });
 const picture = await fetch(shop.photoUrl(id));
 assert.equal(picture.headers.get("content-type"), "image/jpeg");
 assert.equal(picture.headers.get("x-content-type-options"), "nosniff");
@@ -111,6 +113,23 @@ await refused("a stranger saving an address", 403, shop.saveDelivery(stranger, i
 await refused("a stranger reading one", 403, shop.myDelivery(stranger, id));
 await refused("the shop reading one as a buyer", 403, shop.myDelivery(seller, id));
 await refused("changing the listing after an order", 409, shop.saveListing(seller, id, { description: "Something else" }));
+await shop.saveListing(seller, id, { description: "Warm, dry and green", contact: "@Palmgrove" });
+assert.equal((await shop.getListing(id))!.contact, "@palmgrove");
+ok("the shop can still change how buyers reach it");
+
+// Notifications. The address is one Google would refuse, so nothing is really sent.
+const browser = createECDH("prime256v1");
+const reach = {
+  endpoint: "https://fcm.googleapis.com/fcm/send/ask-nine-try",
+  p256dh: browser.generateKeys().toString("base64url"),
+  auth: randomBytes(16).toString("base64url"),
+};
+const bell = (me: Person, to: object) => shop.saveBell(me, id, to);
+await bell(seller, reach);
+await bell(buyer, reach);
+ok("the shop and a buyer can each ask to be notified");
+await refused("a stranger asking to be notified", 403, bell(stranger, reach));
+await refused("notifications to a server we don’t know", 400, bell(buyer, { ...reach, endpoint: "https://example.com/hook" }));
 await refused("the shop asking for addresses too early", 409, shop.getDeliveries(seller, id));
 await market.order(id, second);
 await shop.saveDelivery(second, id, { ...ADDRESS, name: "Ann Sample" });
@@ -171,5 +190,6 @@ await pause(Math.max(0, Number(asking.closes) - now() + 1));
 await shop.nudge(id);
 assert.equal((await until((s) => s !== "Asking")).status, "Paid");
 ok("the server counted the answers and the shop was paid");
+await refused("asking to be notified once it’s over", 409, bell(buyer, reach));
 assert.equal((await fetch("/api/cron")).status, 401);
 ok("the daily check is for Vercel only");

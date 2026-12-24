@@ -89,7 +89,7 @@ export function Split({ upfront, locked, bond = 0n }: { upfront: bigint; locked:
       </div>
       {bond > 0n && (
         <div className="flex justify-between gap-4 px-1 pt-2.5 text-[15px] text-soft">
-          <dt>Shop’s bond, yours if it fails you</dt>
+          <dt>Shop’s bond, yours if buyers are refunded</dt>
           <dd className="font-semibold">+{dollars(bond)}</dd>
         </div>
       )}

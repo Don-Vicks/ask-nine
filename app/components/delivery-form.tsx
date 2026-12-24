@@ -118,7 +118,7 @@ export function DeliveryForm({
     >
       <h1 className="text-[32px]">{sizes.length > 0 && !sizeIsFinal ? "Your size and address" : "Where should it go?"}</h1>
       {children}
-      <p>Only the shop can see this.</p>
+      <p>Only the shop is shown this.</p>
       <form
         id="delivery"
         noValidate

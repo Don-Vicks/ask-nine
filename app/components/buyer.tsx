@@ -8,7 +8,7 @@ import { market, onlyHere, openMine, sorry, topUp, useBalance, useRefunded } fro
 import { dollars, needed, type Preorder, secondAsk, taking } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
-import { myDelivery, nudge, saveDelivery, session, useListing, useReady, useSizes, whenSent } from "@/lib/shop";
+import { myDelivery, nudge, saveDelivery, session, useListing, useReady, useSizes, peekDelivery } from "@/lib/shop";
 import {
   BLANK,
   DeliveryForm,
@@ -29,6 +29,7 @@ import { ItemBanner, ItemLine, YourOrder } from "./item";
 import { BellButton, useBell } from "./bell";
 import { News } from "./news";
 import { Parcel } from "./parcels";
+import { ShopRecord } from "./record";
 import { ShopMoney } from "./trail";
 import { answers, Counting, Drawing, isSoon, Rule, Tally, useGroup, usePart, Went } from "./results";
 import {
@@ -216,7 +217,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
           <Parcel state="came" />
           <Case title="7 or more say yes">The shop gets the held money.</Case>
           <Parcel state="missing" />
-          <Case title="3 or fewer say yes">Everyone gets their {dollars(locked)} back.</Case>
+          <Case title="3 or fewer say yes">Everyone gets {dollars(locked + t.bond)} back.</Case>
           <Parcel state="asked" />
           <Case title="In between">{secondAsk(t.places)} more buyers are asked.</Case>
         </div>
@@ -265,6 +266,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       <p className="-mt-2! break-words text-soft">
         {t.shop}. Arrives by {day(t.deliver_by)}.
       </p>
+      {!practice && <Small>Ask Nine is being tested, so you pay with practice money.</Small>}
       {listing?.description && <p className="whitespace-pre-line break-words">{listing.description}</p>}
       {sizes.length > 0 && !practice && (
         <p className="break-words">
@@ -283,6 +285,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         </Oops>
       )}
       <Taken p={p} closed={!!stop} />
+      {!practice && <ShopRecord p={p} />}
       <News p={p} />
       <ShopMoney p={p} />
       <div className="flex gap-4 rounded-box bg-wall px-4.5 py-4 text-[15px]">
@@ -478,14 +481,28 @@ function Waiting({
   const [problem, setProblem] = useState("");
   useTop(editing);
   const run = useSaved().runs[String(p.id)];
-  const { data: really } = useQuery({
-    queryKey: ["sent", String(p.id), me.address],
-    queryFn: () => whenSent(me, p.id),
-    enabled: asks && p.orders >= t.minimum && !taking(p, now),
+  const { data: peek, refetch } = useQuery({
+    queryKey: ["delivery", String(p.id), me.address],
+    queryFn: () => peekDelivery(me, p.id),
+    enabled: asks,
     refetchInterval: 60_000,
     retry: false,
   });
-  const sent = practice ? run?.sent?.[YOU] : really;
+  const sent = practice ? run?.sent?.[YOU] : peek?.mine?.sent;
+  // On another phone, only our server knows the shop has their address.
+  const has = told !== "nothing" || !!peek?.mine;
+
+  async function check() {
+    setProblem("");
+    setBusy(true);
+    try {
+      await session(me);
+      await refetch();
+    } catch (e) {
+      setProblem(sorry(e));
+    }
+    setBusy(false);
+  }
 
   async function edit() {
     setProblem("");
@@ -493,6 +510,7 @@ function Waiting({
     try {
       if (!details.draft.address) {
         const kept = await myDelivery(me, p.id);
+        refetch();
         if (kept) {
           const { sent: _, ...to } = kept;
           details.change({ ...BLANK, ...to });
@@ -512,11 +530,11 @@ function Waiting({
         change={details.change}
         back={() => {
           // Only what the shop hasn't got yet is worth keeping.
-          if (told !== "nothing") details.clear();
+          if (has) details.clear();
           setEditing(false);
         }}
         sizes={sizes}
-        sizeIsFinal={told !== "nothing" && !taking(p, now)}
+        sizeIsFinal={has && !taking(p, now)}
         action="Save"
         submit={async () => {
           await send(p.id, me, details);
@@ -524,12 +542,18 @@ function Waiting({
           setEditing(false);
         }}
       >
-        {told !== "nothing" && <p>You can change where it goes until the shop says it’s delivered.</p>}
+        {has && (
+          <p>
+            {sent
+              ? "The shop says it’s already sent yours, so a change here may be too late. Message the shop too."
+              : "You can change where it goes until the shop sends it."}
+          </p>
+        )}
       </DeliveryForm>
     );
   }
 
-  const missing = asks && told === "nothing";
+  const missing = asks && !has && !!peek;
   const actions = (
     <>
       {problem && <Oops>{problem}</Oops>}
@@ -546,6 +570,11 @@ function Waiting({
           {busy ? "One moment…" : "See or change my delivery details"}
         </button>
       )}
+      {asks && peek === null && p.orders >= t.minimum && !taking(p, now) && (
+        <button type="button" className={quietLink} onClick={check} disabled={busy}>
+          Check if mine’s been sent
+        </button>
+      )}
       <MessageShop p={p} />
       {foot}
     </>
@@ -557,7 +586,8 @@ function Waiting({
       <Screen top={[<ItemLine key="item" p={p} />]} actions={foot}>
         <h1 className="text-[32px]">Not enough people ordered</h1>
         <p>
-          {t.shop} needed {t.minimum} and got {p.orders}. All {dollars(t.price)} is being sent back to you now.
+          {t.shop} needed {t.minimum} and got {p.orders}. All {dollars(t.price)} is on its way back to
+          you. Keep this open for a minute and it arrives.
         </p>
       </Screen>
     ) : (
@@ -580,7 +610,7 @@ function Waiting({
     return (
       <Screen top={top} actions={foot}>
         <h1 className="text-[32px]">It wasn’t delivered in time</h1>
-        <p>Your {dollars(locked + t.bond)} is being sent back to you now.</p>
+        <p>Your {dollars(locked + t.bond)} is on its way back to you. Keep this open for a minute and it arrives.</p>
       </Screen>
     );
   }
@@ -676,7 +706,17 @@ function Picking({
 }) {
   const part = usePart(p, place);
   return (
-    <Drawing p={p} you={place} top={top} actions={foot}>
+    <Drawing
+      p={p}
+      you={place}
+      top={top}
+      actions={
+        <>
+          {place && <MessageShop p={p} />}
+          {foot}
+        </>
+      }
+    >
       {!practice && part && (
         <p>{part === "not picked" ? "You could be one of them, so come back in a few minutes." : PART[part]}</p>
       )}
@@ -753,6 +793,7 @@ function Asking({
           <Link href={`/p/${p.id}/draw`} className={quietLink}>
             See how they were picked
           </Link>
+          {own && <MessageShop p={p} />}
           {!signIn && foot}
         </>
       }
@@ -768,13 +809,19 @@ function Asking({
       <ShopMoney p={p} />
       {signIn && <p>If you ordered this, you could be one of them.</p>}
       {!practice && part && PART[part] && <p>{PART[part]}</p>}
+      {!practice && (part === "not picked" || part === "no") && (
+        <p>
+          <b>Yours hasn’t come?</b> Tell {p.terms.shop} now, before it’s settled.
+        </p>
+      )}
+      {own && <News p={p} />}
     </Screen>
   );
 }
 
 /** What to tell a buyer who isn't one of those being asked now. */
 const PART: Record<string, string> = {
-  "not picked": "You weren’t picked, so there’s nothing to do. If it’s close, more buyers are asked, so look again after that.",
+  "not picked": "You weren’t picked, so you’re not asked this time. If it’s close, more buyers are asked, so look again after that.",
   answered: "You’ve already answered, so there’s nothing to do.",
   yes: "You’ve already said yours came, so there’s nothing to do.",
   no: "You’ve already said yours didn’t come, so there’s nothing to do.",
@@ -895,6 +942,7 @@ function Ended({
         </Went>
         {own && <p>{own}</p>}
         {!practice && place && part !== "yes" && <p>Didn’t get yours? Ask {t.shop} about it. This can’t be undone.</p>}
+        {place && <News p={p} />}
         <ShopMoney p={p} />
       </Screen>
     );
@@ -918,6 +966,7 @@ function Ended({
         <p>{whyOff(p, now)}</p>
         <Board p={p} you={place} />
         {place && spent && <dl>{spent}</dl>}
+        {place && <News p={p} />}
       </Screen>
     );
   }
@@ -951,6 +1000,7 @@ function Ended({
           <Row label={`Back to all ${p.orders} buyers`} value={dollars(p.refund * BigInt(p.orders))} />
         </Went>
       )}
+      {place && <News p={p} />}
     </Screen>
   );
 }

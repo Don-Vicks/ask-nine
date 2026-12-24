@@ -4,8 +4,12 @@ import { type ReactNode, useEffect, useState } from "react";
 import { passkeysWork } from "@/lib/account";
 import { market, openMine, signIn, sorry } from "@/lib/live";
 import { useSaved } from "@/lib/saved";
+import { CopyLink } from "./copy-link";
 import { Icon } from "./icons";
 import { Button, Oops, quietLink, Screen, Small } from "./ui";
+
+/** Links opened inside these apps get a browser of the app's own, with its own memory. */
+const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|musical_ly|TikTok|BytedanceWebview|; wv\)/;
 
 type Way = "new" | "back" | "browser";
 
@@ -43,6 +47,7 @@ export function Fingerprint({
     }
   }
 
+  const inApp = works === false && IN_APP.test(navigator.userAgent);
   const returning = start === "back";
   const makeOne = opening ? "Finish my account" : returning ? "Make a new account" : "Use my fingerprint";
   return (
@@ -56,7 +61,10 @@ export function Fingerprint({
             <Button disabled>{busy === "back" ? "Finding your account…" : "Opening your account…"}</Button>
           ) : works === false ? (
             <>
-              <Button onClick={() => go("browser")}>Carry on without one</Button>
+              {inApp && <CopyLink>Copy the link</CopyLink>}
+              <Button look={inApp ? "line" : undefined} onClick={() => go("browser")}>
+                Carry on {inApp ? "here anyway" : "without one"}
+              </Button>
               <Small>That account only works in this browser. Clear the browser, and it’s gone.</Small>
               <Button look="line" onClick={() => go("back")}>
                 I already have one
@@ -85,10 +93,12 @@ export function Fingerprint({
         <Icon name="finger" size={58} weight={1.8} />
       </div>
       <h1 className="text-[32px]">
-        {works === false ? "No fingerprint here" : returning ? "Welcome back" : "Make your account"}
+        {inApp ? "Open this in your browser" : works === false ? "No fingerprint here" : returning ? "Welcome back" : "Make your account"}
       </h1>
       <p>
-        {works === false ? "This browser can’t check your fingerprint or your face." : children}
+        {inApp
+          ? "You’re inside another app. An account made here stays here, so you might not find your order again. Copy the link and open it in Chrome or Safari."
+          : works === false ? "This browser can’t check your fingerprint or your face." : children}
       </p>
       {works !== false && <Small>Use your face instead, if that’s how you unlock this device.</Small>}
     </Screen>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DOLLAR, type Preorder, type Terms } from "./market.ts";
-import { day, left, orderLine, saleLine, when } from "./words.ts";
+import { day, left, orderLine, recordLine, saleLine, when } from "./words.ts";
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 const now = at("2026-12-17T12:00:00Z");
@@ -121,4 +121,16 @@ test("a seller hears how it's going, and is called on only to deliver", () => {
     const line = saleLine(p, now, "UTC");
     assert.deepEqual([line.text, !!line.act], [text, act]);
   }
+});
+
+test("how a shop's other preorders went, in one line", () => {
+  const one = (status: string, orders: number) => ({ status, orders, terms: { minimum: 20 } }) as Preorder;
+  assert.equal(recordLine([]), "This is the shop’s first preorder on Ask Nine.");
+  // Only practice ones among the newest twenty: there may be real ones further back.
+  assert.equal(recordLine([], true), "");
+  assert.equal(
+    recordLine([one("Paid", 20), one("Paid", 30), one("Refunded", 20), one("Refunded", 4), one("Asking", 20)]),
+    "The shop’s other preorders here: 2 delivered and paid, 1 refunded, 1 didn’t get enough orders, 1 still going.",
+  );
+  assert.equal(recordLine([one("Paid", 20)], true), "The shop’s latest preorders here: 1 delivered and paid.");
 });

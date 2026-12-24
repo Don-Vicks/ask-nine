@@ -108,9 +108,9 @@ export const saveDelivery = (me: Person, id: bigint, to: Delivery) =>
   as<{ ok: true }>(me, `/preorders/${id}/delivery`, "PUT", to);
 /** What this buyer gave, so they can check or change it. */
 export const myDelivery = (me: Person, id: bigint) => as<(Delivery & Pick<Parcel, "sent">) | null>(me, `/preorders/${id}/delivery`);
-/** When the shop sent this buyer's, if this browser can ask without a fingerprint. */
-export const whenSent = async (me: Person, id: bigint) => (kept(me) ? ((await myDelivery(me, id))?.sent ?? null) : null);
-const saveBell = (me: Person, id: bigint, reach: object) =>
+/** The same, but only if this browser can ask without a fingerprint. Null if it can't. */
+export const peekDelivery = async (me: Person, id: bigint) => (kept(me) ? { mine: await myDelivery(me, id) } : null);
+export const saveBell = (me: Person, id: bigint, reach: object) =>
   as<{ ok: true }>(me, `/preorders/${id}/bell`, "PUT", reach);
 
 const bellKey = (id: bigint, me: Person) => `ask-nine:bell:${id}:${me.address}`;
