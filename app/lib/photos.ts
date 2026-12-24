@@ -23,6 +23,7 @@ export const photo = (name: Photo, width = 800) =>
 const CLOSER: Partial<Record<Photo, string>> = {
   suit: "&ar=1:1&crop=focalpoint&fp-x=0.51&fp-y=0.35&fp-z=1.2",
   raincoat: "&ar=1:1&crop=focalpoint&fp-x=0.45&fp-y=0.67&fp-z=1.5",
+  dress: "&ar=1:1&crop=focalpoint&fp-x=0.5&fp-y=0.43",
 };
 
 const MATCH: [RegExp, Photo][] = [
