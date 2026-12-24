@@ -28,7 +28,7 @@ import { Fingerprint } from "./fingerprint";
 import { Board } from "./board";
 import { YOU } from "@/lib/pretend";
 import { MessageShop, pill } from "./contact";
-import { ItemBanner, ItemLine, YourOrder } from "./item";
+import { ItemBanner, ItemLine, ItemThumb, YouWerePicked } from "./item";
 import { BellButton, useBell } from "./bell";
 import { News } from "./news";
 import { Parcel } from "./parcels";
@@ -93,8 +93,8 @@ export function BuyerScreen(props: Props) {
   const locked = p.terms.price - p.terms.upfront;
   const over = p.status === "Paid" || p.status === "Refunded";
   const top: Top = place
-    ? [<ItemLine key="item" p={p} />, !over && <Held key="held" amount={locked} />]
-    : [<ItemLine key="item" p={p} />];
+    ? [<ItemLine key="item" p={p} big />, !over && <Held key="held" amount={locked} />]
+    : [<ItemLine key="item" p={p} big />];
 
   if (signing) {
     return (
@@ -304,7 +304,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   }
   return (
     <Screen
-      picture={<ItemBanner p={p} />}
+      picture={<ItemBanner p={p} short={flagged} />}
       next={order}
       actions={
         <>
@@ -452,6 +452,7 @@ function Pay({
   const payment = usePayment(p.id, me.address, p.orders);
   const { terms: t } = p;
   const locked = t.price - t.upfront;
+  const size = practice ? run?.size : details?.draft.size;
 
   async function pay() {
     let crowd: ReturnType<typeof setTimeout> | undefined;
@@ -511,13 +512,23 @@ function Pay({
       }
     >
       <h1 className="text-[32px]">Check and pay</h1>
+      <div className="flex items-center gap-4">
+        <ItemThumb p={p} />
+        <p className="min-w-0 leading-snug">
+          <b className="block break-words text-[20px] font-semibold tracking-[-0.02em]">{t.item}</b>
+          {size && <span className="block">Size {size}</span>}
+          <span className="block break-words text-[15px] text-soft">{t.shop}</span>
+        </p>
+      </div>
       <dl>
-        <Row
-          big
-          label={<span className="break-words">{t.item}</span>}
-          value={dollars(t.price)}
-          note={details?.draft.size && `Size ${details.draft.size}`}
-        />
+        <Row big label="You pay" value={dollars(t.price)} note={`About ${naira(t.price)}`} />
+        {listing?.delivery && (
+          <Row
+            label="Delivery"
+            value={listing.delivery.included ? "Included" : "Not included"}
+            note={listing.delivery.included ? listing.delivery.note : `You pay for it: ${listing.delivery.note}`}
+          />
+        )}
         {t.upfront > 0n && (
           <Row
             label="To the shop"
@@ -877,6 +888,7 @@ function Asking({
         p={p}
         send={send}
         place={place}
+        size={standIn ? undefined : runs[String(p.id)]?.size}
         time={soon ? `You have ${left(Number(p.closes), now)}.` : `Answer by ${when(p.closes)}.`}
         back={changing ? () => setChanging(false) : undefined}
         done={() => setChanging(false)}
@@ -956,6 +968,7 @@ function DidItCome({
   p,
   send,
   place,
+  size,
   time,
   back,
   done,
@@ -963,6 +976,7 @@ function DidItCome({
   p: Preorder;
   send: (came: boolean) => Promise<unknown>;
   place: number;
+  size?: string;
   time: string;
   back?: () => void;
   done: () => void;
@@ -989,7 +1003,7 @@ function DidItCome({
   return (
     <Screen
       back={busy ? undefined : back}
-      picture={<YourOrder n={place} />}
+      picture={<YouWerePicked p={p} n={place} size={size} />}
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
