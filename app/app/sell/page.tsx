@@ -471,7 +471,8 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
               maxLength={k === "email" ? 200 : extra.inputMode === "text" ? 60 : k === "price" ? 13 : 8}
               aria-invalid={!!shown}
               aria-describedby={shown ? `${k}-wrong` : extra.about}
-              onChange={(e) => change({ [k]: e.target.value })}
+              // The sign is already there, in front of what they type.
+              onChange={(e) => change({ [k]: k === "price" ? e.target.value.replace(form.currency, "") : e.target.value })}
               onBlur={() => form[k] && setLeft((l) => ({ ...l, [k]: true }))}
             />
             {extra.suffix}
