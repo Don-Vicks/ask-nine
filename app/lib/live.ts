@@ -416,7 +416,7 @@ export const useTrail = (p: Preorder | null | undefined) =>
     // The site's own record goes back further and one step further. Without a database,
     // the browser reads what the network still keeps.
     queryFn: async (): Promise<Trail> => {
-      const kept = await fetch(`/api/preorders/${p!.id}/trail`)
+      const kept = await fetch(`/api/preorders/${p!.id}/trail`, { signal: AbortSignal.timeout(30_000) })
         .then((r) => (r.ok ? (r.json() as Promise<Trail>) : null))
         .catch(() => null);
       if (kept?.kept) return kept;

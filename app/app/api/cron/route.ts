@@ -19,8 +19,6 @@ export const GET = answers(async (request) => {
   const until = Date.now() / 1000 + WORK_SECS;
   // Addresses go when we said they would, whether or not anyone looks at them again.
   await shelf().store.sweep().catch((e: Error) => console.error(`Clearing what's due stopped: ${e.name}`));
-  // Keep the record of payments going, so it never has a gap the network has forgotten.
-  await catchUp(shelf().store, { url: network.rpc, token: network.token }).catch((e: Error) => console.error(`Reading payments stopped: ${e.name}`));
   const server = { market: await mover(), shelf: shelf(), send: sender(), ring: bell().ring, site: site(request) };
   await findNew(server, until).catch((e: Error) => console.error(`Looking for new preorders stopped: ${e.name}`));
   // A different order each time, so a long list can't leave the same ones out.
@@ -33,5 +31,7 @@ export const GET = answers(async (request) => {
     }
   }
   await Promise.all(Array.from({ length: AT_ONCE }, work));
+  // Keep the record of payments going, so it never has a gap the network has forgotten.
+  await catchUp(shelf().store, { url: network.rpc, token: network.token }).catch((e: Error) => console.error(`Reading payments stopped: ${e.name}`));
   return say({ looked });
 });

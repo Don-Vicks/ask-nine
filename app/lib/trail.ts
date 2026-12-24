@@ -83,13 +83,13 @@ const MARGIN = 200; // about 15 minutes of ledgers
 
 type Rpc = { url: string; token: string };
 
-/** The public server turns away bursts, so wait and try again a few times. */
+/** The public server turns away bursts, and sometimes never answers, so wait and try again a few times. */
 async function rpc<T>(url: string, method: string, params: unknown, tries = 4): Promise<T> {
   for (let i = 1; ; i++) {
     try {
       return await rpcOnce<T>(url, method, params);
     } catch (e) {
-      if (i >= tries || !/processing limit|429|rate/i.test(String(e))) throw e;
+      if (i >= tries || !/processing limit|429|rate|timeout/i.test(String(e))) throw e;
       await new Promise((r) => setTimeout(r, 600 * i));
     }
   }
@@ -100,6 +100,7 @@ async function rpcOnce<T>(url: string, method: string, params: unknown): Promise
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    signal: AbortSignal.timeout(15_000),
   });
   const body = (await res.json()) as { result?: T; error?: { message: string } };
   if (body.error || !body.result) throw new Error(body.error?.message ?? `${method} failed`);
