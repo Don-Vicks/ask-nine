@@ -126,7 +126,8 @@ export function Board({ p, you, full = false }: { p: Preorder; you?: number | nu
       : status === "Drawing"
         ? `Any of these ${orders} could be picked`
         : status === "Asking"
-          ? `${p.sealed} of ${tiles.length} have answered`
+          ? // The contract's own count drops to none as the answers open.
+            `${Math.max(p.sealed, group.filter((a) => a.answered).length)} of ${tiles.length} have answered`
           : !p.batches
             ? "It didn’t go ahead"
             : p.yes + p.no
