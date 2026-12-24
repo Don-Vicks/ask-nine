@@ -2,6 +2,52 @@
 
 What was checked, when, and what it found. Newest first. Every entry links to something you can open or run.
 
+## 24 December 2026
+
+### Test orders on testnet, one transaction each
+
+These are our own test accounts, run by scripts and by hand. None of them is a customer. Unlike the README's three examples, where one contract plays every buyer, each buyer here has their own account and signs their own order.
+
+**A whole preorder with 20 separate accounts: [#33](https://asknine.vercel.app/p/33)**
+
+20 browsers on the live site each signed up with a passkey (a simulated fingerprint) and ordered, four at a time, in 40 to 98 seconds each. Nine were picked. Eight answered and one stayed silent on purpose. The answers stay sealed until 22:30 Lagos time on 24 December.
+
+| Step | On Stellar |
+|---|---|
+| Opened | [tx](https://stellar.expert/explorer/testnet/tx/ab7c02d2541e759d3966ad0f9943fdac6c9e5bf37bbed67f017531e94c5eb634) |
+| 20 orders | [1](https://stellar.expert/explorer/testnet/tx/9779c924843b4a98d7cba24c185be390534136762fcf1f6ce7e557a7b4c07f7c) [2](https://stellar.expert/explorer/testnet/tx/ad5b9508f4c7f2ff8cbc27aeabfc824bd168cc21d5cef9def63e7b579039ef90) [3](https://stellar.expert/explorer/testnet/tx/456675dc3c86dfd5e88f90175934acae0b70d0bfd0fcf2b55dd12a6cbf3a3949) [4](https://stellar.expert/explorer/testnet/tx/1c7f5be43380b054d2c655a408fbb2b7c928439935bf11146b7f92eb142ae605) [5](https://stellar.expert/explorer/testnet/tx/dae29dca432c34b3b02c0efef48a6609941390dfdd98622e843f07a0d661fb3a) [6](https://stellar.expert/explorer/testnet/tx/1b72f2659d21ba03e0e7560ab2f93d571701882613625d548f663fdc4aba6f04) [7](https://stellar.expert/explorer/testnet/tx/c3d51fe6eb050bdf369d23c752a71d3e7b2cb0d2f5cd8a99b13178d4aa3bb11e) [8](https://stellar.expert/explorer/testnet/tx/9b429ebe1bcb27906fe9c81694a9e10256a930df8ce9b910913148e091029741) [9](https://stellar.expert/explorer/testnet/tx/eb9883fcb5bc7c469267674c0828f5bb773749929ea27651ef27f5083ccbfc43) [10](https://stellar.expert/explorer/testnet/tx/0ed64b09cbbe2f7154625cb6ad8b33ba49aceff2e7890ea1e3baf3df6cd09d43) [11](https://stellar.expert/explorer/testnet/tx/6afb4030926647aefd030a41b01d8f4098be61c8e92b0c74edfb521f08b0efbf) [12](https://stellar.expert/explorer/testnet/tx/f596453de15b1dc3cd67b99e16e56131b2b4427895291bc3769d8b64146a0ab9) [13](https://stellar.expert/explorer/testnet/tx/76dced8e9b9aa4d3be7478641cea106de2f9812768668b7cafcd8ae9273320cb) [14](https://stellar.expert/explorer/testnet/tx/1d559f1c7f7930175bf527370355b4fcd62deb1d35f74981298a07a0bec786ff) [15](https://stellar.expert/explorer/testnet/tx/8befeb9d0e5b9786418f85c828cff2e8de59240c98a603dee53b75af9a76ff3e) [16](https://stellar.expert/explorer/testnet/tx/c50dcaff671f7a64febfb679b534f9bca36bd10a9b44a4ae6bc9a1bca48311ad) [17](https://stellar.expert/explorer/testnet/tx/cf2213cbc1a851ae952400f4f7d01fad8caa0ce3a3400c73b2c442210e027ed8) [18](https://stellar.expert/explorer/testnet/tx/b1e93663b5e80f940ccb1419407c72ea3775bf8325ff92c06da19978318df154) [19](https://stellar.expert/explorer/testnet/tx/3ae7707217316749dfabd9e384b3497ccb533e2f98d823f3f94781bbd05a3990) [20](https://stellar.expert/explorer/testnet/tx/da97069bfe16789ceddff0c29c5194e2757ce5fd938c084388a589b333b42bc1) |
+| Minimum reached, the shop gets its part | [tx](https://stellar.expert/explorer/testnet/tx/da97069bfe16789ceddff0c29c5194e2757ce5fd938c084388a589b333b42bc1) |
+| Shop says delivered; the draw is fixed to a future drand round | [tx](https://stellar.expert/explorer/testnet/tx/f19e8d1732cc583104f839b79742ef1a371ebe45fdcc59058f44805b88a25341) |
+| Nine drawn, drand signature checked by the contract | [tx](https://stellar.expert/explorer/testnet/tx/86542a9cbd042770ace546dd0a9f93ce70175f0e1cf4073511452de9969acef7) |
+| Eight sealed answers | [1](https://stellar.expert/explorer/testnet/tx/c49d9738a099be1d2fb0c6271dd3d3b56d38ba7d30483df7cdc2bebcfead6046) [2](https://stellar.expert/explorer/testnet/tx/b874c26e8a588ef93bcf7a369f21d2a31b13605fc5b8b8e5ca289fb242e8cb71) [3](https://stellar.expert/explorer/testnet/tx/2f967976a79ce1a3a364976419bc1dcc24d632b2f1dae2d992f33b0fc56429d3) [4](https://stellar.expert/explorer/testnet/tx/ed784587a674fac83ec46161786002df8cce6b259802dc6616d3e3401ba2c400) [5](https://stellar.expert/explorer/testnet/tx/0375200070aae656a27a6df9896b749311aa56d7052ed662d06278f55075e7ed) [6](https://stellar.expert/explorer/testnet/tx/673377355374b2c73ec36edd039e3865e044b4a424f09f09375fcfc3f579a236) [7](https://stellar.expert/explorer/testnet/tx/a2502ae7717bc4677df41df5d8f4e2c1cd322bf3151390c2c47821e0f77daac6) [8](https://stellar.expert/explorer/testnet/tx/fcef740b26cd4ab05d568efbbf1292e3e0e731c4b06259417372d8a328fe359c) |
+
+**Phones and browsers: [#37](https://asknine.vercel.app/p/37)** ([opened](https://stellar.expert/explorer/testnet/tx/ce52111a0ad476195717d907873fddab0f45714e8990922a383cf091236c7723))
+
+| Buyers | What was tried | Orders on Stellar |
+|---|---|---|
+| 1 | Safari on Apple's iPhone 17 Pro simulator, by hand, without Face ID | [1](https://stellar.expert/explorer/testnet/tx/695deecb9331a4b6d5f11363ad3342ba7aceaf9f7c9a59b5c9fe2394173f5a13) |
+| 2 to 9 | Chrome: Galaxy size with a fingerprint, a 320px phone, slow 3G, no fingerprint, refresh while paying, connection lost while paying, back button, storage blocked | [2](https://stellar.expert/explorer/testnet/tx/0d32c612901ad15344625d68404306ff1640a969021713cfdb5eee11e1d2758a) [3](https://stellar.expert/explorer/testnet/tx/00f90357fc90947b22f9e4410c5b489ab1d6aed9322c6ef7fafef97a861b4f63) [4](https://stellar.expert/explorer/testnet/tx/a3d1c7a32d4740cf1643061da60c423568a75c53e87b2c0175a75fed61120cb4) [5](https://stellar.expert/explorer/testnet/tx/7336a5e02a7cac102981d352edcbb7adde9b6d94bec56d41b95c274a8a45b1f7) [6](https://stellar.expert/explorer/testnet/tx/3ddec4991810c5f4c01887e8ff238f06aebdbc0d5fb7f3810786cf164f0da12e) [7](https://stellar.expert/explorer/testnet/tx/72201a10476c486857400cfc0e471ad16ab92be985f8c6dfc2684008d6ba025d) [8](https://stellar.expert/explorer/testnet/tx/2f34e19ed85cf0f9d646b406518f87ab4133316d186283a29003c806a67b10b3) [9](https://stellar.expert/explorer/testnet/tx/7a97bbd0028cb439b5bdaa6deba2a169baf80e234cd218c31fd5ce07d8b241d4) |
+| 10 to 12 | Three of those again, after the fixes below | [10](https://stellar.expert/explorer/testnet/tx/7b56fe4c4feac8180505275b62d87fd1a7c46e7105fca163c6763d89a5342e41) [11](https://stellar.expert/explorer/testnet/tx/3bc929f4b71f97a0fe71810a7f01058edf709bc0948733e038249c902a5359ba) [12](https://stellar.expert/explorer/testnet/tx/a3abab7000ad1e26bf7bd065ef0e826ed5242cbc2ee63ade3aed4dcc32b96183) |
+
+It found three problems, all fixed the same day:
+
+| Found | Fixed in |
+|---|---|
+| Safari's bottom bar covered the Pay button | 37294d8 |
+| Tapping Preorder before the page was ready skipped the address | 6cd1eea |
+| People without a fingerprint were told they might be asked for one | 74f6ed8 |
+
+Not tested: Face ID, a real Android phone, or notifications on a real phone.
+
+**Many buyers at once, on 23 December**
+
+12 buyers paid at the same moment. On [#34](https://asknine.vercel.app/p/34) only 5 got in, and 7 were told Stellar didn't take it. The app now keeps trying for up to four minutes (7f06393). On [#35](https://asknine.vercel.app/p/35), 12 of 12 got in, the last after 65 seconds. Neither reached its minimum of 20, so every buyer got their $5 back.
+
+| | Orders | Refunds |
+|---|---|---|
+| #34, before the fix | [1](https://stellar.expert/explorer/testnet/tx/294c6fa5d7457344cc2dfca91dd0a39d28d5898fda52e90b535a170cdace1f67) [2](https://stellar.expert/explorer/testnet/tx/d2bc169e727c7335d7fb475274ff850424a8cff646983b56ccf52c1a40974035) [3](https://stellar.expert/explorer/testnet/tx/2e0ea2f1f6b8886b1e93287b387435ff7454aed838951415957bbacfae9aa008) [4](https://stellar.expert/explorer/testnet/tx/5937cfe70062ca217107029700a94950572e40f2155105dda46d5928bdceca63) [5](https://stellar.expert/explorer/testnet/tx/b2d7c543ded51087174b42ff89c469de1f7c0485f8438f3124371c58f848d867) | [5 buyers, $5 each](https://stellar.expert/explorer/testnet/tx/7386a0fad3dd2de7ec51c54d7ba82bb3531ae2065ec4913e9f1b3ebe89a74a80) |
+| #35, after the fix | [1](https://stellar.expert/explorer/testnet/tx/7f904b7a0b225139d172739ca49ee65b62c5317ef0c00b8bae34ed9724c3bed6) [2](https://stellar.expert/explorer/testnet/tx/394a0c67125c3426f4502376f2776f0d519faf778b19f9941d3c291ea4ca70b2) [3](https://stellar.expert/explorer/testnet/tx/25fe090b4350be1ce57eb9af2e543b6b790b0215a5d7436a6f02e9387d254195) [4](https://stellar.expert/explorer/testnet/tx/30378c463c75c09653708367070782039ee63c205697ca1cf1825a7794c75f0a) [5](https://stellar.expert/explorer/testnet/tx/48a6229c1f5fdf2e04850c5183a397e03a289b49210575c02c31dc5a5cd40175) [6](https://stellar.expert/explorer/testnet/tx/19d90931be631fb8a3ff24535945111aafa80a621c811ae71de71ae6952d136e) [7](https://stellar.expert/explorer/testnet/tx/69adc11c014ee3b8ab1e7ec0d92dffda8a37e411538dd8b21f1f2ed8b3cc11d0) [8](https://stellar.expert/explorer/testnet/tx/452dcca48c73f6b0ab1dd721966fcd1d037aa6cafd73e2f0a5539311db408e35) [9](https://stellar.expert/explorer/testnet/tx/66af05f54b233670c9ce7af0034d2d1219740b7e17aff1d8383b162cbb6ddbd3) [10](https://stellar.expert/explorer/testnet/tx/b1c22c6b2238361dfb6a5b8c50d5f489d17fa43da4e4f3bee17028a733264da3) [11](https://stellar.expert/explorer/testnet/tx/f83e84c1f47c4db1e2a705d48f0b748726afce7253496c274bcbb1f74e1589da) [12](https://stellar.expert/explorer/testnet/tx/2d71a2c81c3ad53ab0d72a7ae4cffd08f89a70af99a989d22d1554fba36e98b5) | [12 buyers, $5 each](https://stellar.expert/explorer/testnet/tx/30b7cb106e7fb12357915ea8a2a853a01fd5e9ffa2cb8831990f83df83c80eb3) |
+
 ## 23 December 2026
 
 ### Back on testnet, with the examples played again

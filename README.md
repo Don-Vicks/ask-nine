@@ -68,7 +68,8 @@ Someone who doesn't answer is replaced by another buyer picked at random. If eve
 | Notification when you're picked | Live since 23 Dec, on browsers that allow it. The site sends it itself, with no other company to sign up with. In a test with real Chrome it showed up in about 2 seconds. On an iPhone, add the site to your Home Screen first; that isn't tested yet |
 | Email when you're picked, paid or refunded | Built, but there's no email service set up, so no real email has been sent |
 | Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site. Buying, and adding a photo, from a phone aren't tested yet |
-| The live site | On testnet, with practice money. A daily server check moves preorders on too |
+| Test orders | 23 and 24 Dec: 49 orders from separate accounts, all ours, in Chrome and on an iPhone simulator. [Every transaction, and what broke](evidence/README.md#test-orders-on-testnet-one-transaction-each) |
+| The live site | On testnet, with practice money. A daily server check also moves on any preorder with a photo, a description or an address saved on the site |
 | Warning when a seller pays for their own orders | Live, from the site's own record of payments. `npm run fakes` plays it. [What it can't see](docs/fake-buyers.md) |
 | Real money | No. Not audited |
 
