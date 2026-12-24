@@ -44,7 +44,7 @@ async function look(id: bigint, as: Side, me: Person): Promise<Look | null> {
 function stageOf(p: Preorder, sent?: boolean) {
   if (p.status === "Paid") return { at: 3, name: "Paid" };
   if (p.status === "Refunded") return { at: 3, name: "Refunded" };
-  if (p.status !== "Open") return { at: 2, name: "Buyers voting" };
+  if (p.status !== "Open") return { at: 2, name: "Asking buyers" };
   if (p.orders < p.terms.minimum) return { at: 0, name: "Taking orders" };
   return { at: 1, name: sent ? "On its way" : "Being made" };
 }

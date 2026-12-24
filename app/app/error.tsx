@@ -18,7 +18,7 @@ export default function Broke({ reset }: { reset: () => void }) {
         }
       >
         <h1 className="text-[32px]">This page stopped working</h1>
-        <p>Your money and orders aren’t kept on this page, so they’re safe.</p>
+        <p>Your orders and money are on Stellar, not on this page.</p>
       </Screen>
     </Stage>
   );

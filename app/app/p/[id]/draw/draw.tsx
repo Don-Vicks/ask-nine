@@ -84,7 +84,7 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
       : "Nobody’s been asked yet"
     : !over
       ? "Buyers are being asked"
-      : `${p.yes} of ${answers(p)} said it came, so ${p.status === "Paid" ? "the seller is paid" : "buyers get their money back"}`;
+      : `${p.yes} of ${answers(p)} said it came, so ${p.status === "Paid" ? "the shop is paid" : "buyers get their money back"}`;
 
   return (
     <main className="grid gap-10 pb-16 pt-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14 md:pt-8">
@@ -127,7 +127,7 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
                 g.group === 1 ? "The nine were picked fairly" : g.places.length === 1 ? "So was the next one" : `So were the next ${g.places.length}`
               }
             >
-              {g.group === 1 && <>The seller said “delivered” at {at(said.getTime() / 1000)} or just before. </>}
+              {g.group === 1 && <>The shop said “delivered” at {at(said.getTime() / 1000)} or just before. </>}
               The random number came out at {at(timeOf(g.round))}, so nobody could plan for it. Your browser{" "}
               <Out href={drand(g.round)}>fetched it</Out>, put it through the rule with all {p.orders} orders,
               and {g.pickSame ? "got the same" : "got DIFFERENT"} buyers: {g.places.join(", ")}.
@@ -145,8 +145,8 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
             </>
           )}
           {p.status === "Paid" && (
-            <Check ok={null} title="The seller is paid">
-              The contract says {locked} went to the seller. Your browser didn’t check that payment.{" "}
+            <Check ok={null} title="The shop is paid">
+              The contract says {locked} went to the shop. Your browser didn’t check that payment.{" "}
               <Out href={explorer}>Look on Stellar</Out>
             </Check>
           )}

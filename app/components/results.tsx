@@ -45,7 +45,7 @@ export function usePart(p: Preorder, place: number | null) {
 /** A short time is a countdown. A long one is a date to come back on. */
 export const isSoon = (time: bigint | number, now: number) => Number(time) - now < 90 * 60;
 
-const LATE = "Your money is safe, and this carries on by itself.";
+const LATE = "This carries on by itself.";
 
 /** How long we've been waiting for something due at `time`, with this page open. */
 function useWait(time: number) {

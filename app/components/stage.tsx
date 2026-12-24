@@ -95,7 +95,7 @@ export const Offline = () => (
   </p>
 );
 
-const STEPS = ["Order", "Making", "Vote", "Result"];
+const STEPS = ["Order", "Making", "Asked", "Result"];
 
 /** Where this preorder has got to. The same four steps on every screen. */
 export function Steps({ p }: { p: Preorder }) {
