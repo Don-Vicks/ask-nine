@@ -30,15 +30,14 @@ export async function checkGroup(
   const batch = await market.batch(p.id, group);
   if (!batch) throw new Error("That group isn’t on record.");
   const round = Number(batch.round);
-  const signature = await fetchSignature(round);
-  if (!signature) throw new Error("The random number’s site isn’t answering. Try again.");
-  const random = randomness(signature);
+  const random = randomness(await published(round));
   const seed = drawSeed(contract, p.id, group - 1, random);
   const again = pick(seed, p.orders, before, batch.places.length);
 
   let [yes, no, silent] = [0, 0, 0];
   let answersSame: boolean | null = null;
-  const open = await fetchClosed(Number(batch.closes));
+  const closes = Number(batch.closes);
+  const open = Date.now() / 1000 > closes ? await published(roundAt(closes)) : null;
   if (open) {
     answersSame = true;
     // Once the contract has moved on, an answer nobody opened in time counts as none.
@@ -68,8 +67,12 @@ export async function checkGroup(
   };
 }
 
-const fetchClosed = (closes: number) =>
-  Date.now() / 1000 > closes ? fetchSignature(roundAt(closes)) : null;
+/** Not hearing back isn't the same as not matching. */
+async function published(round: number) {
+  const signature = (await fetchSignature(round)) ?? (await fetchSignature(round));
+  if (!signature) throw new Error("The random number’s site isn’t answering. Try again.");
+  return signature;
+}
 
 export async function checkAll(market: Market, p: Preorder) {
   const done: GroupCheck[] = [];
