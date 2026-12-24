@@ -1,7 +1,10 @@
+import { after } from "next/server";
+import { tapEach } from "@/lib/server/follow";
 import { checkSent, Refused } from "@/lib/server/forms";
 import { answers, idOf, notTooMany, preorder, read, say, sellerOnly, whoIs, type Route } from "@/lib/server/http";
 import { type Preorder, taking } from "@/lib/market";
-import { shelf } from "@/lib/server/setup";
+import { onItsWay } from "@/lib/server/notices";
+import { bell, shelf } from "@/lib/server/setup";
 
 /**
  * Where the shop has to send everything, once orders have closed. In name
@@ -25,7 +28,9 @@ export const PUT = answers(async (request, context: Route) => {
   const p = await preorder(id);
   shopSending(p, me);
   if (p.status !== "Open") throw new Refused(409, "You’ve said they’re delivered, so this can’t change now.");
-  await shelf().markSent(p, refs, sent, Date.now() / 1000);
+  const now = Date.now() / 1000;
+  const buyers = await shelf().markSent(p, refs, sent, now);
+  if (sent) after(() => tapEach({ shelf: shelf(), ring: bell().ring }, p, buyers, onItsWay(p, now), now));
   return say({ ok: true });
 });
 

@@ -4,10 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { DOLLAR, type Preorder } from "../market.ts";
-import { follow, type Server } from "./follow.ts";
+import { alreadyKnows, follow, type Server } from "./follow.ts";
 import type { Letter } from "./mail.ts";
 import { Secrets } from "./secrets.ts";
-import { Shelf } from "./shelf.ts";
+import type { Notice } from "./notices.ts";
+import { SELLER, Shelf } from "./shelf.ts";
 import { fileStore } from "./store.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "ask-nine-"));
@@ -60,11 +61,11 @@ async function setUp(change: Partial<Preorder> = {}) {
     });
   }
   const sent: Letter[] = [];
-  const rung: string[] = [];
+  const rung: ({ at: string } & Notice)[] = [];
   const server: Server = {
     shelf,
     site: "https://shop.example",
-    ring: async (at) => (rung.push(at), "rang"),
+    ring: async ({ endpoint }, notice) => (rung.push({ at: endpoint, ...notice }), "rang"),
     send: async (letters) => void sent.push(...letters),
     market: {
       preorder: async () => ({ ...p }),
@@ -110,15 +111,17 @@ test("it waits for a draw that's a minute away, then asks only who was picked, o
 test("picked buyers who asked for it get one notification each, with or without email", async () => {
   const { p, shelf, server, rung, run } = await setUp({ status: "Asking", batches: 1, asked: [2, 3, 4], closes: BigInt(START + 9000) });
   server.send = null;
-  for (const n of [1, 2, 3]) await shelf.saveBell(p, `BUYER${n}`, `phone ${n}`);
+  for (const n of [1, 2, 3]) await shelf.saveBell(p, `BUYER${n}`, { endpoint: `phone ${n}` });
+  await shelf.saveBell(p, SELLER, { endpoint: "the shop" });
   await run();
   await run();
-  assert.deepEqual(rung.sort(), ["phone 2", "phone 3"]);
+  assert.deepEqual(rung.map((r) => r.at).sort(), ["phone 2", "phone 3"]);
+  assert.equal(rung[0].title, "Did your Rain jacket come?");
 });
 
 test("a notification that fails goes again, and one that's turned off is forgotten", async () => {
   const { p, shelf, server, run } = await setUp({ status: "Asking", batches: 1, asked: [2], closes: BigInt(START + 9000) });
-  await shelf.saveBell(p, "BUYER2", "phone 2");
+  await shelf.saveBell(p, "BUYER2", { endpoint: "phone 2" });
   const answers = [new Error("busy"), "gone"] as const;
   let tries = 0;
   server.ring = async () => {
@@ -130,7 +133,56 @@ test("a notification that fails goes again, and one that's turned off is forgott
   await run();
   await run();
   assert.equal(tries, 2);
-  assert.equal(await shelf.bell(p.id, "BUYER2"), null);
+  assert.equal((await shelf.bells(p.id)).size, 0);
+});
+
+test("the shop hears about each stage once, from the first order to the end", async () => {
+  const { p, time, shelf, rung, run } = await setUp({ orders: 0 });
+  await shelf.saveBell(p, SELLER, { endpoint: "the shop", zone: "Africa/Lagos" });
+  const heard = async (change: Partial<Preorder>, now = START) => {
+    rung.length = 0;
+    time.now = now;
+    Object.assign(p, change);
+    await run();
+    await run();
+    return rung.map((r) => r.title);
+  };
+  p.terms.places = 40;
+  assert.deepEqual(await heard({}), []);
+  assert.deepEqual(await heard({ orders: 1 }), ["1 person has ordered your Rain jacket"]);
+  assert.deepEqual(await heard({ orders: 5 }), ["5 people have ordered your Rain jacket"]);
+  assert.equal(rung[0].body, "15 more by 09:16 and it goes ahead.");
+  assert.deepEqual(await heard({ orders: 20 }), ["Your Rain jacket is going ahead"]);
+  assert.match(rung[0].body, /\$300 to start/);
+  assert.deepEqual(await heard({ orders: 21 }), []);
+  p.terms.deliver_by = BigInt(START + 10 * 86_400);
+  assert.deepEqual(await heard({}, START + 1001), ["Orders have closed: 21 to make"]);
+  assert.deepEqual(await heard({}, START + 9 * 86_400), ["Your Rain jacket is due by Mon 25 Jan, 09:00"]);
+  assert.deepEqual(await heard({}, START + 10 * 86_400 + 5), ["Has everyone got their Rain jacket?"]);
+  assert.deepEqual(await heard({ status: "Asking", batches: 1, asked: [2], closes: BigInt(START + 12 * 86_400) }), []);
+  assert.deepEqual(await heard({ batches: 2 }), ["It’s close, so more buyers are being asked"]);
+  assert.deepEqual(await heard({ status: "Paid", yes: 8, no: 1 }), ["You’ve been paid $735"]);
+});
+
+test("every buyer hears it's going ahead and how it ended, but not what they've just seen", async () => {
+  const { p, shelf, rung, run } = await setUp();
+  for (const n of [1, 2]) await shelf.saveBell(p, `BUYER${n}`, { endpoint: `phone ${n}` });
+  await alreadyKnows(shelf, p, "BUYER2", START);
+  await run();
+  assert.deepEqual(rung.map((r) => [r.at, r.title]), [["phone 1", "Your Rain jacket is going ahead"]]);
+  rung.length = 0;
+  Object.assign(p, { status: "Refunded", asked: [1], batches: 1, yes: 0, no: 9, refund: 35n * DOLLAR });
+  await run();
+  assert.deepEqual(rung.map((r) => r.title), ["You’ve got $35 back", "You’ve got $35 back"]);
+});
+
+test("nothing the shop is sent says who was picked", async () => {
+  for (const status of ["Drawing", "Asking", "Paid", "Refunded"] as const) {
+    const { p, shelf, rung, run } = await setUp({ status, batches: 2, asked: [3, 4], yes: 3, no: 6, closes: BigInt(START + 9000), round: 99_999_999n });
+    await shelf.saveBell(p, SELLER, { endpoint: "the shop" });
+    await run();
+    for (const { title, body, url } of rung) assert.ok(!/BUYER|Buyer \d|place|number/.test(title + body) && url === `/p/${p.id}`);
+  }
 });
 
 test("someone who has answered isn't asked again", async () => {
@@ -205,12 +257,12 @@ test("emails never say where anyone lives, and a shop's name can't be a link", a
 
 test("people's details go a month after it ends", async () => {
   const { p, time, shelf, run } = await setUp({ status: "Paid", batches: 1, yes: 9, no: 0 });
-  await shelf.saveBell(p, "BUYER1", "phone 1");
+  await shelf.saveBell(p, "BUYER1", { endpoint: "phone 1" });
   await run();
   time.now += 29 * 86_400;
   assert.equal((await shelf.people(p.id)).buyers.size, 3);
   time.now += 2 * 86_400;
   assert.equal((await shelf.people(p.id)).buyers.size, 0);
-  assert.equal(await shelf.bell(p.id, "BUYER1"), null);
+  assert.equal((await shelf.bells(p.id)).size, 0);
   assert.equal((await shelf.listing(p.id))?.description, "Warm and dry");
 });

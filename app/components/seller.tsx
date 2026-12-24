@@ -11,6 +11,7 @@ import { useSaved } from "@/lib/saved";
 import { readSizes, sizesProblem } from "@/lib/sizes";
 import { PRETEND_SIZES, pretendParcels } from "@/lib/pretend";
 import { getDeliveries, markSent, nudge, type Parcel, photoUrl, saveListing, useListing, useReady, useSizes } from "@/lib/shop";
+import { BellButton, useBell } from "./bell";
 import { ItemLine } from "./item";
 import { Board } from "./board";
 import { PickEnding } from "./practice";
@@ -241,6 +242,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
           {store && !practice && " You’ll get the addresses when orders close."}
         </p>
       )}
+      {!practice && <ShopBell p={p} me={me} />}
       <News p={p} />
       <ShopMoney p={p} seller />
     </Screen>
@@ -553,6 +555,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
           />
         )}
       </dl>
+      {!practice && <ShopBell p={p} me={me} />}
       <News p={p} />
       <NextSteps
         at={0}
@@ -563,6 +566,23 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
         ]}
       />
     </Screen>
+  );
+}
+
+/** So a shop needn't keep looking. */
+function ShopBell({ p, me }: { p: Preorder; me: Person }) {
+  const bell = useBell(p.id, me, useReady().bell);
+  return (
+    <div className="space-y-3">
+      <p>
+        {bell.state === "on"
+          ? "We’ll notify you here when people order, when orders close, before it’s due, and when you’re paid."
+          : bell.state === "off"
+            ? "Don’t keep checking. We can tell you when people order, when orders close and when you’re paid."
+            : null}
+      </p>
+      <BellButton bell={bell}>Notify me about orders</BellButton>
+    </div>
   );
 }
 

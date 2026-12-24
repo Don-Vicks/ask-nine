@@ -109,11 +109,11 @@ export const saveDelivery = (me: Person, id: bigint, to: Delivery) =>
 export const myDelivery = (me: Person, id: bigint) => as<(Delivery & Pick<Parcel, "sent">) | null>(me, `/preorders/${id}/delivery`);
 /** When the shop sent this buyer's, if this browser can ask without a fingerprint. */
 export const whenSent = async (me: Person, id: bigint) => (kept(me) ? ((await myDelivery(me, id))?.sent ?? null) : null);
-const saveBell = (me: Person, id: bigint, endpoint: string) =>
-  as<{ ok: true }>(me, `/preorders/${id}/bell`, "PUT", { endpoint });
+const saveBell = (me: Person, id: bigint, reach: object) =>
+  as<{ ok: true }>(me, `/preorders/${id}/bell`, "PUT", reach);
 
 const bellKey = (id: bigint, me: Person) => `ask-nine:bell:${id}:${me.address}`;
-/** What this browser can do about telling someone they've been picked. */
+/** What this browser can do about telling someone what happens to a preorder. */
 export function bellState(id: bigint, me: Person): "on" | "off" | "blocked" | "home-screen" | "no" {
   if (!("PushManager" in window) || !("serviceWorker" in navigator)) {
     // An iPhone only allows it for sites added to the Home Screen.
@@ -137,13 +137,17 @@ export async function turnOnBell(me: Person, id: bigint, key: string) {
     await (await pushManager.getSubscription())?.unsubscribe();
     return pushManager.subscribe(from);
   });
-  await saveBell(me, id, reach.endpoint);
+  const { endpoint, keys } = reach.toJSON();
+  await saveBell(me, id, { endpoint, ...keys, zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   try {
     localStorage.setItem(bellKey(id, me), "on");
   } catch {
     // It still works. This browser just won't remember that it does.
   }
 }
+/** Whether this person has said yes to notifications here before, and is still signed in. No need to ask twice. */
+export const saidYes = (me: Person) =>
+  "Notification" in window && Notification.permission === "granted" && !!kept(me);
 /** Seller only. In name order, never by place number, so nobody learns who was picked. */
 export const getDeliveries = (me: Person, id: bigint) => as<Parcel[]>(me, `/preorders/${id}/deliveries`);
 export const markSent = (me: Person, id: bigint, refs: string[], sent: boolean) =>

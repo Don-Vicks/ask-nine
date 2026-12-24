@@ -4,8 +4,9 @@ import { ContractError } from "../chain.ts";
 import { timeOf } from "../drand.ts";
 import type { Market, Preorder } from "../market.ts";
 import * as mail from "./mail.ts";
-import type { Ring } from "./push.ts";
-import type { Shelf } from "./shelf.ts";
+import { type Due, forBuyers, forShop, picked } from "./notices.ts";
+import type { Reach, Ring } from "./push.ts";
+import { SELLER, type Shelf } from "./shelf.ts";
 
 export type Server = {
   market: Pick<Market, "preorder" | "batch" | "place" | "answer" | "moveOn" | "refundNext">;
@@ -36,12 +37,13 @@ export async function follow(server: Server, id: bigint, until: number, now = cl
         const left = p.status === "Refunded" ? await shelf.turn(() => market.refundNext(p)) : 0;
         if (left === null) return;
         if (!left) {
+          await ringAll(server, p, now());
           if (await tell(server, p, now())) await shelf.finish(id, now());
           return;
         }
         moved = left;
       } else {
-        await Promise.all([tell(server, p, now()), ringPicked(server, p, now())]);
+        await Promise.all([tell(server, p, now()), ringAll(server, p, now())]);
         // Someone's browser may have moved it on while this waited for a turn.
         moved = await shelf.turn(async () => market.moveOn((await market.preorder(id)) ?? p, Math.floor(now())));
       }
@@ -61,25 +63,54 @@ export async function follow(server: Server, id: bigint, until: number, now = cl
   }
 }
 
-/** Notifies everyone who's been picked and hasn't answered, once. */
-async function ringPicked({ market, shelf, ring }: Server, p: Preorder, now: number) {
-  if (p.status !== "Asking" || now >= Number(p.closes)) return;
-  const batch = await market.batch(p.id, p.batches);
-  await Promise.all(
-    (batch?.places ?? []).map(async (n) => {
-      const [place, answer] = await Promise.all([market.place(p.id, n), market.answer(p.id, n)]);
-      if (!place || answer) return;
-      const to = await shelf.bell(p.id, place.buyer);
-      const once = `rang:${place.buyer}`;
-      if (!to || !(await shelf.claimSend(p, once))) return;
-      try {
-        if ((await ring(to, now)) === "gone") await shelf.removeBell(p.id, place.buyer);
-      } catch (e) {
-        await shelf.unclaimSend(p.id, once);
-        throw e;
-      }
-    }),
-  ).catch((e: Error) => console.warn(`Notifications for preorder ${p.id} didn’t all go: ${e.message}`));
+/** Notifies one person of one thing, once. */
+async function tap({ shelf, ring }: Bells, p: Preorder, to: Reach | undefined, who: string, { once, write }: Due, now: number) {
+  const mark = `rang:${once}:${who}`;
+  if (!to || !(await shelf.claimSend(p, mark))) return;
+  try {
+    if ((await ring(to, write(to.zone), now)) === "gone") await shelf.removeBell(p.id, who);
+  } catch (e) {
+    await shelf.unclaimSend(p.id, mark);
+    throw e;
+  }
+}
+type Bells = Pick<Server, "shelf" | "ring">;
+
+/** Notifies these people of one thing. Trouble here mustn't hold up anything else. */
+export async function tapEach(server: Bells, p: Preorder, who: string[], due: Due, now: number) {
+  const bells = await server.shelf.bells(p.id);
+  const all = await Promise.allSettled(who.map((w) => tap(server, p, bells.get(w), w, due, now)));
+  const failed = all.filter((r) => r.status === "rejected").length;
+  if (failed) console.warn(`${failed} notifications for preorder ${p.id} didn’t go`);
+}
+
+/** Someone who's just turned notifications on is looking at the page, so they know this much. */
+export async function alreadyKnows(shelf: Shelf, p: Preorder, who: string, now: number) {
+  const due = who === SELLER ? forShop(p, now) : forBuyers(p, now);
+  if (due) await shelf.claimSend(p, `rang:${due.once}:${who}`);
+}
+
+/** Notifies the shop, every buyer, and whoever's been picked and hasn't answered, of what they haven't heard. */
+async function ringAll(server: Server, p: Preorder, now: number) {
+  const { market, shelf } = server;
+  try {
+    const bells = await shelf.bells(p.id);
+    if (!bells.size) return;
+    const [shop, buyers] = [forShop(p, now), forBuyers(p, now)];
+    if (shop) await tapEach(server, p, [SELLER], shop, now);
+    if (buyers) await tapEach(server, p, [...bells.keys()].filter((who) => who !== SELLER), buyers, now);
+    if (p.status !== "Asking" || now >= Number(p.closes)) return;
+    const batch = await market.batch(p.id, p.batches);
+    const waiting = await Promise.all(
+      (batch?.places ?? []).map(async (n) => {
+        const [place, answer] = await Promise.all([market.place(p.id, n), market.answer(p.id, n)]);
+        return place && !answer ? place.buyer : null;
+      }),
+    );
+    await tapEach(server, p, waiting.filter((w) => w !== null), picked(p, now), now);
+  } catch (e) {
+    console.warn(`Notifications for preorder ${p.id} didn’t go: ${(e as Error).name}`);
+  }
 }
 
 /** Emails everyone who's due one, once. Says whether they all went. Trouble here mustn't hold up money. */

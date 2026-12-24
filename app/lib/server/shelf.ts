@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import type { Preorder } from "../market.ts";
 import type { Delivery, Listing, News, Parcel } from "../shop.ts";
+import type { Reach } from "./push.ts";
 import type { Secrets } from "./secrets.ts";
 import type { Store } from "./store.ts";
 
@@ -14,8 +15,8 @@ const KEEP_AFTER_DELIVERY = 90 * DAY;
 
 const MOST_NEWS = 20;
 
-/** Where the seller's own email is kept, among the buyers' details. */
-const SELLER = "seller";
+/** Where the seller's own email and notifications are kept, among the buyers'. */
+export const SELLER = "seller";
 
 const gone = (p: Preorder) => Number(p.terms.deliver_by + p.terms.grace) + KEEP_AFTER_DELIVERY;
 
@@ -91,6 +92,7 @@ export class Shelf {
       .map(([buyer, to]) => ({ ...to, ref: this.#ref(id, buyer), sent: Number(sent[buyer]) || null }))
       .sort((a, b) => a.name.localeCompare(b.name) || a.address.localeCompare(b.address) || a.ref.localeCompare(b.ref));
   }
+  /** Gives back the buyers it was about, for the server's own use. */
   async markSent(p: Preorder, refs: string[], sent: boolean, now: number) {
     const { buyers } = await this.people(p.id);
     const at = this.#at("parcels", p.id);
@@ -100,6 +102,7 @@ export class Shelf {
         sent ? this.store.setIn(at, buyer, String(Math.floor(now)), gone(p)) : this.store.removeIn(at, buyer),
       ),
     );
+    return those;
   }
   async sentAt(id: bigint, buyer: string) {
     return Number(await this.store.getIn(this.#at("parcels", id), buyer)) || null;
@@ -112,19 +115,23 @@ export class Shelf {
     if (email) await this.#lock(p, SELLER, email);
     else await this.store.removeIn(this.#at("people", p.id), SELLER);
   }
-  /** Where to send a notification if this buyer's picked. Kept apart from what the shop can see. */
-  async saveBell(p: Preorder, buyer: string, endpoint: string) {
+  /** Where to notify a buyer, or the shop (`SELLER`). Kept apart from what the shop can see. */
+  async saveBell(p: Preorder, who: string, to: Reach) {
     const at = this.#at("bells", p.id);
-    await this.store.setIn(at, buyer, this.secrets.lock(endpoint, `${at}:${buyer}`), gone(p));
+    await this.store.setIn(at, who, this.secrets.lock(to, `${at}:${who}`), gone(p));
     await this.#follow(p.id);
   }
-  async bell(id: bigint, buyer: string) {
+  async bells(id: bigint) {
     const at = this.#at("bells", id);
-    const locked = await this.store.getIn(at, buyer);
-    return locked && this.secrets.unlock<string>(locked, `${at}:${buyer}`);
+    const all = Object.entries(await this.store.all(at)).map(([who, locked]): [string, Reach] => {
+      const to = this.secrets.unlock<Reach | string>(locked, `${at}:${who}`);
+      // Ones saved before 24 Dec 2026 are only an address.
+      return [who, typeof to === "string" ? { endpoint: to } : to];
+    });
+    return new Map(all);
   }
-  async removeBell(id: bigint, buyer: string) {
-    await this.store.removeIn(this.#at("bells", id), buyer);
+  async removeBell(id: bigint, who: string) {
+    await this.store.removeIn(this.#at("bells", id), who);
   }
   async people(id: bigint) {
     const { [SELLER]: seller, ...buyers } = await this.store.all(this.#at("people", id));

@@ -1,6 +1,10 @@
+import { after } from "next/server";
+import { tapEach } from "@/lib/server/follow";
 import { checkNews, Refused } from "@/lib/server/forms";
 import { answers, idOf, notTooMany, preorder, read, say, sellerOnly, whoIs, type Route } from "@/lib/server/http";
-import { shelf } from "@/lib/server/setup";
+import { said } from "@/lib/server/notices";
+import { bell, shelf } from "@/lib/server/setup";
+import { SELLER } from "@/lib/server/shelf";
 
 /** What the shop has told its buyers so far, newest first. Anyone can read it. */
 export const GET = answers(async (_request, context: Route) => say(await shelf().news(await idOf(context))));
@@ -17,6 +21,11 @@ export const POST = answers(async (request, context: Route) => {
   const p = await preorder(id);
   sellerOnly(p, me);
   if (p.status !== "Open") throw new Refused(409, "You’ve said they’re delivered or it’s over, so there are no more updates.");
-  if (!(await shelf().addNews(p, words, Date.now() / 1000))) throw new Refused(409, "That’s as many updates as one preorder can have.");
+  const now = Date.now() / 1000;
+  if (!(await shelf().addNews(p, words, now))) throw new Refused(409, "That’s as many updates as one preorder can have.");
+  after(async () => {
+    const buyers = [...(await shelf().bells(p.id)).keys()].filter((who) => who !== SELLER);
+    await tapEach({ shelf: shelf(), ring: bell().ring }, p, buyers, said(p, words, now), now);
+  });
   return say({ ok: true });
 });

@@ -8,7 +8,7 @@ import { market, onlyHere, openMine, sorry, topUp, useBalance, useRefunded } fro
 import { dollars, needed, type Preorder, secondAsk, taking } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
-import { bellState, myDelivery, nudge, saveDelivery, session, turnOnBell, useListing, useReady, useSizes, whenSent } from "@/lib/shop";
+import { myDelivery, nudge, saveDelivery, session, useListing, useReady, useSizes, whenSent } from "@/lib/shop";
 import {
   BLANK,
   DeliveryForm,
@@ -24,6 +24,7 @@ import {
 import { Fingerprint } from "./fingerprint";
 import { Board } from "./board";
 import { ItemBanner, ItemLine, YourOrder } from "./item";
+import { BellButton, useBell } from "./bell";
 import { News } from "./news";
 import { Parcel } from "./parcels";
 import { ShopMoney } from "./trail";
@@ -616,22 +617,11 @@ function Waiting({
 
 /** Being picked is easy to miss, so offer to tell them, and be straight when we can't. */
 function Remind({ p, me, told, now }: { p: Preorder; me: Person; told: Told; now: number }) {
-  const { email, bell } = useReady();
-  const [state, setState] = useState(() => bellState(p.id, me));
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-  async function turnOn(key: string) {
-    setBusy(true);
-    setProblem("");
-    try {
-      await turnOnBell(me, p.id, key);
-      setState(bellState(p.id, me));
-    } catch (e) {
-      setProblem(e instanceof DOMException ? "This browser couldn’t turn notifications on. You can still look here." : sorry(e));
-    }
-    setBusy(false);
+  const { email, bell: key } = useReady();
+  const bell = useBell(p.id, me, key);
+  if (bell.state === "on") {
+    return <p>We’ll notify you here when it goes ahead, when it’s sent, if you’re picked, and how it ends.</p>;
   }
-  if (bell && state === "on") return <p>We’ll send a notification here if you’re picked. Tap it to answer.</p>;
   if (email && told === "email") return <p>We’ll email you if you’re picked. You answer here.</p>;
   const { deliver_by, answer_secs } = p.terms;
   return (
@@ -646,27 +636,18 @@ function Remind({ p, me, told, now }: { p: Preorder; me: Person; told: Told; now
         )}{" "}
         If you’re picked, you have {left(Number(answer_secs), 0)} to answer.
       </p>
-      {bell && state === "off" && (
-        <>
-          <Button look="line" onClick={() => turnOn(bell)} disabled={busy}>
-            {busy ? "One moment…" : "Notify me if I’m picked"}
-          </Button>
-          {problem && <Oops>{problem}</Oops>}
-        </>
-      )}
-      <p>
-        {bell && state === "off"
-          ? null
-          : bell && state === "home-screen"
-          ? "To get a notification on an iPhone, first add Ask Nine to your Home Screen: tap Share, then Add to Home Screen."
-          : bell && state === "blocked"
-          ? "Notifications are blocked for this site, so we can’t remind you. You can allow them in your browser’s settings."
-          : !email
-          ? "We can’t remind you."
-          : told === "address"
-            ? "We can’t remind you without your email. You can add it below."
-            : "We can only remind you if you gave your email."}
-      </p>
+      <BellButton
+        bell={bell}
+        otherwise={
+          !email
+            ? "This browser can’t show notifications, so we can’t remind you."
+            : told === "address"
+              ? "We can’t remind you without your email. You can add it below."
+              : "We can only remind you if you gave your email."
+        }
+      >
+        Notify me about my order
+      </BellButton>
     </>
   );
 }
