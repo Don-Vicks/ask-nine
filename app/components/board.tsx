@@ -157,18 +157,20 @@ export function Board({ p, you, full = false }: { p: Preorder; you?: number | nu
       <div className={full ? "min-h-0 flex-1" : ""}>
         {crowd ? <Places taken={orders} places={seats} /> : <Tiles tiles={tiles} you={you} alt={title} fill={full} />}
       </div>
-      <MoneyTrack
-        at={at}
-        light={over}
-        amount={`${dollars(amount)} each`}
-        shop={
-          ahead && t.upfront > 0n && status !== "Refunded"
-            ? status === "Paid"
-              ? `And ${dollars(t.upfront)} before`
-              : `Has ${dollars(t.upfront)} each`
-            : undefined
-        }
-      />
+      {(orders > 0 || status !== "Refunded") && (
+        <MoneyTrack
+          at={at}
+          light={over}
+          amount={`${dollars(amount)} each`}
+          shop={
+            ahead && t.upfront > 0n && status !== "Refunded"
+              ? status === "Paid"
+                ? `And ${dollars(t.upfront)} before`
+                : `Has ${dollars(t.upfront)} each`
+              : undefined
+          }
+        />
+      )}
     </section>
   );
 }
