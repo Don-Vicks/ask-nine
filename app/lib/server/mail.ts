@@ -1,7 +1,7 @@
 // The emails. Each one says what happened and what to do, if anything. None of
 // them says where anyone lives, or tells a shop who was asked.
 import { dollars, type Preorder } from "../market.ts";
-import { when } from "../words.ts";
+import { outcome, when } from "../words.ts";
 
 export type Letter = { to: string; subject: string; text: string };
 /** `once` stays the same when the same letters are tried again. */
@@ -52,7 +52,7 @@ const said = (p: Preorder) => `${p.yes} of the ${p.yes + p.no} buyers who answer
 function why(p: Preorder) {
   if (p.orders < p.terms.minimum) return "Not enough people ordered, so it didn’t go ahead.";
   if (!p.batches) return "The shop called it off, or didn’t deliver in time.";
-  return `Only ${said(p)}.`;
+  return `${outcome(p)}.`;
 }
 
 export const askedLetter = letter((p, item, shop, link) => [

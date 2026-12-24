@@ -114,8 +114,10 @@ test("a seller hears how it's going, and is called on only to deliver", () => {
     [preorder({}, tooLate), "It wasn’t delivered in time. Buyers get their held money back.", false],
     [preorder({ ...asking, split: true }), "More buyers are being asked if it came. Results after Sat 19 Dec, 18:40.", false],
     [preorder({ status: "Paid", yes: 8, no: 1 }), "8 of 9 said it came. You got the held $700.", false],
-    [preorder({ status: "Refunded", yes: 1, no: 8 }), "Only 1 of 9 said it came. Buyers get their held money back.", false],
-    [preorder({ status: "Refunded" }), "It didn’t go ahead. Buyers get their money back.", false],
+    [preorder({ status: "Refunded", batches: 1, yes: 1, no: 8 }), "Only 1 of the 9 buyers who answered said it came. Buyers get their held money back.", false],
+    [preorder({ status: "Refunded", batches: 1, yes: 5, no: 0 }), "Only 5 answered, and it takes 7. Buyers get their held money back.", false],
+    [preorder({ status: "Refunded", batches: 0 }), "It wasn’t delivered. Buyers get their held money back.", false],
+    [preorder({ status: "Refunded", orders: 4 }), "It didn’t go ahead. Buyers get their money back.", false],
   ];
   for (const [p, text, act] of says) {
     const line = saleLine(p, now, "UTC");
@@ -138,12 +140,14 @@ test("how a shop's other preorders went, in one line", () => {
 test("a preorder at a glance, for someone who's just opened the link", () => {
   const at = (change: Partial<Preorder>) => glance(preorder(change), Number(preorder().terms.order_by) - 60);
   const { places, minimum } = preorder().terms;
-assert.match(at({ orders: 0 }), new RegExp(`^Goes ahead at ${minimum} orders, by .*held until buyers say it came\\.$`));
+  assert.match(at({ orders: 0 }), new RegExp(`^Goes ahead at ${minimum} orders, by .*held until buyers say it came\\.$`));
   assert.doesNotMatch(at({ orders: 1 }), /1 of/);
   assert.match(at({ orders: places }), /It’s being made\.$/);
   assert.match(at({ status: "Asking", orders: places, batches: 1 }), /being asked if theirs came/);
   assert.match(at({ status: "Paid", orders: places, batches: 1, yes: 8, no: 1 }), /^8 of 9 buyers said it came, so the shop was paid/);
-  assert.match(at({ status: "Refunded", orders: places, batches: 1, yes: 0, no: 9, refund: 50n * DOLLAR }), /^0 of 9 .* every buyer gets \$50 back\.$/);
+  assert.match(at({ status: "Refunded", orders: places, batches: 1, yes: 0, no: 9, refund: 50n * DOLLAR }), /^None of the 9 .* every buyer gets \$50 back\.$/);
+  assert.match(at({ status: "Refunded", orders: places, batches: 1, yes: 5, no: 0, refund: 35n * DOLLAR }), /^Only 5 answered, and it takes 7, so every buyer gets \$35 back\.$/);
+  assert.match(at({ status: "Refunded", orders: places, batches: 1, refund: 35n * DOLLAR }), /^Nobody answered, and it takes 7/);
   assert.match(at({ status: "Refunded", orders: 3, batches: 0, refund: 50n * DOLLAR }), /^It didn’t go ahead/);
   assert.match(at({ status: "Refunded", orders: places, batches: 0, refund: 35n * DOLLAR }), /^The shop didn’t deliver/);
 });

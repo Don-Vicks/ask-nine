@@ -2,6 +2,7 @@
 // own time zone.
 import { dollars, type Preorder, type Terms } from "./market.ts";
 import { naira } from "./naira.ts";
+import { FEWEST_ANSWERS } from "./rules.ts";
 import type { Listing } from "./shop.ts";
 
 type Time = bigint | number;
@@ -96,6 +97,13 @@ export function orderLine(p: Preorder, mine: Mine, now: number, zone?: string): 
     : { text: `You’re getting ${dollars(p.refund)} back. Open this to collect it.`, act: true };
 }
 
+/** Why buyers were refunded, as the start of a sentence, once they'd been asked. */
+export function outcome(p: Preorder) {
+  const answers = p.yes + p.no;
+  if (answers < FEWEST_ANSWERS) return `${answers ? `Only ${answers}` : "Nobody"} answered, and it takes ${FEWEST_ANSWERS}`;
+  return `${p.yes ? `Only ${p.yes}` : "None"} of the ${answers} buyers who answered said it came`;
+}
+
 /** Where a preorder has got to, for someone who's just opened its link. */
 export function glance(p: Preorder, now: number, zone = "Africa/Lagos"): string {
   const { terms: t } = p;
@@ -103,7 +111,7 @@ export function glance(p: Preorder, now: number, zone = "Africa/Lagos"): string 
   const said = `${p.yes} of ${p.yes + p.no} buyers said it came`;
   if (p.status === "Paid") return `${said}, so the shop was paid the ${dollars(locked * BigInt(p.orders))} that was held.`;
   if (p.status === "Refunded") {
-    const why = p.batches ? said : p.orders < t.minimum ? "It didn’t go ahead" : "The shop didn’t deliver";
+    const why = p.batches ? outcome(p) : p.orders < t.minimum ? "It didn’t go ahead" : "The shop didn’t deliver";
     return `${why}, so every buyer gets ${dollars(p.refund)} back.`;
   }
   if (p.status !== "Open") return "The shop says it’s delivered. Buyers picked at random are being asked if theirs came.";
@@ -195,9 +203,8 @@ export function saleLine(p: Preorder, now: number, zone?: string): Line {
   if (p.status === "Paid") {
     return { text: `${p.yes} of ${p.yes + p.no} said it came. You got the held ${dollars((t.price - t.upfront) * BigInt(p.orders))}.` };
   }
-  return p.yes + p.no
-    ? { text: `Only ${p.yes} of ${p.yes + p.no} said it came. Buyers get their held money back.` }
-    : { text: "It didn’t go ahead. Buyers get their money back." };
+  if (p.orders < t.minimum) return { text: "It didn’t go ahead. Buyers get their money back." };
+  return { text: `${p.batches ? outcome(p) : "It wasn’t delivered"}. Buyers get their held money back.` };
 }
 
 /** From "it's delivered" to the result. */
