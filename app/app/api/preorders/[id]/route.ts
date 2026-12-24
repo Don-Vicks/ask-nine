@@ -17,6 +17,7 @@ export const PUT = answers(async (request, context: Route) => {
   const { photo, email, ...said } = checkListing(await read(request, PHOTO_BYTES * 1.4 + 8192));
   const p = await preorder(id);
   sellerOnly(p, me);
+  if (p.status === "Paid" || p.status === "Refunded") throw new Refused(409, "This one has finished, so nothing about it can change.");
   const before = await shelf().listing(id);
   const { description } = said;
   const sizes = said.sizes ?? before?.sizes ?? [];
