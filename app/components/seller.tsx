@@ -215,7 +215,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
     !listing?.photo && !fixed(p, listing) && "a photo",
     !listing?.delivery && !fixed(p, listing) && "who pays for delivery",
     !listing?.contact && "how to reach you",
-  ].filter(Boolean);
+  ].filter((m) => m !== false);
 
   if (view === "edit") return <EditListing p={p} me={me} back={() => setView("orders")} />;
   if (view === "news") return <PostNews p={p} me={me} practice={practice} back={() => setView("orders")} />;
@@ -282,7 +282,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
       {!practice && <ShopBell p={p} me={me} />}
       {store && !practice && known && missing.length > 0 && (
         <p>
-          <b>Buyers can’t see {missing.join(" or ")} yet.</b> Add {missing.length > 1 ? "them" : "it"} below.
+          <b>Buyers can’t see {new Intl.ListFormat("en-GB", { type: "disjunction" }).format(missing)} yet.</b> Add {missing.length > 1 ? "them" : "it"} below.
         </p>
       )}
       <News p={p} />
