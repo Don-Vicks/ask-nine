@@ -747,14 +747,25 @@ function Waiting({
     );
   }
   const overdue = now > Number(t.deliver_by);
+  const here = !practice && !!peek?.mine?.arrived;
   return (
     <Screen top={top} actions={actions}>
       <h1 className="text-[34px]">
-        {overdue ? "It’s running late" : late || p.orders === t.places ? "It’s being made" : "It’s going ahead"}
+        {here
+          ? "It’s here"
+          : overdue
+            ? "It’s running late"
+            : sent
+              ? "It’s on its way"
+              : late || p.orders === t.places
+                ? "It’s being made"
+                : "It’s going ahead"}
       </h1>
       {noAddress}
       <p>
-        {overdue
+        {here
+          ? "When the shop says everyone’s has come, nine buyers are asked if it did. You might be one."
+          : overdue
           ? `It should have arrived by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, you get ${dollars(locked + t.bond)} back.`
           : `It should arrive by ${day(t.deliver_by)}. Then nine buyers are asked if it came. You might be one.`}
       </p>
