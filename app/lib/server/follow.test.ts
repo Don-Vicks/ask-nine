@@ -76,8 +76,8 @@ async function setUp(change: Partial<Preorder> = {}) {
       refundNext: async () => 0,
     },
   };
-  const run = () =>
-    follow(server, p.id, time.now + 180, () => time.now, async (secs) => void (time.now += secs));
+  const run = (orders = 0) =>
+    follow(server, p.id, time.now + 180, { orders, now: () => time.now, wait: async (secs) => void (time.now += secs) });
   const to = () => sent.map((s) => s.to).sort();
   return { p, time, shelf, sent, rung, server, run, to };
 }
@@ -162,6 +162,22 @@ test("the shop hears about each stage once, from the first order to the end", as
   assert.deepEqual(await heard({ status: "Asking", batches: 1, asked: [2], closes: BigInt(START + 12 * 86_400) }), []);
   assert.deepEqual(await heard({ batches: 2 }), ["It’s close, so more buyers are being asked"]);
   assert.deepEqual(await heard({ status: "Paid", yes: 8, no: 1 }), ["You’ve been paid $735"]);
+});
+
+test("an order that Stellar is slow to show is waited for, but not for long", async () => {
+  const { p, time, shelf, server, rung, run } = await setUp({ orders: 0 });
+  await shelf.saveBell(p, SELLER, { endpoint: "the shop" });
+  const look = server.market.preorder;
+  let looks = 0;
+  server.market.preorder = async (id) => {
+    if (++looks === 3) p.orders = 1;
+    return look(id);
+  };
+  await run(1);
+  assert.deepEqual(rung.map((r) => r.title), ["1 person has ordered your Rain jacket"]);
+  const before = time.now;
+  await run(1000);
+  assert.ok(time.now - before < 10);
 });
 
 test("every buyer hears it's going ahead and how it ended, but not what they've just seen", async () => {

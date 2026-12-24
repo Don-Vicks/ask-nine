@@ -25,9 +25,22 @@ const MISSES = 5;
 const clock = () => Date.now() / 1000;
 const pause = (secs: number) => new Promise((r) => setTimeout(r, secs * 1000));
 
-/** Follows one preorder until nothing's due soon, or `until` comes. */
-export async function follow(server: Server, id: bigint, until: number, now = clock, wait = pause) {
+/**
+ * Follows one preorder until nothing's due soon, or `until` comes. `orders` is how many
+ * there should be by now: parts of Stellar can be a few seconds behind what someone's just done.
+ */
+export async function follow(
+  server: Server,
+  id: bigint,
+  until: number,
+  { orders = 0, now = clock, wait = pause }: { orders?: number; now?: () => number; wait?: (secs: number) => Promise<unknown> } = {},
+) {
   const { market, shelf } = server;
+  for (let tries = 0; tries < 4; tries++) {
+    const p = await market.preorder(id);
+    if (!p || p.orders >= orders) break;
+    await wait(1.5);
+  }
   for (let misses = 0; misses < MISSES && now() < until; ) {
     const p = await market.preorder(id);
     if (!p) return;

@@ -158,8 +158,12 @@ export type News = { at: number; words: string };
 export const getNews = (id: bigint) => call<News[]>(`/preorders/${id}/news`);
 export const postNews = (me: Person, id: bigint, words: string) =>
   as<{ ok: true }>(me, `/preorders/${id}/news`, "POST", { words });
-/** Tells the server something may have changed. It looks on Stellar itself, then emails whoever's waiting. */
-export const nudge = (id: bigint) => call<{ ok: true }>(`/preorders/${id}/nudge`, { method: "POST" }).catch(() => null);
+/**
+ * Tells the server something may have changed. It looks on Stellar itself, then tells whoever's
+ * waiting. `orders` is how many it should see by now: parts of Stellar can be a few seconds behind.
+ */
+export const nudge = (id: bigint, orders = 0) =>
+  call<{ ok: true }>(`/preorders/${id}/nudge`, { method: "POST", body: JSON.stringify({ orders }) }).catch(() => null);
 
 /** What our server can do. `known` is false until it has answered, or failed to. */
 export function useReady() {

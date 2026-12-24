@@ -371,8 +371,8 @@ function Pay({
       if (details) {
         setBusy("Paid. Sending the shop your address…");
         await send(p.id, me, details).catch(() => {});
-        nudge(p.id);
       }
+      if (!practice) nudge(p.id, place);
       client.setQueryData(["place", String(p.id), me.address, true], place);
       if (runs[String(p.id)]?.practice) saveRun(p.id, { fillTo: t.places });
     } catch (e) {
