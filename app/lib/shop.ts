@@ -140,8 +140,11 @@ export const getDeliveries = (me: Person, id: bigint) => as<Delivery[]>(me, `/pr
 /** Tells the server something may have changed. It looks on Stellar itself, then emails whoever's waiting. */
 export const nudge = (id: bigint) => call<{ ok: true }>(`/preorders/${id}/nudge`, { method: "POST" }).catch(() => null);
 
-export const useReady = () =>
-  useQuery({ queryKey: ["ready"], queryFn: ready, staleTime: Infinity, retry: false }).data ?? { store: false, email: false, bell: null };
+/** What our server can do. `known` is false until it has answered, or failed to. */
+export function useReady() {
+  const q = useQuery({ queryKey: ["ready"], queryFn: ready, staleTime: Infinity, retry: false });
+  return { ...(q.data ?? { store: false, email: false, bell: null }), known: !q.isPending };
+}
 export const useListing = (id: bigint) =>
   useQuery({
     queryKey: ["listing", String(id)],

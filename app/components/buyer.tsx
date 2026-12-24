@@ -155,7 +155,8 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       Back to your side
     </ButtonLink>
   ) : (
-    <Button onClick={start} disabled={!!stop || looking || opening}>
+    // Until our server answers, we don't know whether to ask where to send it.
+    <Button onClick={start} disabled={!!stop || looking || opening || !(ready.known || practice)}>
       {opening ? "One moment…" : (stop ?? `Preorder for ${dollars(t.price)}`)}
     </Button>
   );
