@@ -94,22 +94,25 @@ export default function Landing() {
           <div className="mt-8 grid gap-4 sm:mt-12 md:grid-cols-2 md:gap-5">
             <Risk
               when="Buyers pay first"
-              big="₦850,000"
-              source="Dubawa, August 2025"
-              href="https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/"
+              big="“…collected clothes for sewing but failed to deliver them”"
+              sources={[["MSME Africa, November 2026", "https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/"], ["Dubawa, August 2025", "https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/"]]}
             >
-              Three Lagos buyers told fact-checkers they lost this much between them. They paid online sellers, and
-              nothing came. Then the sellers stopped answering.
+              <p>
+                In November 2026 Lagos’s consumer agency told people they can report tailors who do this. It also hears
+                about artisans who take payment and leave the work.
+              </p>
+              <p className="mt-3 text-[15px] text-white/75">
+                It happens online too. Three Lagos buyers told fact-checkers they lost ₦850,000 between them, for a
+                laptop and two sofas.
+              </p>
             </Risk>
             <Risk
               when="Buyers pay on delivery"
               big="“…expecting his salary yesterday and it hasn’t come”"
-              source="Nairametrics, June 2025"
-              href="https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/"
-              quote
+              sources={[["Nairametrics, June 2025", "https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/"]]}
             >
-              What a buyer says on delivery day, according to Konga’s chief operating officer. By then a small shop has
-              bought the fabric and sewn it.
+              What a buyer says on delivery day, according to the chief operating officer of a big Nigerian online
+              store. By then a small shop has bought the fabric and sewn it.
             </Risk>
           </div>
           <div className="mt-4 grid items-center gap-7 rounded-[32px] bg-sun p-7 sm:p-12 md:mt-5 md:grid-cols-[1.5fr_1fr] md:gap-12">
@@ -277,17 +280,19 @@ function Step({ n, title, art, flip, children }: { n: number; title: string; art
 }
 
 /** What goes wrong today, with where we read it. */
-function Risk({ when, big, quote, source, href, children }: { when: string; big: string; quote?: boolean; source: string; href: string; children: ReactNode }) {
+function Risk({ when, big, sources, children }: { when: string; big: string; sources: [string, string][]; children: ReactNode }) {
   return (
     <div className="flex flex-col rounded-[32px] bg-ink p-7 text-white sm:p-10">
       <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-sun sm:text-[20px]">{when}</h3>
-      <p className={`mt-4 font-semibold tracking-[-0.045em] ${quote ? "text-[32px] leading-[1.06] sm:text-[42px]" : "text-[62px] leading-none sm:text-[92px]"}`}>
-        {big}
-      </p>
-      <p className="mb-6 mt-5 max-w-[460px] text-[17px] text-white/85 sm:text-[18px]">{children}</p>
-      <a href={href} target="_blank" rel="noreferrer" className="mt-auto inline-flex min-h-11 items-center self-start text-[15px] text-white/75 underline underline-offset-4">
-        {source}
-      </a>
+      <p className="mt-4 text-[32px] font-semibold leading-[1.06] tracking-[-0.045em] sm:text-[42px]">{big}</p>
+      <div className="mb-6 mt-5 max-w-[460px] text-[17px] text-white/85 sm:text-[18px]">{children}</div>
+      <div className="mt-auto flex flex-wrap gap-x-6">
+        {sources.map(([name, href]) => (
+          <a key={href} href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-[15px] text-white/75 underline underline-offset-4">
+            {name}
+          </a>
+        ))}
+      </div>
     </div>
   );
 }
