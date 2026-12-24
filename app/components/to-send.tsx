@@ -3,6 +3,7 @@
 // Who gets what: the shop's list once orders have closed. It goes by name and
 // never by place number, so it can't show the shop who was picked to answer.
 import { useState } from "react";
+import { contactLink, readNumber } from "@/lib/contact";
 import type { Preorder } from "@/lib/market";
 import { sorry } from "@/lib/live";
 import { PRETEND_SIZES } from "@/lib/pretend";
@@ -14,7 +15,7 @@ import { Button, day, Note, Oops, Screen, Small } from "./ui";
 
 export function ToSend({
   p,
-  parcels: { list: given, tick },
+  parcels: { list: given, here, tick },
   practice,
   back,
 }: {
@@ -25,7 +26,8 @@ export function ToSend({
 }) {
   const saved = useSizes(p.id).sizes;
   const sizes = practice ? PRETEND_SIZES : saved;
-  const list = given ?? [];
+  // The ones who say theirs hasn't come need the shop first.
+  const list = [...(given ?? [])].sort((a, b) => Number(b.late) - Number(a.late));
   // Once buyers are being asked, it's only there to look things up.
   const open = p.status === "Open";
   const [saving, setSaving] = useState<string[]>([]);
@@ -84,6 +86,7 @@ export function ToSend({
         {!open ? "Who ordered" : waiting.length === list.length ? "Who to send them to" : `${list.length - waiting.length} of ${p.orders} sent`}
       </h1>
       {practice && <p>These are made-up buyers. Yours would be here once orders close.</p>}
+      <Arrived p={p} list={list} here={here} />
       {missing > 0 && open && (
         <Note>
           <p>
@@ -119,12 +122,9 @@ export function ToSend({
             <span className="min-w-0 flex-1 break-words">
               <b>{d.name}</b>
               {d.sent && <span className="text-[15px] text-soft"> · sent {day(BigInt(d.sent))}</span>}
+              {d.late && <span className="block font-semibold text-tom">Not yet: they say it hasn’t come</span>}
               <span className="block whitespace-pre-line">{d.address}</span>
-              {d.phone && (
-                <a href={`tel:${d.phone.replace(/[^\d+]/g, "")}`} className="block underline">
-                  {d.phone}
-                </a>
-              )}
+              {d.phone && <Reach p={p} phone={d.phone} />}
             </span>
             {d.size && <span className="shrink-0 rounded-[10px] bg-wall px-3 py-1 font-semibold">{d.size}</span>}
           </li>
@@ -140,7 +140,38 @@ export function ToSend({
   );
 }
 
-function CuttingList({ sizes, list }: { sizes: string[]; list: Delivery[] }) {
+/** How many say theirs has come. Only ever a total: a shop mustn't lean on anyone over it. */
+export function Arrived({ p, list, here }: { p: Preorder; list: Parcel[]; here: number }) {
+  const late = list.filter((d) => d.late).length;
+  if (!here && !late) return null;
+  return (
+    <p>
+      <b>
+        {here} of {p.orders} say theirs came.
+      </b>
+      {late > 0 && ` ${late} ${late === 1 ? "says it hasn’t" : "say it hasn’t"} yet.`}
+    </p>
+  );
+}
+
+function Reach({ p, phone }: { p: Preorder; phone: string }) {
+  const chat = contactLink(readNumber(phone), `Hi, this is ${p.terms.shop} about your ${p.terms.item}.`);
+  const link = "inline-flex min-h-11 items-center underline underline-offset-4";
+  return (
+    <span className="flex flex-wrap gap-x-5">
+      <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className={link}>
+        {phone}
+      </a>
+      {chat && (
+        <a href={chat.href} target="_blank" rel="noreferrer" className={`${link} font-semibold`}>
+          Message on WhatsApp
+        </a>
+      )}
+    </span>
+  );
+}
+
+export function CuttingList({ sizes, list }: { sizes: string[]; list: Delivery[] }) {
   const unknown = list.filter((d) => !d.size).length;
   return (
     <section aria-labelledby="to-make">

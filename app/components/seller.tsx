@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
@@ -10,15 +10,17 @@ import { FEWEST_ANSWERS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
 import { contactProblem, readContact } from "@/lib/contact";
 import { readSizes, sizesProblem } from "@/lib/sizes";
-import { pretendParcels } from "@/lib/pretend";
-import { getDeliveries, type Listing, markSent, nudge, type Parcel, photoUrl, saidWho, saveListing, useListing, useReady, useSizes } from "@/lib/shop";
+import { PRETEND_SIZES, pretendParcels } from "@/lib/pretend";
+import { getDeliveries, type Listing, markSent, nudge, type Parcels as Parcelled, photoUrl, saidWho, saveListing, useListing, useReady, useSizes } from "@/lib/shop";
+import { pitch } from "@/lib/words";
 import { BellButton, useBell } from "./bell";
+import { type DeliversDraft, DeliversInput, deliversProblem, readDelivers } from "./choice";
 import { ItemLine } from "./item";
 import { Board } from "./board";
 import { PickEnding } from "./practice";
 import { News, PostNews } from "./news";
-import { ContactInput, DescriptionInput, PhotoInput, SizesInput } from "./photo-input";
-import { ToSend } from "./to-send";
+import { ContactInput, DescriptionInput, GuideInput, PhotoInput, SizesInput } from "./photo-input";
+import { Arrived, CuttingList, ToSend } from "./to-send";
 import { ShopMoney } from "./trail";
 import { answers, Counting, Drawing, isSoon, Rule, Tally, Went } from "./results";
 import { Button, ButtonLink, day, Held, left, Note, Oops, quietLink, Row, Screen, Small, useNow, useTop, when } from "./ui";
@@ -90,7 +92,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
         top={[<ItemLine key="item" p={p} />]}
         actions={
           <>
-            {!practice && <ButtonLink href="/sell">Start another preorder</ButtonLink>}
+            {!practice && <SellAgain p={p} />}
             <Link href={`/p/${p.id}/draw`} className={quietLink}>
               Check who was picked
             </Link>
@@ -119,7 +121,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
       top={[<ItemLine key="item" p={p} />]}
       actions={
         <>
-          {!practice && <ButtonLink href="/sell">Start another preorder</ButtonLink>}
+          {!practice && <SellAgain p={p} />}
           <Link href={`/p/${p.id}/draw`} className={quietLink}>
             Check who was picked
           </Link>
@@ -152,6 +154,15 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   );
 }
 
+const SellAgain = ({ p }: { p: Preorder }) => (
+  <>
+    <ButtonLink href={`/sell?again=${p.id}`}>Sell this again</ButtonLink>
+    <Link href="/sell" className={quietLink}>
+      Start a different preorder
+    </Link>
+  </>
+);
+
 /** Called off, or about to be: too few orders, the shop gave up, or time ran out. */
 function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
   const now = useNow();
@@ -163,7 +174,7 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
   return (
     <Screen
       top={[<ItemLine key="item" p={p} />]}
-      actions={!practice && <ButtonLink href="/sell">Start another preorder</ButtonLink>}
+      actions={!practice && <SellAgain p={p} />}
     >
       <h1 className="text-[34px]">
         {late ? "Time ran out" : p.status === "Open" && now > Number(t.order_by) ? "Not enough people ordered" : "It isn’t going ahead"}
@@ -192,6 +203,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
   // Trying it from the buyer's side, there's a switch for this at the top.
   const bothSides = useSaved().runs[String(p.id)]?.seller === "shop";
   const { terms: t } = p;
+  const now = useNow();
   const { store } = useReady();
   const [view, setView] = useState<"orders" | "edit" | "news" | "cancel">("orders");
   const listing = useListing(p.id);
@@ -199,9 +211,11 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
   const more = t.minimum - p.orders;
   const places = t.places - p.orders;
   useTop(view);
-
-  const locked = dollars(t.price - t.upfront);
-  const words = `${t.item}, ${dollars(t.price)}. ${t.upfront ? `${locked} of it` : "All of it"} is held until buyers say it came.`;
+  const missing = [
+    !listing?.photo && !fixed(p, listing) && "a photo",
+    !listing?.delivery && !fixed(p, listing) && "who pays for delivery",
+    !listing?.contact && "how to reach you",
+  ].filter(Boolean);
 
   if (view === "edit") return <EditListing p={p} me={me} back={() => setView("orders")} />;
   if (view === "news") return <PostNews p={p} me={me} practice={practice} back={() => setView("orders")} />;
@@ -211,7 +225,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
       top={[<ItemLine key="item" p={p} />]}
       actions={
         <>
-          <Share p={p} words={words}>
+          <Share p={p} words={pitch(p, listing, now)}>
             Share the link
           </Share>
           <div>
@@ -222,7 +236,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
             )}
             {store && !practice && (
               <button type="button" className={quietLink} onClick={() => setView("edit")}>
-                {fixed(p, listing) ? "Change how buyers reach you" : "Change the photo, sizes or description"}
+                {fixed(p, listing) ? "Change how buyers reach you" : "Change the photo, sizes or delivery"}
               </button>
             )}
             {(store || practice) && p.orders > 0 && (
@@ -266,9 +280,9 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
         </p>
       )}
       {!practice && <ShopBell p={p} me={me} />}
-      {store && !practice && known && !listing?.contact && (
+      {store && !practice && known && missing.length > 0 && (
         <p>
-          <b>Buyers can’t message you yet.</b> Add your WhatsApp or Instagram below.
+          <b>Buyers can’t see {missing.join(" or ")} yet.</b> Add {missing.length > 1 ? "them" : "it"} below.
         </p>
       )}
       <News p={p} />
@@ -278,7 +292,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
 }
 
 /** Opens a phone's share menu. A computer's is mostly things nobody uses, so there it copies. */
-function Share({ p, words, copyWords, children }: { p: Preorder; words: string; copyWords?: boolean; children: string }) {
+function Share({ p, words, children }: { p: Preorder; words: string; children: string }) {
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -287,7 +301,7 @@ function Share({ p, words, copyWords, children }: { p: Preorder; words: string; 
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       return navigator.share({ title: p.terms.item, text: words, url }).catch(() => {});
     }
-    const copy = copyWords ? `${words} ${url}` : url;
+    const copy = `${words} ${url}`;
     try {
       await navigator.clipboard.writeText(copy);
       setCopied(true);
@@ -311,7 +325,7 @@ function Remind({ p }: { p: Preorder }) {
   const who = p.batches > 1 ? "more of you were" : "nine of you were";
   return (
     <>
-      <Share p={p} copyWords words={`${p.terms.item}: ${who} picked to say if your order came. Check if it’s you:`}>
+      <Share p={p} words={`${p.terms.item}: ${who} picked to say if your order came. Check if it’s you:`}>
         Remind all your buyers
       </Share>
       <Small>Send it to everyone who ordered. Don’t ask who was picked.</Small>
@@ -387,6 +401,8 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
   const [words, setWords] = useState<string>();
   const [photo, setPhoto] = useState<string>();
   const [typed, setTyped] = useState<string>();
+  const [guide, setGuide] = useState<string>();
+  const [delivers, setDelivers] = useState<DeliversDraft>();
   const [reach, setReach] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -394,10 +410,13 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
   const sizes = typed === undefined ? undefined : readSizes(typed);
   const contact = reach === undefined ? undefined : readContact(reach);
   const wrong = sizes && sizesProblem(sizes);
-  const wrongContact = contact && contactProblem(contact);
+  const wrongContact = contact === undefined ? "" : contact ? contactProblem(contact) : listing?.contact ? "Buyers need a way to reach you." : "";
+  const wrongNote = delivers && deliversProblem(delivers);
+  const sized = (sizes ?? listing?.sizes ?? []).length > 0;
 
   async function keep() {
     if (wrong) return document.getElementById("sizes")?.focus();
+    if (wrongNote) return document.getElementById("deliversNote")?.focus();
     if (wrongContact) return document.getElementById("contact")?.focus();
     setBusy(true);
     setProblem("");
@@ -406,6 +425,9 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
         description: (words ?? listing?.description ?? "").trim(),
         photo,
         sizes,
+        // Without sizes there's nothing for it to measure.
+        guide: sizes && !sized ? "" : guide,
+        delivery: delivers && readDelivers(delivers),
         contact,
       });
       await client.invalidateQueries({ queryKey: ["listing", String(p.id)] });
@@ -423,7 +445,7 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button onClick={keep} disabled={busy || [words, photo, typed, reach].every((part) => part === undefined)}>
+          <Button onClick={keep} disabled={busy || [words, photo, typed, guide, delivers, reach].every((part) => part === undefined)}>
             {busy ? "Saving…" : "Save"}
           </Button>
         </>
@@ -432,8 +454,10 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
       <h1 className="text-[32px]">What buyers see</h1>
       {!fixed(p, listing) && (
         <>
-          <SizesInput value={typed ?? listing?.sizes.join(", ") ?? ""} onChange={setTyped} wrong={wrong} />
           <PhotoInput value={photo ?? before} saved={before} onChange={(next) => setPhoto(next || undefined)} />
+          <SizesInput value={typed ?? listing?.sizes.join(", ") ?? ""} onChange={setTyped} wrong={wrong} />
+          {sized && <GuideInput value={guide ?? listing?.guide ?? ""} onChange={setGuide} />}
+          <DeliversInput value={delivers ?? listing?.delivery ?? { included: null, note: "" }} onChange={setDelivers} wrongNote={wrongNote} />
           <DescriptionInput value={words ?? listing?.description ?? ""} onChange={setWords} />
         </>
       )}
@@ -451,16 +475,16 @@ export type Parcels = ReturnType<typeof useParcels>;
 /** The shop's list, and what it takes to open it and tick it off. Kept after they go back. */
 function useParcels(p: Preorder, me: Person, practice: boolean) {
   const run = useSaved().runs[String(p.id)];
-  const [kept, setList] = useState<Parcel[] | null>(null);
+  const [kept, setKept] = useState<Parcelled | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const list = practice ? pretendParcels(p.orders, run?.seller === "shop", run?.sent) : kept;
+  const list = practice ? pretendParcels(p.orders, run?.seller === "shop", run?.sent, run?.size) : (kept?.parcels ?? null);
   /** Saved sign-ins run out, so this may ask for a fingerprint. Says whether it worked. */
   async function load() {
     setBusy(true);
     setProblem("");
     try {
-      if (!practice) setList((await getDeliveries(me, p.id)).parcels);
+      if (!practice) setKept(await getDeliveries(me, p.id));
       return true;
     } catch (e) {
       setProblem(sorry(e));
@@ -476,9 +500,9 @@ function useParcels(p: Preorder, me: Person, practice: boolean) {
       return saveRun(p.id, { sent: Object.fromEntries(at ? [...before, ...refs.map((ref) => [ref, at])] : before) });
     }
     await markSent(me, p.id, refs, sent);
-    setList((l) => l && l.map((d) => (refs.includes(d.ref) ? { ...d, sent: at } : d)));
+    setKept((k) => k && { ...k, parcels: k.parcels.map((d) => (refs.includes(d.ref) ? { ...d, sent: at } : d)) });
   }
-  return { list, busy, problem, load, tick };
+  return { list, here: kept?.here ?? 0, busy, problem, load, tick };
 }
 
 function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practice: boolean; parcels: Parcels }) {
@@ -495,8 +519,16 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
   const last = t.deliver_by + t.grace;
   const late = now > Number(t.deliver_by);
   useTop(view);
+  const saved = useSizes(p.id).sizes;
+  const sizes = practice ? PRETEND_SIZES : saved;
   // Someone with no address on the list hasn't been sent anything either.
-  const unsent = list && !practice ? p.orders - list.filter((d) => d.sent).length : 0;
+  const toGo = list ? p.orders - list.filter((d) => d.sent).length : p.orders;
+  const unsent = list && !practice ? toGo : 0;
+  const lists = store || practice;
+  // Orders have closed by now, so the shop can see its list, if that takes no fingerprint.
+  useEffect(() => {
+    if (store && !practice && !list && saidWho(me)) void parcels.load();
+  }, [store, practice, me.address]);
   const all = dollars(each * BigInt(p.orders));
 
   async function ask() {
@@ -539,6 +571,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
         <p>
           Nine random buyers will be asked. You can only do this once, so wait until they’ve all landed.
         </p>
+        {list && <Arrived p={p} list={list} here={parcels.here} />}
         {unsent > 0 && (
           <Oops>
             {unsent} of {p.orders} {unsent === 1 ? "isn’t" : "aren’t"} ticked as sent. If {unsent === 1 ? "it hasn’t" : "they haven’t"}{" "}
@@ -560,30 +593,34 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
       </Screen>
     );
   }
+  const toSend = (look: "ink" | "line") => (
+    <Button look={look} onClick={async () => (await parcels.load()) && setView("list")} disabled={busy || parcels.busy}>
+      {parcels.busy ? "One moment…" : toGo > 0 && toGo < p.orders ? `See who’s left to send: ${toGo}` : "Sizes and addresses"}
+    </Button>
+  );
+  // It can't be undone, so it isn't the thing to press until everything has gone out.
+  const delivered = (look: "ink" | "line") => (
+    <Button
+      look={look}
+      onClick={async () => {
+        // To say how many aren't ticked off. Not having the list doesn't stop them.
+        if (store && !practice && saidWho(me)) await parcels.load();
+        setView("sure");
+      }}
+      disabled={busy || parcels.busy}
+    >
+      They’ve all been delivered
+    </Button>
+  );
   return (
     <Screen
       top={[<ItemLine key="item" p={p} />]}
-      next={
-        <Button
-          onClick={async () => {
-            // To say how many aren't ticked off. Not having the list doesn't stop them.
-            if (store && !practice && saidWho(me)) await parcels.load();
-            setView("sure");
-          }}
-          disabled={busy || parcels.busy}
-        >
-          They’ve all been delivered
-        </Button>
-      }
+      next={lists && toGo > 0 ? toSend("ink") : delivered("ink")}
       actions={
         <>
           {parcels.problem && <Oops>{parcels.problem}</Oops>}
-          {(store || practice) && (
-            <Button look="line" onClick={async () => (await parcels.load()) && setView("list")} disabled={busy || parcels.busy}>
-              {parcels.busy ? "One moment…" : list?.some((d) => d.sent) ? "See who’s left to send" : "See who to send them to"}
-            </Button>
-          )}
-          {(store || practice) && (
+          {lists && (toGo > 0 ? delivered("line") : toSend("line"))}
+          {lists && (
             <button type="button" className={quietLink} onClick={() => setView("news")} disabled={busy}>
               Post an update for buyers
             </button>
@@ -602,6 +639,8 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
           {dollars(backEach)} back each.
         </p>
       )}
+      {list && <Arrived p={p} list={list} here={parcels.here} />}
+      {list && sizes.length > 0 && <CuttingList sizes={sizes} list={list} />}
       <dl>
         {t.upfront > 0n && <Row big label="Yours now" value={dollars(t.upfront * BigInt(p.orders))} />}
         <Row label="Held until buyers confirm" value={all} note="Yours when buyers say it came" />
@@ -616,7 +655,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
       {!practice && <ShopBell p={p} me={me} />}
       <News p={p} />
       <NextSteps
-        at={0}
+        at={toGo > 0 ? 0 : 1}
         steps={[
           `Make them and send them out by ${day(t.deliver_by)}.`,
           "When everyone has theirs, tap “They’ve all been delivered”.",
