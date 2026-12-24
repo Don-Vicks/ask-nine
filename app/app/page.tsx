@@ -13,6 +13,7 @@ import { closeUp, photo } from "@/lib/photos";
 const wrap = "mx-auto max-w-[1240px] px-5 sm:px-8";
 const section = `${wrap} pt-20 sm:pt-32`;
 const heading = "text-[38px] leading-[1.02] sm:text-[60px]";
+const more = "inline-flex min-h-11 items-center font-semibold text-ink underline";
 
 export default function Landing() {
   return (
@@ -196,36 +197,51 @@ export default function Landing() {
         <section className={`${section} grid gap-6 lg:grid-cols-[1fr_1.7fr] lg:gap-14`}>
           <h2 className={heading}>Questions</h2>
           <div>
+            <Question ask="Who holds the money?">
+              <p>
+                Stellar does. It’s a public network that runs the rules by itself. The shop can’t reach the
+                held money, and neither can we.
+              </p>
+            </Question>
             <Question ask="What stops a shop faking it?">
               <p>
-                Nobody knows which nine will be asked until after the shop says it’s delivered, and nobody sees an
-                answer until time is up. So a shop can’t line up the right people before it says so. It could still
-                try to win them over afterwards, and nothing on Stellar can stop that.
+                Nobody knows which nine will be asked until after the shop says it’s delivered, so it can’t line up the
+                right people before then. It could still try to win them over afterwards, and nothing on Stellar can
+                stop that.
               </p>
               <p>
                 It can put up a bond it loses if buyers say no, and we warn buyers when the shop’s own money paid
                 for orders. At least seven have to answer before it’s paid, so answer if you’re asked.
               </p>
-            </Question>
-            <Question ask="What if the nine don’t agree?">
-              <p>
-                If four, five or six say yes, it’s too close. Up to 12 more buyers are asked, and two in three
-                have to say yes.
-              </p>
+              <Link href="/cheat" className={more}>
+                Try to cheat it yourself
+              </Link>
             </Question>
             <Question ask="Who picks the nine?">
-              <p>
-                A public random number that doesn’t exist until after the shop says “delivered”. Anyone can
-                check it.
-              </p>
-              <Link href="/draw" className="inline-flex min-h-11 items-center font-semibold text-ink underline">
+              <p>Nobody does. A public random number picks them, and anyone can check it.</p>
+              <Link href="/draw" className={more}>
                 Check a draw
               </Link>
             </Question>
-            <Question ask="Who holds the money?">
+            <Question ask="Can I pay in naira?">
               <p>
-                Stellar does. It’s a public network that runs the rules by itself. The shop can’t reach the
-                held money, and neither can we.
+                Not yet. Prices are fixed in dollars, and the naira beside them is only a guide. For now it’s all
+                practice money anyway.
+              </p>
+            </Question>
+            <Question ask="Can I cancel?">
+              <p>
+                Not once you’ve paid. If too few people order, or the shop calls it off before then, you get all of it
+                back. If the shop calls it off later, you get back what was held, and its bond if it put one up.
+              </p>
+            </Question>
+            <Question ask="Can I order two?">
+              <p>Not from one account. It’s one order each, so no account can be picked twice for the same preorder.</p>
+            </Question>
+            <Question ask="Why not half now, half later?">
+              <p>
+                If you already know each other, a deposit is simpler. If you don’t, we think it leaves you both
+                exposed: your half is gone if nothing comes, and the shop has sewn it all if you never pay the rest.
               </p>
             </Question>
             <Question ask="What isn’t covered?">
