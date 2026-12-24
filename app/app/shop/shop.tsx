@@ -199,8 +199,20 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
             It takes at least 7 of the buyers who are asked to answer, or they’re all refunded. So there’s a button to remind
             everyone who ordered, because you won’t know who was picked.
           </Fact>
+          <Fact ask="What does it cost?">
+            Nothing while we’re testing. Later we plan to take 1.5% of what’s released to the shop, and nothing when
+            buyers are refunded.
+          </Fact>
+          <Fact ask="Can buyers pay in naira?">
+            Not yet. Prices are fixed in dollars. Buyers see about what that is in naira, as a guide.
+          </Fact>
           <Fact ask="Is it real money?">
             Not yet. Ask Nine is being tested, so the dollars are practice money, for you and for your buyers.
+          </Fact>
+          <Fact ask="Why not just take a deposit?">
+            If you and your buyers know each other, do. It’s simpler. With people you don’t know, we think a deposit
+            leaves you both exposed. They lose it if nothing comes, and you’ve sewn it all if they never pay the rest.
+            Here every order is paid in full before you start, and buyers know most of it waits.
           </Fact>
         </dl>
         <ButtonLink href="/sell" className="mt-10 sm:w-fit sm:px-8">
