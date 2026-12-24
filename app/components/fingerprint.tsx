@@ -100,6 +100,12 @@ export function Fingerprint({
           ? "You’re inside another app. An account made here stays here, so you might not find your order again. Copy the link and open it in Chrome or Safari."
           : works === false ? "This browser can’t check your fingerprint or your face." : children}
       </p>
+      {!returning && !inApp && (
+        <p>
+          You get a Stellar account of your own, and your money goes in and out of it. There’s no wallet app to
+          install.
+        </p>
+      )}
       {works !== false && <Small>Use your face instead, if that’s how you unlock this device.</Small>}
     </Screen>
   );

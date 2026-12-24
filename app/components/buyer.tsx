@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, onlyHere, openMine, payFor, sorry, topUp, useBalance, usePayment, usePlace, useRefunded, useTrail } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk, taking } from "@/lib/market";
@@ -29,6 +29,7 @@ import { Board } from "./board";
 import { YOU } from "@/lib/pretend";
 import { MessageShop, pill } from "./contact";
 import { ItemBanner, ItemLine, ItemThumb, YouWerePicked } from "./item";
+import { AccountLine } from "./account";
 import { HasItCome, YourOrder } from "./order";
 import { BellButton, useBell } from "./bell";
 import { News } from "./news";
@@ -147,7 +148,7 @@ export function BuyerScreen(props: Props) {
     if (now > Number(p.closes)) return <Counting p={p} you={place} top={top} actions={foot} />;
     return <Asking {...props} {...ways} top={top} now={now} />;
   }
-  return <Ended p={p} place={place} top={top} now={now} practice={practice} foot={foot} />;
+  return <Ended p={p} me={me} place={place} top={top} now={now} practice={practice} foot={foot} />;
 }
 
 // --- Ordering
@@ -500,13 +501,6 @@ function Pay({
           )}
         </>
       }
-      actions={
-        <Small>
-          {balance !== undefined && balance >= t.price
-            ? `Balance after this: ${dollars(balance - t.price)}. Practice money.`
-            : "With practice money. We’ll give you some."}
-        </Small>
-      }
     >
       <h1 className="text-[32px]">Check and pay</h1>
       <div className="flex items-center gap-4">
@@ -519,6 +513,15 @@ function Pay({
       </div>
       <dl>
         <Row big label="You pay" value={dollars(t.price)} note={`About ${naira(t.price)}`} />
+        <Row
+          label="In your Stellar account"
+          value={balance === undefined ? "…" : dollars(balance)}
+          note={
+            balance === undefined || balance >= t.price
+              ? `Practice money.${balance === undefined ? "" : ` ${dollars(balance - t.price)} left after this.`}`
+              : `${practice && onlyHere(me) ? "We opened this for you, in this browser. " : ""}We’ll add practice money when you pay.`
+          }
+        />
         {listing?.delivery && (
           <Row
             label="Delivery"
@@ -702,12 +705,18 @@ function Waiting({
   );
 
   const late = now > Number(t.order_by);
-  const order = <YourOrder p={p} size={size} practice={practice} />;
+  // The key keeps it as it is, open or not, when enough people order and the words around it change.
+  const order = (
+    <Fragment key="order">
+      <AccountLine me={me}>It paid for this. Any refund comes back to it.</AccountLine>
+      <YourOrder p={p} size={size} practice={practice} />
+    </Fragment>
+  );
   const board = (
     <div className="space-y-2.5">
       <Board p={p} you={place} />
       <Small>
-        You’re buyer {place}. The shop doesn’t need that number, so don’t send it, or a picture with the parcels on it.
+        You’re buyer {place}. The shop doesn’t need that number, so don’t send it, or a picture of this page.
       </Small>
     </div>
   );
@@ -1050,6 +1059,7 @@ function DidItCome({
 
 function Ended({
   p,
+  me,
   place,
   top,
   now,
@@ -1057,6 +1067,7 @@ function Ended({
   foot,
 }: {
   p: Preorder;
+  me: Person | null;
   place: number | null;
   top: Top;
   now: number;
@@ -1132,6 +1143,7 @@ function Ended({
         <p>{whyOff(p, now)}</p>
         <Board p={p} you={place} />
         {place && spent && <dl>{spent}</dl>}
+        {me && place && <AccountLine me={me}>{landed ? LANDED : COMING}</AccountLine>}
         {place && <News p={p} />}
       </Screen>
     );
@@ -1150,10 +1162,13 @@ function Ended({
       <Board p={p} you={place} />
       {own && <p>{own}</p>}
       {place ? (
-        <dl>
-          <Row big label={landed ? "Back with you" : "Coming back to you"} value={back} />
-          {spent}
-        </dl>
+        <>
+          <dl>
+            <Row big label={landed ? "Back in your account" : "Coming back to your account"} value={back} />
+            {spent}
+          </dl>
+          {me && <AccountLine me={me}>{landed ? LANDED : COMING}</AccountLine>}
+        </>
       ) : (
         <Went>
           <Row
@@ -1170,6 +1185,9 @@ function Ended({
     </Screen>
   );
 }
+
+const LANDED = "Your refund came back to it.";
+const COMING = "Your refund is on its way back to it.";
 
 const SAID: Record<string, string> = {
   yes: "You said yours came.",
