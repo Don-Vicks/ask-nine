@@ -4,7 +4,8 @@
 import { type ReactNode, useState } from "react";
 import { onlyHere, sorry } from "@/lib/live";
 import { useSaved } from "@/lib/saved";
-import { type Delivery, useReady } from "@/lib/shop";
+import { PRETEND_SIZES } from "@/lib/pretend";
+import { type Delivery, type Listing, useReady } from "@/lib/shop";
 import { Wrong } from "./photo-input";
 import { Button, Oops, Screen, Small } from "./ui";
 
@@ -15,12 +16,13 @@ const LIMITS = { name: 100, address: 400, phone: 30, email: 254 };
 const box =
   "mt-1 block w-full rounded-box border-[1.5px] bg-white px-4 py-3 text-[17px] font-medium outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-/** The same checks as the server, which only sees this once they've paid. */
-function check({ name, address, phone, email, size }: Draft, sizes: string[]) {
+/** The same checks as the server, which only sees this once they've paid. `call` if the rider needs a number. */
+function check({ name, address, phone, email, size }: Draft, sizes: string[], call: boolean) {
   const wrong: Partial<Draft> = {};
   if (sizes.length && !sizes.includes(size)) wrong.size = "Pick your size.";
   if (!name.trim()) wrong.name = "Who’s it for?";
   if (address.trim().length < 5) wrong.address = "Where should it go?";
+  if (call && !phone.trim()) wrong.phone = "Add a number, so the rider can call.";
   if (phone.trim() && !/^\+?[\d\s().-]{5,}$/.test(phone.trim())) wrong.phone = "Check the phone number.";
   if (email.trim() && !/^[\w.!#$%&'*+/=?^`{|}~-]{1,64}@([a-z\d-]+\.)+[a-z]{2,63}$/i.test(email.trim())) wrong.email = "Check the email address.";
   return wrong;
@@ -40,13 +42,13 @@ export function DeliveryForm({
   back,
   submit,
   action,
-  sizes,
+  listing,
   sizeIsFinal = false,
   children,
 }: {
   draft: Draft;
-  /** The ones this shop offers. Empty when there's nothing to choose. */
-  sizes: string[];
+  /** What the shop said about it: its sizes, and whether a rider has to call. */
+  listing: Listing | null;
   /** Orders have closed, and the shop is making the size they picked. */
   sizeIsFinal?: boolean;
   change: (draft: Draft) => void;
@@ -60,7 +62,10 @@ export function DeliveryForm({
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const wrong = check(draft, sizes);
+  const sizes = listing?.sizes ?? [];
+  // Older ones were opened before shops were asked about delivery, and don't need a number.
+  const call = !!listing?.delivery;
+  const wrong = check(draft, sizes, call);
 
   async function go() {
     setTried(true);
@@ -118,7 +123,6 @@ export function DeliveryForm({
     >
       <h1 className="text-[32px]">{sizes.length > 0 && !sizeIsFinal ? "Your size and address" : "Where should it go?"}</h1>
       {children}
-      <p>Only the shop is shown this.</p>
       <form
         id="delivery"
         noValidate
@@ -131,6 +135,7 @@ export function DeliveryForm({
         {sizes.length > 0 && (
           <SizePicker
             sizes={sizes}
+            guide={listing?.guide}
             value={draft.size}
             final={sizeIsFinal && sizes.includes(draft.size)}
             wrong={tried ? wrong.size : undefined}
@@ -138,8 +143,8 @@ export function DeliveryForm({
           />
         )}
         {field("name", "Name", "name")}
-        {field("address", "Full address, with the country", "street-address")}
-        {field("phone", "Phone, for the delivery", "tel", "tel", true)}
+        {field("address", call ? "Address, area, nearest landmark and country" : "Full address, with the country", "street-address")}
+        {call ? field("phone", "Phone or WhatsApp, so the rider can call", "tel", "tel") : field("phone", "Phone, for the delivery", "tel", "tel", true)}
         {ready.email && (
           <div className="space-y-1.5">
             {field("email", "Email", "email", "email", true)}
@@ -147,18 +152,51 @@ export function DeliveryForm({
           </div>
         )}
       </form>
+      <Small>
+        Only the shop is shown this, and only after orders close. We keep it encrypted, and 30 days after the preorder ends
+        nobody can see it here any more. Ask Nine is being tested, so a made-up address is fine.
+      </Small>
+    </Screen>
+  );
+}
+
+/** Practising needs no address, so it's just the size. */
+export function PickSize({ value, back, done }: { value?: string; back: () => void; done: (size: string) => void }) {
+  const [size, setSize] = useState(value ?? "");
+  const [tried, setTried] = useState(false);
+  return (
+    <Screen
+      back={back}
+      actions={
+        <Button
+          onClick={() => {
+            if (size) return done(size);
+            setTried(true);
+            document.getElementById("size")?.focus();
+          }}
+        >
+          Next
+        </Button>
+      }
+    >
+      <h1 className="text-[32px]">Pick your size</h1>
+      <SizePicker sizes={PRETEND_SIZES} value={size} final={false} wrong={tried && !size ? "Pick your size." : undefined} onChange={setSize} />
+      <p>In a real order, this is where you’d say where to send it. Practice skips that.</p>
     </Screen>
   );
 }
 
 function SizePicker({
   sizes,
+  guide,
   value,
   final,
   wrong,
   onChange,
 }: {
   sizes: string[];
+  /** What the sizes measure. */
+  guide?: string;
   value: string;
   final: boolean;
   wrong?: string;
@@ -195,6 +233,7 @@ function SizePicker({
         ))}
       </div>
       {wrong && <Wrong id="size-wrong">{wrong}</Wrong>}
+      {guide && <p className="mt-2 break-words text-[15px]">{guide}</p>}
     </fieldset>
   );
 }

@@ -18,6 +18,7 @@ import {
   keepDraft,
   keepTold,
   onTold,
+  PickSize,
   readDraft,
   readTold,
   type Told,
@@ -168,7 +169,8 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   const { terms: t } = p;
   const locked = t.price - t.upfront;
   const asks = ready.store && !practice;
-  const first = asks ? "details" : "pay";
+  const first = asks ? "details" : practice ? "size" : "pay";
+  // Anyone can open one that gives buyers a minute to answer, so the people it let down miss the question.
   const unsafe = !practice && t.answer_secs < SAFE_SECS;
   const full = p.orders >= t.places && "Every place is taken";
   const late = now > Number(t.order_by) && "Orders have closed";
@@ -218,13 +220,25 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       </Fingerprint>
     );
   }
+  if (step === "size" && me && !selling) {
+    return (
+      <PickSize
+        value={run?.size}
+        back={() => setStep("item")}
+        done={(size) => {
+          saveRun(p.id, { size });
+          setStep("pay");
+        }}
+      />
+    );
+  }
   if (step === "details" && me && !selling) {
     return (
       <DeliveryForm
         draft={details.draft}
         change={details.change}
         back={() => setStep("item")}
-        sizes={sizes}
+        listing={listing}
         action="Next"
         submit={async () => {
           // Shows our server who they are now, so saving this after they've paid
@@ -245,7 +259,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         stop={looking ? "One moment…" : stop}
         practice={practice}
         details={asks ? details : null}
-        back={() => setStep(asks ? "details" : "item")}
+        back={() => setStep(first === "pay" ? "item" : first)}
       />
     );
   }
@@ -552,7 +566,7 @@ function Waiting({
   const asks = !practice && (ready.store || ready.failed);
   const [told, setTold] = useState(() => readTold(p.id, me.address));
   useEffect(() => onTold(() => setTold(readTold(p.id, me.address))), [p.id, me.address]);
-  const { sizes } = useSizes(p.id);
+  const listing = useListing(p.id);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -615,7 +629,7 @@ function Waiting({
           if (has) details.clear();
           setEditing(false);
         }}
-        sizes={sizes}
+        listing={listing}
         sizeIsFinal={has && !taking(p, now)}
         action="Save"
         submit={async () => {
