@@ -106,8 +106,10 @@ export default function Cheat() {
               type="button"
               onClick={() => {
                 run(1);
-                // On a short phone it's partly below the screen.
-                requestAnimationFrame(() => result.current?.scrollIntoView({ block: "nearest" }));
+                // In one column it can be partly below the screen.
+                if (matchMedia("(max-width: 767px)").matches) {
+                  requestAnimationFrame(() => result.current?.scrollIntoView({ block: "nearest" }));
+                }
               }}
               className="mt-3.5 min-h-14 w-full rounded-full bg-ink text-[17px] font-semibold text-white"
             >
