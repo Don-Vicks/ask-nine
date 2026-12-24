@@ -201,7 +201,7 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
 
 function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boolean }) {
   // Trying it from the buyer's side, there's a switch for this at the top.
-  const bothSides = useSaved().runs[String(p.id)]?.seller === "shop";
+  const bothSides = useSaved().runs[String(p.id)]?.seller === "shop" && practice;
   const { terms: t } = p;
   const now = useNow();
   const { store } = useReady();
