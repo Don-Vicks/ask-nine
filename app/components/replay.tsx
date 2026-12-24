@@ -154,7 +154,7 @@ export function ReplayPlayer() {
       </div>
 
       <div className="mt-3 grid gap-x-14 gap-y-4 sm:mt-5 lg:grid-cols-[1.25fr_1fr] lg:grid-rows-[1fr_auto]">
-        <div className={`order-2 flex h-[max(236px,min(400px,calc(100dvh-610px)))] flex-col gap-4 rounded-[28px] p-4 transition-colors duration-500 sm:h-[max(440px,min(600px,calc(100dvh-270px)))] sm:gap-5 sm:rounded-[32px] sm:p-7 lg:order-1 lg:row-span-2 ${tone}`}>
+        <div className={`order-2 flex h-[max(284px,min(400px,calc(100dvh-560px)))] flex-col gap-4 rounded-[28px] p-4 transition-colors duration-500 sm:h-[max(440px,min(600px,calc(100dvh-270px)))] sm:gap-5 sm:rounded-[32px] sm:p-7 lg:order-1 lg:row-span-2 ${tone}`}>
           <div className="min-h-0 flex-1">
             <Tiles fill alt={scene.title} tiles={scene.tiles} />
           </div>
@@ -171,7 +171,7 @@ export function ReplayPlayer() {
               </li>
             ))}
           </ol>
-          <div aria-live="polite" className="mt-1 min-h-[150px] sm:mt-3 sm:min-h-[200px]">
+          <div aria-live="polite" className="mt-1 min-h-[134px] sm:mt-3 sm:min-h-[200px]">
             <h2 className="text-[28px] sm:text-[44px]">{scene.title}</h2>
             <p className="mt-2 max-w-[460px] text-[16px] leading-[1.4] text-soft sm:mt-3 sm:text-[18px]">{scene.what}</p>
             {scene.tx && (
@@ -182,7 +182,7 @@ export function ReplayPlayer() {
           </div>
         </div>
         <div className="order-3">
-          <dl className="mb-4 grid grid-cols-2 gap-2.5">
+          <dl className="mb-3 grid grid-cols-2 gap-2.5 sm:mb-4">
             <PhoneSays name="The shop’s phone" {...scene.phones.shop} />
             <PhoneSays name={scene.phones.buyers.says.startsWith("Did your") ? "Their phones" : "Buyers’ phones"} {...scene.phones.buyers} />
           </dl>
@@ -201,7 +201,7 @@ export function ReplayPlayer() {
               <Icon name="back" size={22} />
             </button>
           </div>
-          <div className="mt-6 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row">
+          <div className="mt-3 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row">
             <ButtonLink href="/try" look={over ? "sun" : "line"}>
               Try it yourself
             </ButtonLink>
@@ -216,7 +216,7 @@ export function ReplayPlayer() {
 }
 
 const PhoneSays = ({ name, says, rings }: Phone & { name: string }) => (
-  <div className="min-h-[92px] rounded-[18px] bg-wall px-3.5 py-3 leading-tight">
+  <div className="min-h-[84px] rounded-[18px] bg-wall px-3.5 py-2.5 leading-tight sm:min-h-[92px] sm:py-3">
     <dt className="flex items-center gap-1.5 text-[13px] text-soft">
       {name}
       {rings && (
@@ -226,6 +226,6 @@ const PhoneSays = ({ name, says, rings }: Phone & { name: string }) => (
         </span>
       )}
     </dt>
-    <dd className="mt-1.5 text-[15px] font-semibold">{says}</dd>
+    <dd className="mt-1 text-[14px] font-semibold sm:text-[15px]">{says}</dd>
   </div>
 );
