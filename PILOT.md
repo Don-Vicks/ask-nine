@@ -13,7 +13,7 @@ A real preorder needs at least 20 orders, so this one won't go ahead, and that's
 
 1. On a phone, open **asknine.vercel.app** and tap **For shops**, then **Practise with pretend buyers**.
 2. Open the preorder we've filled in, and send in the buyers.
-3. Look at **See who to send them to**: the sizes to cut, and the list to tick off. Tick them all.
+3. Tap **Sizes and addresses**: the sizes to cut, and the list to tick off. Tick them all.
 4. Say they've been delivered, choose how many really came, and see how it ends.
 
 ## Part 2: a real listing, and real phones
