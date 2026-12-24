@@ -105,7 +105,7 @@ export const picked = (p: Preorder, now: number) =>
   notice(p, "picked", (by) => [`Did your ${p.terms.item} come?`, `You’ve been picked. Say yes or no by ${by(p.closes)}.`], now);
 
 export const onItsWay = (p: Preorder, now: number) =>
-  notice(p, "sent", (by) => [`Your ${p.terms.item} is on its way`, `The shop says it’s been sent. It should arrive by ${by(p.terms.deliver_by)}.`], now);
+  notice(p, "sent", (by) => [`Your ${p.terms.item} is on its way`, `The shop says it’s been sent.${now < Number(p.terms.deliver_by) ? ` It should arrive by ${by(p.terms.deliver_by)}.` : ""}`], now);
 
 export const said = (p: Preorder, words: string, now: number) =>
   notice(p, `news:${Math.floor(now * 1000)}`, () => [`${p.terms.shop}: ${p.terms.item}`, words], now, "news");
