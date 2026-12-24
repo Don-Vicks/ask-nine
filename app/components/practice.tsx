@@ -134,8 +134,10 @@ export function PracticeControls({ p, run, place, asShop = false }: { p: Preorde
     );
   }
 
+  // Only the first time round: after that they may have been asked already, and it can be just one buyer.
   const canStandIn =
     p.status === "Asking" &&
+    p.batches === 1 &&
     !selling &&
     clock() < Number(p.closes) - 10 &&
     group.sure &&
