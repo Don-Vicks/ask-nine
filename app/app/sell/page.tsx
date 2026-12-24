@@ -196,7 +196,9 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
       setMade(id);
       await tell(id);
     } catch (e) {
-      setProblem(sorry(e));
+      const said = sorry(e);
+      const unsure = !practice && said.startsWith("Stellar is slow right now, so");
+      setProblem(unsure ? "We’re not sure it opened. Try again: if it did, you’ll go to it, and there won’t be a second one." : said);
       setBusy("");
     }
   }
@@ -281,12 +283,7 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
           top={practice ? ["Practice"] : busy ? [""] : undefined}
           actions={
             <>
-              {problem && (
-                <Oops>
-                  {problem}
-                  {!practice && " Trying again is fine: if it did open, we’ll find it instead of opening another."}
-                </Oops>
-              )}
+              {problem && <Oops>{problem}</Oops>}
               <Button icon={practice ? undefined : "finger"} onClick={open} disabled={!!busy}>
                 {busy || "Open for orders"}
               </Button>
