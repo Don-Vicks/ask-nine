@@ -258,6 +258,7 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
       item={terms.item}
       shop={terms.shop}
       photo={form.photo || (practice ? stockPhoto(terms.item, 1400) : null)}
+      own={!!form.photo}
       money={wrong.price || wrong.share ? null : { upfront: terms.upfront, locked }}
     />
   );
@@ -764,17 +765,19 @@ function Preview({
   item,
   shop,
   photo,
+  own,
   money,
 }: {
   item: string;
   shop: string;
   photo: string | null;
+  own: boolean;
   money: { upfront: bigint; locked: bigint } | null;
 }) {
   return (
     <div className="relative h-full bg-sun">
       {photo ? (
-        <img src={photo} alt="" className="h-full w-full object-cover object-top" />
+        <img src={photo} alt="" className={`h-full w-full ${own ? "bg-wall object-contain" : "object-cover object-top"}`} />
       ) : (
         <div className="flex h-[62%] items-center justify-center">
           <Parcel state="shut" className="h-52" />
