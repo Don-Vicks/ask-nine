@@ -404,6 +404,7 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
   const [guide, setGuide] = useState<string>();
   const [delivers, setDelivers] = useState<DeliversDraft>();
   const [reach, setReach] = useState<string>();
+  const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -445,8 +446,8 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button onClick={keep} disabled={busy || [words, photo, typed, guide, delivers, reach].every((part) => part === undefined)}>
-            {busy ? "Saving…" : "Save"}
+          <Button onClick={keep} disabled={busy || preparing || [words, photo, typed, guide, delivers, reach].every((part) => part === undefined)}>
+            {busy ? "Saving…" : preparing ? "One moment…" : "Save"}
           </Button>
         </>
       }
@@ -454,7 +455,7 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
       <h1 className="text-[32px]">What buyers see</h1>
       {!fixed(p, listing) && (
         <>
-          <PhotoInput value={photo ?? before} saved={before} onChange={(next) => setPhoto(next || undefined)} />
+          <PhotoInput value={photo ?? before} saved={before} onChange={(next) => setPhoto(next || undefined)} onBusy={setPreparing} />
           <SizesInput value={typed ?? listing?.sizes.join(", ") ?? ""} onChange={setTyped} wrong={wrong} />
           {sized && <GuideInput value={guide ?? listing?.guide ?? ""} onChange={setGuide} />}
           <DeliversInput value={delivers ?? listing?.delivery ?? { included: null, note: "" }} onChange={setDelivers} wrongNote={wrongNote} />

@@ -41,6 +41,7 @@ export function PhotoInput({
   note,
   wrong,
   onChange,
+  onBusy,
 }: {
   value: string;
   saved?: string;
@@ -49,6 +50,8 @@ export function PhotoInput({
   note?: string;
   wrong?: string;
   onChange: (photo: string) => void;
+  /** While one they've chosen is being prepared, so it isn't left behind. */
+  onBusy?: (busy: boolean) => void;
 }) {
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -57,6 +60,7 @@ export function PhotoInput({
   async function pick(file: File | undefined) {
     if (!file) return;
     setBusy(true);
+    onBusy?.(true);
     setProblem("");
     try {
       onChange(await shrink(file));
@@ -64,6 +68,7 @@ export function PhotoInput({
       setProblem("That picture won’t open here. Try a JPEG or PNG.");
     }
     setBusy(false);
+    onBusy?.(false);
   }
 
   return (

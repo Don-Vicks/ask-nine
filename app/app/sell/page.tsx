@@ -89,6 +89,8 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
   const { me } = useSaved();
   const ready = useReady();
   const [form, setForm] = useState<Form>(practice ? PRACTICE : EMPTY);
+  // A photo takes a moment to prepare, and they may type meanwhile.
+  const latest = useRef(form);
   const [left, setLeft] = useState<Partial<Record<Asked, boolean>>>({});
   const [step, setStep] = useState<"form" | "sign" | "check">("form");
   const [made, setMade] = useState<bigint | null>(null);
@@ -102,7 +104,10 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
   useEffect(() => {
     if (practice) return;
     const typed = draft.read();
-    const fill = (part: Partial<Form>) => setForm((f) => ({ ...f, ...lastShop.read(), ...part }));
+    const fill = (part: Partial<Form>) => {
+      latest.current = { ...latest.current, ...lastShop.read(), ...part };
+      setForm(latest.current);
+    };
     if (!again || typed.again === again) {
       fill(typed);
       return setFetching(false);
@@ -121,7 +126,8 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
     };
   }, [practice, again]);
   function change(part: Partial<Form>) {
-    const next = { ...form, ...part };
+    const next = { ...latest.current, ...part };
+    latest.current = next;
     setForm(next);
     if (!practice) draft.write(next);
   }

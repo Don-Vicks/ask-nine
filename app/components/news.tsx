@@ -40,6 +40,7 @@ export function PostNews({ p, me, practice, back }: { p: Preorder; me: Person; p
   const client = useQueryClient();
   const [words, setWords] = useState("");
   const [photo, setPhoto] = useState("");
+  const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -67,8 +68,8 @@ export function PostNews({ p, me, practice, back }: { p: Preorder; me: Person; p
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button onClick={post} disabled={busy || !words.trim()}>
-            {busy ? "Posting…" : "Post it"}
+          <Button onClick={post} disabled={busy || preparing || !words.trim()}>
+            {busy ? "Posting…" : preparing ? "One moment…" : "Post it"}
           </Button>
           <Small>Anyone with the link can see it, and you can’t take it back.</Small>
         </>
@@ -86,7 +87,7 @@ export function PostNews({ p, me, practice, back }: { p: Preorder; me: Person; p
           onChange={(e) => setWords(e.target.value)}
         />
       </label>
-      {!practice && <PhotoInput value={photo} onChange={setPhoto} />}
+      {!practice && <PhotoInput value={photo} onChange={setPhoto} onBusy={setPreparing} />}
       <News p={p} />
     </Screen>
   );
