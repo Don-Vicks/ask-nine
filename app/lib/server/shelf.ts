@@ -2,7 +2,7 @@
 // preorder contract, so a new contract starts with nothing.
 import { createHash } from "node:crypto";
 import type { Preorder } from "../market.ts";
-import type { Delivery, Listing, Parcel } from "../shop.ts";
+import type { Delivery, Listing, News, Parcel } from "../shop.ts";
 import type { Secrets } from "./secrets.ts";
 import type { Store } from "./store.ts";
 
@@ -11,6 +11,8 @@ const DAY = 86_400;
 const KEEP_AFTER_END = 30 * DAY;
 /** In case nobody sees it end, they go this long after the last day it could be delivered. */
 const KEEP_AFTER_DELIVERY = 90 * DAY;
+
+const MOST_NEWS = 20;
 
 /** Where the seller's own email is kept, among the buyers' details. */
 const SELLER = "seller";
@@ -50,6 +52,19 @@ export class Shelf {
     }
     await this.store.set(this.#at("listing", p.id), JSON.stringify({ description, sizes, photo: mark }));
     await this.#follow(p.id);
+  }
+
+  /** Newest first. */
+  async news(id: bigint): Promise<News[]> {
+    const all = Object.entries(await this.store.all(this.#at("news", id)));
+    return all.map(([at, words]) => ({ at: Number(at), words })).sort((a, b) => b.at - a.at);
+  }
+  /** False if there are too many already. */
+  async addNews(p: Preorder, words: string, now: number) {
+    if ((await this.news(p.id)).length >= MOST_NEWS) return false;
+    await this.store.setIn(this.#at("news", p.id), String(Math.floor(now * 1000)), words);
+    await this.#follow(p.id);
+    return true;
   }
 
   // What's locked away: who buyers are, and the seller's email

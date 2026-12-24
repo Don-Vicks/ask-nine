@@ -24,6 +24,7 @@ import {
 import { Fingerprint } from "./fingerprint";
 import { Board } from "./board";
 import { ItemBanner, ItemLine, YourOrder } from "./item";
+import { News } from "./news";
 import { Parcel } from "./parcels";
 import { ShopMoney } from "./trail";
 import { answers, Counting, Drawing, isSoon, Rule, Tally, useGroup, usePart, Went } from "./results";
@@ -278,6 +279,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         </Oops>
       )}
       <Taken p={p} closed={!!stop} />
+      <News p={p} />
       <ShopMoney p={p} />
       <div className="flex gap-4 rounded-box bg-wall px-4.5 py-4 text-[15px]">
         <Parcel state="missing" className="h-11 shrink-0" />
@@ -557,6 +559,7 @@ function Waiting({
         <p>
           You’re buyer {place}. {t.minimum - p.orders} more {t.minimum - p.orders === 1 ? "order" : "orders"} and it goes ahead.
         </p>
+        <News p={p} />
         <Board p={p} you={place} />
         <p>If not enough people order, you get all {dollars(t.price)} back.</p>
         {!practice && <Remind p={p} me={me} told={told} now={now} />}
@@ -604,6 +607,7 @@ function Waiting({
           </p>
         </Note>
       )}
+      <News p={p} />
       <Board p={p} you={place} />
       {!practice && <Remind p={p} me={me} told={told} now={now} />}
     </Screen>

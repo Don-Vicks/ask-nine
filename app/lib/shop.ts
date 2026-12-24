@@ -148,6 +148,12 @@ export async function turnOnBell(me: Person, id: bigint, key: string) {
 export const getDeliveries = (me: Person, id: bigint) => as<Parcel[]>(me, `/preorders/${id}/deliveries`);
 export const markSent = (me: Person, id: bigint, refs: string[], sent: boolean) =>
   as<{ ok: true }>(me, `/preorders/${id}/deliveries`, "PUT", { refs, sent });
+export const LONGEST_NEWS = 280;
+/** Something the shop told its buyers. `at` is in milliseconds. */
+export type News = { at: number; words: string };
+export const getNews = (id: bigint) => call<News[]>(`/preorders/${id}/news`);
+export const postNews = (me: Person, id: bigint, words: string) =>
+  as<{ ok: true }>(me, `/preorders/${id}/news`, "POST", { words });
 /** Tells the server something may have changed. It looks on Stellar itself, then emails whoever's waiting. */
 export const nudge = (id: bigint) => call<{ ok: true }>(`/preorders/${id}/nudge`, { method: "POST" }).catch(() => null);
 
@@ -174,3 +180,12 @@ export function useSizes(id: bigint) {
   return { sizes: listing?.sizes ?? NO_SIZES, known };
 }
 const NO_SIZES: string[] = [];
+export const useNews = (id: bigint) =>
+  useQuery({
+    queryKey: ["news", String(id)],
+    queryFn: () => getNews(id),
+    enabled: useReady().store,
+    refetchInterval: 60_000,
+    retry: false,
+  }).data ?? NO_NEWS;
+const NO_NEWS: News[] = [];

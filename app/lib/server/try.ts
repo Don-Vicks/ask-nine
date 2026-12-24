@@ -140,9 +140,18 @@ ok("the shop ticks one off as sent, and only that buyer is told");
 await shop.markSent(seller, id, [list[1].ref], false);
 assert.equal((await shop.myDelivery(buyer, id))!.sent, null);
 
+await refused("a buyer posting as the shop", 403, shop.postNews(buyer, id, "Hello"));
+await refused("an empty update", 400, shop.postNews(seller, id, "  "));
+await shop.postNews(seller, id, "The fabric is here");
+await shop.postNews(seller, id, "They are on the way");
+assert.deepEqual((await shop.getNews(id)).map((n) => n.words), ["They are on the way", "The fabric is here"]);
+ok("the shop's updates are there for everyone, newest first");
+
 // Moving on, with nobody's page open
 await market.delivered(id, seller);
 await shop.nudge(id);
+await refused("an update once buyers are being asked", 409, shop.postNews(seller, id, "Say yes"));
+await refused("ticking one off once buyers are being asked", 409, shop.markSent(seller, id, [list[0].ref], true));
 await refused("changing an address after delivery", 409, shop.saveDelivery(buyer, id, ADDRESS));
 const until = async (done: (status: string) => boolean) => {
   for (let tries = 0; tries < 50; tries++, await pause(3)) {

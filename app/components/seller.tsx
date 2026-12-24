@@ -14,6 +14,7 @@ import { getDeliveries, markSent, nudge, type Parcel, photoUrl, saveListing, use
 import { ItemLine } from "./item";
 import { Board } from "./board";
 import { PickEnding } from "./practice";
+import { News, PostNews } from "./news";
 import { DescriptionInput, PhotoInput, SizesInput } from "./photo-input";
 import { ToSend } from "./to-send";
 import { ShopMoney } from "./trail";
@@ -171,7 +172,7 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
 function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boolean }) {
   const { terms: t } = p;
   const { store } = useReady();
-  const [view, setView] = useState<"orders" | "edit" | "cancel">("orders");
+  const [view, setView] = useState<"orders" | "edit" | "news" | "cancel">("orders");
   const listing = useListing(p.id);
   const more = t.minimum - p.orders;
   const places = t.places - p.orders;
@@ -181,6 +182,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
   const words = `${t.item}, ${dollars(t.price)}. ${t.upfront ? `${locked} of it` : "All of it"} is held until buyers say it came.`;
 
   if (view === "edit") return <EditListing p={p} me={me} back={() => setView("orders")} />;
+  if (view === "news") return <PostNews p={p} me={me} back={() => setView("orders")} />;
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("orders")} />;
   return (
     <Screen
@@ -197,6 +199,11 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
             {store && !practice && (!p.orders || !listing) && (
               <button type="button" className={quietLink} onClick={() => setView("edit")}>
                 Change the photo, sizes or description
+              </button>
+            )}
+            {store && !practice && p.orders > 0 && (
+              <button type="button" className={quietLink} onClick={() => setView("news")}>
+                Post an update for buyers
               </button>
             )}
             <button type="button" className={quietLink} onClick={() => setView("cancel")}>
@@ -234,6 +241,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
           {store && !practice && " You’ll get the addresses when orders close."}
         </p>
       )}
+      <News p={p} />
       <ShopMoney p={p} seller />
     </Screen>
   );
@@ -396,7 +404,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
   const client = useQueryClient();
   const now = useNow();
   const { store } = useReady();
-  const [view, setView] = useState<"making" | "list" | "sure" | "cancel">("making");
+  const [view, setView] = useState<"making" | "list" | "news" | "sure" | "cancel">("making");
   const { sizes } = useSizes(p.id);
   // Kept after they go back, so we can say if any aren't ticked off.
   const [list, setList] = useState<Parcel[] | null>(null);
@@ -456,6 +464,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
       />
     );
   }
+  if (view === "news") return <PostNews p={p} me={me} back={() => setView("making")} />;
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("making")} />;
   if (view === "sure") {
     return (
@@ -514,6 +523,11 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
               {busy ? "One moment…" : "See who to send them to"}
             </Button>
           )}
+          {store && !practice && (
+            <button type="button" className={quietLink} onClick={() => setView("news")} disabled={busy}>
+              Post an update for buyers
+            </button>
+          )}
           <button type="button" className={quietLink} onClick={() => setView("cancel")} disabled={busy}>
             Call it off
           </button>
@@ -539,6 +553,7 @@ function Making({ p, me, practice }: { p: Preorder; me: Person; practice: boolea
           />
         )}
       </dl>
+      <News p={p} />
       <NextSteps
         at={0}
         steps={[

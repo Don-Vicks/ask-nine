@@ -1,5 +1,5 @@
 // Checks what people send before any of it is kept.
-import type { Delivery, NewListing } from "../shop.ts";
+import { type Delivery, LONGEST_NEWS, type NewListing } from "../shop.ts";
 import { readSizes, sizesProblem } from "../sizes.ts";
 
 /** Something to tell the person, with the HTTP status that goes with it. */
@@ -77,6 +77,9 @@ export function checkDelivery(body: unknown, sizes: string[] = []): Delivery {
     ...(sizes.length > 0 && { size: size as string }),
   };
 }
+
+export const checkNews = (body: unknown) =>
+  words(object(body).words, "The update", LONGEST_NEWS, { lines: true, needed: true })!;
 
 /** Which parcels the shop has sent, or hasn't after all. */
 export function checkSent(body: unknown): { refs: string[]; sent: boolean } {

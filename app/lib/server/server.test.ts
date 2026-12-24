@@ -8,7 +8,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { newBrowserKey, sign } from "../account.ts";
 import { text, toBase64url, toHex } from "../bytes.ts";
 import type { Preorder } from "../market.ts";
-import { checkDelivery, checkListing, checkSent, plainJpeg, Refused } from "./forms.ts";
+import { checkDelivery, checkListing, checkNews, checkSent, plainJpeg, Refused } from "./forms.ts";
 import { proofOf } from "./proof.ts";
 import { Secrets } from "./secrets.ts";
 import { Shelf } from "./shelf.ts";
@@ -154,6 +154,21 @@ test("the shop ticks parcels off without learning whose account is whose", async
   for (const bad of [{}, { refs: [], sent: true }, { refs: ["BUYER1"], sent: true }, { refs: [ada.ref], sent: 1 }, { refs: [5], sent: true }]) {
     assert.throws(() => checkSent(bad), Refused);
   }
+});
+
+test("a shop's updates are plain words, newest first, and there's an end to them", async () => {
+  const own = mkdtempSync(join(tmpdir(), "ask-nine-"));
+  after(() => rmSync(own, { recursive: true }));
+  const shelf = new Shelf(fileStore(own), new Secrets("one"), "MARKET");
+  const p = { id: 1n } as Preorder;
+  for (let i = 1; i <= 20; i++) assert.ok(await shelf.addNews(p, `Update ${i}`, i));
+  assert.equal(await shelf.addNews(p, "One too many", 21), false);
+  const news = await shelf.news(1n);
+  assert.deepEqual([news.length, news[0], news[19].words], [20, { at: 20_000, words: "Update 20" }, "Update 1"]);
+  assert.deepEqual(await shelf.news(2n), []);
+
+  assert.equal(checkNews({ words: " Cutting \u202etoday\n" }), "Cutting today");
+  for (const words of [undefined, "", " \n ", 5, "x".repeat(281)]) assert.throws(() => checkNews({ words }), Refused);
 });
 
 test("files keep things until they're due to go", async () => {
