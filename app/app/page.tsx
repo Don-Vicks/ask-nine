@@ -226,6 +226,15 @@ export default function Landing() {
                 Check a draw
               </Link>
             </Question>
+            <Question ask="Do I need a crypto wallet?">
+              <p>
+                No. When you use your fingerprint or face, you get a Stellar account of your own. It pays for your order, and
+                any refund comes back to it. You open it the way you unlock your phone, and we can’t open it.
+              </p>
+              <Link href="/me" className={more}>
+                See your account
+              </Link>
+            </Question>
             <Question ask="Can I pay in naira?">
               <p>
                 Not yet. Prices are fixed in dollars, and the naira beside them is only a guide. For now it’s all
