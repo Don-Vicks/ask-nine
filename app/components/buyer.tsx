@@ -26,12 +26,12 @@ import {
 import { Fingerprint } from "./fingerprint";
 import { Board } from "./board";
 import { YOU } from "@/lib/pretend";
-import { MessageShop } from "./contact";
+import { MessageShop, pill } from "./contact";
 import { ItemBanner, ItemLine, YourOrder } from "./item";
 import { BellButton, useBell } from "./bell";
 import { News } from "./news";
 import { Parcel } from "./parcels";
-import { ShopRecord } from "./record";
+import { ShopRecord, WhatsNext } from "./record";
 import { ShopMoney } from "./trail";
 import { answers, Counting, Drawing, isSoon, Rule, Tally, useGroup, usePart, Went } from "./results";
 import {
@@ -298,7 +298,6 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
           <button type="button" className={quietLink} onClick={() => setStep("whatif")}>
             How is it decided?
           </button>
-          <MessageShop p={p} />
           {foot}
         </>
       }
@@ -307,8 +306,19 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         <h1 className="min-w-0 break-words text-[30px] lg:text-[36px]">{t.item}</h1>
         <span className="text-[26px] font-semibold tracking-[-0.03em] lg:text-[30px]">{dollars(t.price)}</span>
       </div>
-      <p className="-mt-2! break-words text-soft">
-        {t.shop}. Arrives by {day(t.deliver_by)}.
+      <p className="-mt-2! break-words text-soft">{t.shop}</p>
+      {flagged && <ShopMoney p={p} />}
+      {!practice && (
+        <div className="space-y-2.5">
+          <MessageShop p={p} about={`Hi, I’m looking at your ${t.item} on Ask Nine.`} look={pill}>
+            Message the shop
+          </MessageShop>
+          <Small>The shop typed this name itself. Check that its own page links here.</Small>
+        </div>
+      )}
+      <p className="break-words">
+        <b>Arrives by {day(t.deliver_by)}.</b>
+        {listing?.delivery && ` ${deliveryLine(listing.delivery)}.`}
       </p>
       {!practice && <Small>Ask Nine is being tested, so you pay with practice money.</Small>}
       {listing?.description && <p className="whitespace-pre-line break-words">{listing.description}</p>}
@@ -993,7 +1003,7 @@ function Ended({
       <Link href={`/p/${p.id}/draw`} className={quietLink}>
         Check who was picked
       </Link>
-      <MessageShop p={p} />
+      {!practice && <WhatsNext p={p} now={now} />}
       {foot}
     </>
   );
@@ -1017,7 +1027,12 @@ function Ended({
           {t.bond > 0n && <Row label="The shop’s bond, given back" value={dollars(t.bond * BigInt(t.places))} />}
         </Went>
         {own && <p>{own}</p>}
-        {!practice && place && part !== "yes" && <p>Didn’t get yours? Ask {t.shop} about it. This can’t be undone.</p>}
+        {!practice && place && part !== "yes" && (
+          <div className="space-y-2.5">
+            <p>Didn’t get yours? Ask {t.shop} about it. This can’t be undone.</p>
+            <MessageShop p={p} look={pill} />
+          </div>
+        )}
         {place && <News p={p} />}
         <ShopMoney p={p} />
       </Screen>
@@ -1032,7 +1047,14 @@ function Ended({
     return (
       <Screen
         top={top}
-        actions={!practice && foot}
+        actions={
+          !practice && (
+            <>
+              <WhatsNext p={p} now={now} />
+              {foot}
+            </>
+          )
+        }
       >
         <h1 className="text-[34px]">
           {place
