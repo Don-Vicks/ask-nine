@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { DOLLAR, type Preorder } from "../market.ts";
+import { forBuyers, forShop } from "../notices.ts";
 import { alreadyKnows, findNew, follow, type Server } from "./follow.ts";
 import type { Letter } from "./mail.ts";
 import { Secrets } from "./secrets.ts";
@@ -51,7 +52,7 @@ async function setUp(change: Partial<Preorder> = {}) {
   };
   const time = { now: START };
   const shelf = new Shelf(fileStore(folder, () => time.now), new Secrets("one"), "MARKET");
-  await shelf.saveListing(p, { description: "Warm and dry", sizes: [], contact: "" });
+  await shelf.saveListing(p, { description: "Warm and dry", sizes: [], contact: "", guide: "", delivery: null });
   await shelf.saveSellerEmail(p, "shop@mail.example");
   for (const n of [1, 2, 3]) {
     await shelf.saveDelivery(p, `BUYER${n}`, {
@@ -115,8 +116,12 @@ test("picked buyers who asked for it get one notification each, with or without 
   await shelf.saveBell(p, SELLER, { endpoint: "the shop" });
   await run();
   await run();
-  assert.deepEqual(rung.map((r) => r.at).sort(), ["phone 2", "phone 3"]);
-  assert.equal(rung[0].title, "Did your Rain jacket come?");
+  const to = (title: RegExp) => rung.filter((r) => title.test(r.title)).map((r) => r.at).sort();
+  assert.deepEqual(to(/^Did your Rain jacket come/), ["phone 2", "phone 3"]);
+  // Someone who wasn't picked can still say theirs is missing. The shop hears nothing about who was.
+  assert.deepEqual(to(/^Has your Rain jacket come/), ["phone 1"]);
+  assert.match(rung.find((r) => r.at === "phone 1")!.body, /message the shop before/);
+  assert.equal(rung.length, 3);
 });
 
 test("a notification that fails goes again, and one that's turned off is forgotten", async () => {
@@ -309,4 +314,21 @@ test("every preorder is followed, not just ones with something saved here", asyn
   await findNew({ market, shelf }, Infinity);
   assert.equal(looked[0], 13n);
   assert.equal(await shelf.following(13n), true);
+});
+
+test("buyers hear when it's late, and a quiet shop is asked to say something", async () => {
+  const { p } = await setUp();
+  const { order_by, deliver_by, grace } = p.terms;
+  const late = forBuyers(p, Number(deliver_by) + 1)!;
+  assert.equal(late.once, "late");
+  assert.match(late.write("UTC").body, /you get \$35 back\.$/);
+  assert.equal(forBuyers(p, Number(deliver_by + grace)), null);
+
+  p.terms.deliver_by = order_by + 40n * 86_400n;
+  const at = (days: number) => Number(order_by) + days * 86_400;
+  assert.equal(forShop(p, at(9))!.once, "shop:closed");
+  assert.equal(forShop(p, at(11))!.once, "shop:quiet:0");
+  assert.equal(forShop(p, at(11), at(5))!.once, "shop:closed");
+  assert.equal(forShop(p, at(16), at(5))!.once, `shop:quiet:${at(5)}`);
+  assert.equal(forShop(p, at(39))!.once, "shop:soon");
 });

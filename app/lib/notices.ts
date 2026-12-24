@@ -23,8 +23,14 @@ function notice(p: Preorder, once: string, write: (by: (time: bigint) => string)
   };
 }
 
-/** What the shop should hear about now. Only the newest: an old one it missed is no use. */
-export function forShop(p: Preorder, now: number): Due | null {
+/** A shop that hasn't told its buyers anything for this long gets a nudge. */
+const QUIET = 10 * DAY;
+
+/**
+ * What the shop should hear about now. Only the newest: an old one it missed is no use.
+ * `spoke` is when it last posted an update, as a unix time.
+ */
+export function forShop(p: Preorder, now: number, spoke = 0): Due | null {
   const { terms: t } = p;
   const item = t.item;
   const held = dollars((t.price - t.upfront) * BigInt(p.orders));
@@ -60,6 +66,9 @@ export function forShop(p: Preorder, now: number): Due | null {
   if (closed && now >= Number(t.deliver_by) - SOON) {
     return notice(p, "shop:soon", (by) => [`Your ${item} is due by ${by(t.deliver_by)}`, "When everyone has theirs, say they’re delivered."], now);
   }
+  if (closed && now >= Math.max(Number(t.order_by), spoke) + QUIET) {
+    return notice(p, `shop:quiet:${spoke}`, () => [`Buyers of your ${item} are waiting to hear`, "Post an update. A photo of the cloth is enough."], now);
+  }
   if (closed) {
     return notice(p, "shop:closed", (by) => [`Orders have closed: ${p.orders} to make`, `See who to send your ${item} to. Deliver by ${by(t.deliver_by)}.`], now);
   }
@@ -79,8 +88,17 @@ export function forBuyers(p: Preorder, now: number): Due | null {
   if (p.status === "Open" && p.orders >= t.minimum && now < Number(t.deliver_by)) {
     return notice(p, "ahead", (by) => [`Your ${t.item} is going ahead`, `Enough people ordered. It should arrive by ${by(t.deliver_by)}.`], now);
   }
+  // Past the last day it's about money instead, and the page says what to do.
+  const last = t.deliver_by + t.grace;
+  if (p.status === "Open" && p.orders >= t.minimum && now < Number(last)) {
+    return notice(p, "late", (by) => [`Your ${t.item} is running late`, `If the shop hasn’t said it’s delivered by ${by(last)}, you get ${dollars(t.price - t.upfront + t.bond)} back.`], now);
+  }
   return null;
 }
+
+/** For the buyers who weren't picked. Someone whose parcel never came can still speak up. */
+export const passedOver = (p: Preorder, now: number) =>
+  notice(p, "delivered", (by) => [`Has your ${p.terms.item} come?`, `The shop says they all have. If yours hasn’t, message the shop before ${by(p.closes)}.`], now);
 
 /** Only for the buyers who were picked and haven't answered. */
 export const picked = (p: Preorder, now: number) =>

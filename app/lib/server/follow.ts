@@ -4,7 +4,7 @@ import { ContractError } from "../chain.ts";
 import { timeOf } from "../drand.ts";
 import type { Market, Preorder } from "../market.ts";
 import * as mail from "./mail.ts";
-import { type Due, forBuyers, forShop, picked } from "../notices.ts";
+import { type Due, forBuyers, forShop, passedOver, picked } from "../notices.ts";
 import { SAFE_SECS } from "../rules.ts";
 import type { Reach, Ring } from "./push.ts";
 import { SELLER, type Shelf } from "./shelf.ts";
@@ -129,7 +129,8 @@ async function ringAll(server: Server, p: Preorder, now: number) {
   try {
     const bells = await shelf.bells(p.id);
     if (!bells.size) return;
-    const [shop, buyers] = [forShop(p, now), forBuyers(p, now)];
+    const [last] = p.status === "Open" ? await shelf.news(p.id) : [];
+    const [shop, buyers] = [forShop(p, now, last && Math.floor(last.at / 1000)), forBuyers(p, now)];
     if (shop) await tapEach(server, p, [SELLER], shop, now);
     if (buyers) await tapEach(server, p, [...bells.keys()].filter((who) => who !== SELLER), buyers, now);
     if (p.status !== "Asking" || now >= Number(p.closes)) return;
@@ -141,6 +142,9 @@ async function ringAll(server: Server, p: Preorder, now: number) {
       }),
     );
     await tapEach(server, p, waiting.filter((w) => w !== null), picked(p, now), now);
+    const asked = new Set((await Promise.all(p.asked.map((n) => market.place(p.id, n)))).map((place) => place?.buyer));
+    const others = [...bells.keys()].filter((who) => who !== SELLER && !asked.has(who));
+    await tapEach(server, p, others, passedOver(p, now), now);
   } catch (e) {
     console.warn(`Notifications for preorder ${p.id} didn’t go: ${(e as Error).name}`);
   }
