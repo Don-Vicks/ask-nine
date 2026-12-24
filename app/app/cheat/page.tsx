@@ -59,7 +59,7 @@ export default function Cheat() {
         <Nav />
         <main className="grid gap-x-12 gap-y-5 pb-16 pt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[auto_1fr]">
           <div>
-            <h1 className="text-[34px] sm:text-[56px]">Test the protection</h1>
+            <h1 className="text-[34px] sm:text-[56px]">Try to cheat it</h1>
             <p className="mb-5 mt-3 text-[17px] sm:mb-7 sm:mt-4 sm:text-[19px]">
               A shop takes 200 orders and sends none. It has $3,000 from the start, and $7,000
               is held. Say how many buyers it gets to lie for it, and watch the random pick at work.
@@ -170,7 +170,7 @@ export default function Cheat() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-6 text-[17px] font-semibold md:self-start">
             <p>
-              Buyers protected {(tries - wins).toLocaleString("en-GB")} of {tries.toLocaleString("en-GB")} times
+              {tries ? `Buyers protected ${(tries - wins).toLocaleString("en-GB")} of ${tries.toLocaleString("en-GB")} times` : "Not tried yet"}
               {tries >= 1000 && ` (${(((tries - wins) / tries) * 100).toFixed(1)}%)`}
             </p>
             <button type="button" onClick={() => run(1000)} className="min-h-11 underline underline-offset-4">

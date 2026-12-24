@@ -24,6 +24,6 @@ What doesn't stop it:
 
 ## Small preorders and silence
 
-Small preorders are easier to cheat: 7 fakes of 20 win 7% of the time when half the rest answer. The rules are in [odds.ts](../app/lib/odds.ts), and **Test the protection** (`/cheat`) runs them in front of you.
+Small preorders are easier to cheat: 7 fakes of 20 win 7% of the time when half the rest answer. The rules are in [odds.ts](../app/lib/odds.ts), and **Try to cheat it** (`/cheat`) runs them in front of you.
 
 Silence hurts honest sellers too. If everything came but only 3 in 10 of the people asked reply, a seller with 20 buyers is paid 39% of the time, with 30 buyers 84%, and with 40 buyers 97%. So real preorders give people days to answer, and the app gives the seller a reminder to send to everyone.
