@@ -33,13 +33,23 @@ export function useBell(id: bigint, me: Person, key: string | null) {
 }
 
 /** The button, or why there isn't one. */
-export function BellButton({ bell, children, otherwise }: { bell: ReturnType<typeof useBell>; children: string; otherwise?: ReactNode }) {
+export function BellButton({
+  bell,
+  children,
+  otherwise,
+  look = "line",
+}: {
+  bell: ReturnType<typeof useBell>;
+  children: string;
+  otherwise?: ReactNode;
+  look?: "line" | "ink";
+}) {
   const { state, busy, problem, turnOn } = bell;
   if (state === "on") return null;
   if (state === "off") {
     return (
       <>
-        <Button look="line" onClick={turnOn} disabled={busy}>
+        <Button look={look} onClick={turnOn} disabled={busy}>
           {busy ? "One moment…" : children}
         </Button>
         {problem && <Oops>{problem}</Oops>}

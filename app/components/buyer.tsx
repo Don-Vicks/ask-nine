@@ -712,6 +712,7 @@ function Waiting({
       <YourOrder p={p} size={size} practice={practice} />
     </Fragment>
   );
+  const remind = !practice && <Remind key="remind" p={p} me={me} told={told} now={now} />;
   const board = (
     <div className="space-y-2.5">
       <Board p={p} you={place} />
@@ -737,9 +738,9 @@ function Waiting({
           {t.minimum - p.orders} more {t.minimum - p.orders === 1 ? "order" : "orders"} and it goes ahead. If not enough people
           order by {day(t.order_by)}, you get all {dollars(t.price)} back.
         </p>
+        {remind}
         <News p={p} />
         {order}
-        {!practice && <Remind p={p} me={me} told={told} now={now} />}
         {board}
       </Screen>
     );
@@ -796,9 +797,9 @@ function Waiting({
         ) : (
           <HasItCome p={p} me={me} sent={sent} arrived={peek?.mine?.arrived ?? null} look={refetch} />
         ))}
+      {remind}
       <News p={p} />
       {order}
-      {!practice && <Remind p={p} me={me} told={told} now={now} />}
       {board}
     </Screen>
   );
@@ -808,25 +809,19 @@ function Waiting({
 function Remind({ p, me, told, now }: { p: Preorder; me: Person; told: Told; now: number }) {
   const { email, bell: key } = useReady();
   const bell = useBell(p.id, me, key);
-  if (bell.state === "on") {
-    return <p>We’ll notify you here when it goes ahead, when it’s sent, if you’re picked, and how it ends.</p>;
-  }
+  const news = `${p.orders < p.terms.minimum ? "when it goes ahead, " : ""}when it’s sent, if you’re picked, and how it ends`;
+  if (bell.state === "on") return <p>We’ll notify you here {news}.</p>;
   if (email && told === "email") return <p>We’ll email you if you’re picked. You answer here.</p>;
   const { deliver_by, answer_secs } = p.terms;
   return (
-    <>
-      <p>
-        {now < Number(deliver_by) ? (
-          <>
-            <b>Look here when it comes</b>, or after {day(deliver_by)} if it hasn’t.
-          </>
-        ) : (
-          <b>Look here every day.</b>
-        )}{" "}
-        If you’re picked, you have {left(Number(answer_secs), 0)} to answer.
-      </p>
+    <section aria-labelledby="remind" className="space-y-3 rounded-[24px] bg-wall p-5">
+      <h2 id="remind" className="text-[20px]">
+        Don’t miss your turn
+      </h2>
+      {bell.state === "off" && <p>We can notify you {news}.</p>}
       <BellButton
         bell={bell}
+        look="ink"
         otherwise={
           !email
             ? "This browser can’t show notifications, so put it in your calendar instead."
@@ -837,7 +832,17 @@ function Remind({ p, me, told, now }: { p: Preorder; me: Person; told: Told; now
       >
         Notify me about my order
       </BellButton>
-    </>
+      <p className="text-[15px] text-soft">
+        {now < Number(deliver_by) ? (
+          <>
+            <b>Look here when it comes</b>, or after {day(deliver_by)} if it hasn’t.
+          </>
+        ) : (
+          <b>Look here every day.</b>
+        )}{" "}
+        If you’re picked, you have {left(Number(answer_secs), 0)} to answer.
+      </p>
+    </section>
   );
 }
 
