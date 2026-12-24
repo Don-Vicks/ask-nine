@@ -228,16 +228,9 @@ stellar contract build && cargo test
 | [attacks](attacks) | 39 ways to cheat, what happens to each, and the test. `npm run attacks` |
 | [tools/pick.py](tools/pick.py) | The pick written a third time, in plain Python. The tests check the browser against it |
 
-## How the pick works
+## How the pick stays fair, and the answers secret
 
-1. The seller calls `delivered`. The contract picks a round of [drand](https://drand.love) at least 60 seconds away. drand is a public random number made by many organisations together, every 3 seconds.
-2. Anyone calls `draw` with that round's signature. The contract checks it against drand's public key, so a wrong or made-up number is refused. It then works out the same random number drand shows on its site.
-3. That number, with the preorder's own id, picks nine places. The rule is in `pick` in [lib.rs](contracts/preorder/src/lib.rs), and anyone can repeat it.
-4. If more people need asking, the contract waits for a new number. Nobody can work out early who's next.
-
-## How answers stay secret
-
-A buyer sends a hash of their answer, and the answer itself sealed so it can be opened only after asking closes. After that, anyone can open it, so buyers only act once. The contract checks each opened answer against its hash. The seal is encryption to a future drand round: the round's signature is the missing half of the key, and it doesn't exist yet. Sealing is the app's job. The contract can't tell whether it was done properly, and an answer nobody can open counts as silence.
+The contract picks the nine with a [drand](https://drand.love) number that doesn't exist until after the shop says "delivered", and checks drand's signature itself. Buyers' answers are sealed to a later drand number, so nobody can open one before asking closes. The steps, and what the contract can and can't check, are in [docs/draw.md](docs/draw.md).
 
 ## Chance a cheat is paid
 
@@ -262,9 +255,7 @@ Most first preorders will be small, so here's the same thing when half of the re
 
 ## The seller's bond
 
-A seller can lock a bond for every place when they open a preorder. The app asks the shop to choose: a bond the same size as the upfront part, or none. If buyers are refunded after it went ahead, each gets their place's share on top of the held part. If the seller is paid, or it never went ahead, the bond goes back to the seller.
-
-It costs honest sellers something too: if everything came but too few buyers answer, the bond still goes to buyers. Every case is in [docs/bond.md](docs/bond.md).
+A shop can lock a bond for every place when it opens a preorder. If buyers are refunded after it went ahead, each gets their place's share on top of the held part. If the shop is paid, or it never went ahead, the bond goes back to the shop. It costs honest shops something too: if everything came but too few buyers answer, the bond still goes to buyers. Every case is in [docs/bond.md](docs/bond.md).
 
 ## Fake buyers
 
