@@ -630,11 +630,11 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
   return (
     <Screen
       top={[<ItemLine key="item" p={p} />]}
-      next={lists && toTick > 0 ? toSend("ink") : delivered("ink")}
+      next={lists && (toTick > 0 || noAddress > 0) ? toSend("ink") : delivered("ink")}
       actions={
         <>
           {parcels.problem && <Oops>{parcels.problem}</Oops>}
-          {lists && (toTick > 0 ? delivered("line") : toSend("line"))}
+          {lists && (toTick > 0 || noAddress > 0 ? delivered("line") : toSend("line"))}
           {lists && (
             <button type="button" className={quietLink} onClick={() => setView("news")} disabled={busy}>
               Post an update for buyers
@@ -683,7 +683,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
       {!practice && <ShopBell p={p} me={me} />}
       <News p={p} />
       <NextSteps
-        at={toTick > 0 ? 0 : 1}
+        at={toTick > 0 || noAddress > 0 ? 0 : 1}
         steps={[
           `Make them and send them out by ${day(t.deliver_by)}.`,
           "When everyone has theirs, tap “They’ve all been delivered”.",
