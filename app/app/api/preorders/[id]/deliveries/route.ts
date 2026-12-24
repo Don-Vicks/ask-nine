@@ -16,7 +16,10 @@ export const GET = answers(async (request, context: Route) => {
   const me = whoIs(request);
   const p = await preorder(await idOf(context));
   shopSending(p, me);
-  return say(await shelf().parcels(p.id));
+  const all = await shelf().parcels(p.id);
+  if (p.status === "Open") return say(all);
+  // Someone who said theirs hadn't come may be one of the nine now.
+  return say({ parcels: all.parcels.map((d) => ({ ...d, late: false })), here: 0 });
 });
 
 /** Ticks parcels off as sent, or takes the tick away. Each buyer sees their own. */
