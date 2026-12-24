@@ -108,14 +108,10 @@ function scenes(r: Replay): Scene[] {
   return list;
 }
 
-export function ReplayPlayer() {
-  const [which, setWhich] = useState(0);
+export function ReplayPlayer({ first = 0 }: { first?: number }) {
+  const [which, setWhich] = useState(first);
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(true);
-  useEffect(() => {
-    // The front page links straight to the one where nothing came.
-    if (new URLSearchParams(location.search).has("nothing")) start(1);
-  }, []);
   const list = scenes(replays[which]);
   const scene = list[at];
   const over = at === list.length - 1;
