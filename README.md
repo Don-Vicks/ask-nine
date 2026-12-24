@@ -4,7 +4,7 @@
 
 # Ask Nine
 
-### Pay now. Most of it waits until it comes.
+### Pay now. Most of it waits until your clothes come.
 
 Pay a small shop you don't know, and your clothes might never come. On Ask Nine, nine buyers picked at random say if theirs came. Only then does the shop get the rest.<br/>
 Until then the money waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
@@ -14,11 +14,9 @@ Until then the money waits in a [Stellar](https://stellar.org) contract that nob
 [![Live app on testnet](https://img.shields.io/badge/live%20app-testnet-111110)](https://asknine.vercel.app)
 [![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
-![Contract tests](https://img.shields.io/badge/contract%20tests-59%20passing-111110)
-![App tests](https://img.shields.io/badge/app%20tests-69%20passing-111110)
 [![Attacks checked](https://img.shields.io/badge/attacks%20checked-39-B93C12)](attacks)
 
-**[Live app (test network)](https://asknine.vercel.app)** · **[Watch a preorder in 30 seconds](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [41 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
+**[Live app (test network)](https://asknine.vercel.app)** · **[Watch a preorder in 30 seconds](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [39 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
 
 <img src="docs/images/home.png" alt="The Ask Nine home page" width="880" />
 
@@ -30,7 +28,7 @@ Until then the money waits in a [Stellar](https://stellar.org) contract that nob
 
 A small shop posts a design on Instagram. It can't sew 20 of them without money, and you don't know if it'll send yours. So one side has to take the risk:
 
-- **If you pay first, it might never come.** Three Lagos buyers told fact-checkers they lost ₦850,000 between them to online sellers of second-hand goods, who took the money and stopped answering ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)). It happens with clothes too: in November 2026 Lagos's consumer agency opened complaint channels, citing tailors who never delivered ([MSME Africa](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)).
+- **If you pay first, it might never come.** In November 2026 Lagos's consumer agency told residents they can report tailors who collect clothes to sew and don't deliver them as agreed ([MSME Africa](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)). Online it's the same: three Lagos buyers told fact-checkers they lost ₦850,000 between them, for a laptop and two sofas that never came ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)).
 - **If you pay on delivery, the shop might sew for nothing.** Konga's chief operating officer says it isn't working in Nigeria: on the day, buyers say their salary hasn't come ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)).
 
 **Ask Nine's answer:** everyone pays in full, the shop gets part of it to start, and the buyers themselves decide whether it gets the rest. **[Watch a shop send nothing](https://asknine.vercel.app/watch?nothing)**, and every buyer get their money back.
@@ -50,7 +48,7 @@ Got five minutes? Tap **Try it with practice money** on the [home page](https://
 
 ## How it works
 
-1. **The shop gets part of the price up front, to make it,** never more than half. The app offers a bond the same size, ticked by default, so a buyer who's refunded loses nothing.
+1. **The shop gets part of the price up front, to make it,** never more than half. It can put up a bond the same size, so a buyer who's refunded loses nothing. The shop chooses, and buyers see which it chose.
 2. **The rest is held in a Stellar contract.** Not the shop, not us: no one can move it outside the rules.
 3. **When the shop says it's delivered, nine buyers are picked at random** with a public random number that doesn't exist until then, and asked one question: did yours come? Answers stay sealed until asking closes, so nobody can follow the crowd.
 4. **Seven yes and the shop is paid. Three or fewer and buyers get the held money back.** Four to six asks up to 12 more.
@@ -78,7 +76,7 @@ Someone who doesn't answer is replaced by another buyer picked at random. If eve
 | Email when you're picked, paid or refunded | Built, but there's no email service set up, so no real email has been sent |
 | Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site. Buying, and adding a photo, from a phone aren't tested yet |
 | Test orders | 23 and 24 Dec: 49 orders from separate accounts, all ours, in Chrome and on an iPhone simulator. [Every transaction, and what broke](evidence/README.md#test-orders-on-testnet-one-transaction-each) |
-| The live site | On testnet, with practice money. A daily server check also moves on any preorder with a photo, a description or an address saved on the site |
+| The live site | On testnet, with practice money. Our server also looks at every preorder that's safe to buy, morning and evening, and does any step that's due |
 | Warning when a seller pays for their own orders | Live, from the site's own record of payments. `npm run fakes` plays it. [What it can't see](docs/fake-buyers.md) |
 | Real money | No. Not audited |
 
@@ -147,10 +145,14 @@ Network fees for a whole 20-order preorder, from opening to the last payment, ca
 | **What the shop gets first** | Everything. | Part of it, to make it: never more than half. |
 | **For the shop** | Strangers won't pay in full, or drop out while it sews. | Every order is paid for before it cuts the fabric. |
 
+## Why not half now, half later?
+
+It's the usual answer for made-to-order clothes, and if you already know each other it's simpler. Between strangers, the buyer's first half has no protection, and the shop is stuck with a sewn two-piece if the second half never comes. Here both halves are paid before it cuts the cloth, and the second one moves only when buyers say theirs came. That's our reasoning, not a figure.
+
 ## What exists already, and what's new here
 
-- **Escrow** holds the money too, but a company decides who's right, one buyer at a time. Escrow.com's minimum fee is [$50](https://www.escrow.com/fee-calculator), the price of the whole two-piece.
-- **Random juries on a blockchain** aren't new either: [Kleros](https://kleros.io) draws jurors who stake a token and rule on disputes from evidence.
+- **Escrow services** hold the money too, but a company decides who's right, one buyer at a time, and a minimum fee can be as much as the whole two-piece.
+- **Random juries on other blockchains** aren't new either: they draw jurors who stake a token and rule on disputes from evidence.
 - **What's new here is who's on the jury.** The jurors are the buyers themselves. They don't weigh evidence: each knows if their own parcel came. Nobody has to open a dispute, because every preorder ends with the question.
 - **Two things make that hold up on Stellar.** The contract checks drand's signature itself (BLS12-381, on chain), so nobody can steer the pick. And answers are sealed to a future drand round, so buyers answer once and nobody sees a vote early.
 
@@ -171,7 +173,7 @@ Anywhere people pay for something that doesn't exist yet has the same problem: a
 **What's still open:**
 
 - No real shop has used it yet.
-- With the bond on, a shop has to put up as much as it gets at the start, before anyone orders. It wins buyers' trust, but it's no help to a shop short of cash. The bond can be turned off, and buyers then see that the upfront part isn't covered.
+- A bond wins buyers' trust, but the shop has to put up as much as it gets at the start, before anyone orders. That's no help to a shop short of cash. It can choose no bond, and buyers then see that the upfront part isn't covered.
 - We couldn't confirm a Stellar service that takes a Lagos buyer from naira to a dollar token today.
 - A preorder needs at least 20 places and 7 answers, so a shop with a handful of customers can't use it.
 - The plan to earn, a fee of around 1.5% on money released to the shop and nothing on refunds, isn't built.
@@ -194,7 +196,7 @@ Then open http://localhost:3000.
 | **For shops > Open a preorder** | Open a real preorder, then open its link in another browser and order from it |
 | **For shops > Practise with pretend buyers** | The seller's side, with practice buyers who order and answer |
 | **Questions > Who picks the nine? > Check a draw** | Your browser picks the buyers again and opens the answers, then compares them with what's on Stellar |
-| **[/cheat](https://asknine.vercel.app/cheat)** (not linked from the site) | Set how many of 200 buyers lie for a shop that sent nothing, and see how often buyers are protected |
+| **[/cheat](https://asknine.vercel.app/cheat)** | Set how many of 200 buyers lie for a shop that sent nothing, and see how often buyers are protected |
 
 Or play a whole preorder from the command line. It checks the draw and prints each transaction:
 
@@ -260,7 +262,7 @@ Most first preorders will be small, so here's the same thing when half of the re
 
 ## The seller's bond
 
-A seller can lock a bond for every place when they open a preorder. The app offers one the same size as the upfront part, ticked by default. If buyers are refunded after it went ahead, each gets their place's share on top of the held part. If the seller is paid, or it never went ahead, the bond goes back to the seller.
+A seller can lock a bond for every place when they open a preorder. The app asks the shop to choose: a bond the same size as the upfront part, or none. If buyers are refunded after it went ahead, each gets their place's share on top of the held part. If the seller is paid, or it never went ahead, the bond goes back to the seller.
 
 It costs honest sellers something too: if everything came but too few buyers answer, the bond still goes to buyers. Every case is in [docs/bond.md](docs/bond.md).
 

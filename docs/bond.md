@@ -2,7 +2,7 @@
 
 The short version is in the [README](../README.md#the-sellers-bond).
 
-A seller can lock a bond for every place when they open a preorder. The app offers one the same size as the upfront part, and ticks it by default, so a buyer who's refunded loses nothing.
+A seller can lock a bond for every place when they open a preorder. The app asks the shop to choose: a bond the same size as the upfront part, so a buyer who's refunded loses nothing, or no bond.
 
 | What happens | The bond |
 |---|---|

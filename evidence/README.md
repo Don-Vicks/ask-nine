@@ -165,12 +165,12 @@ Entries below this one are from when the live site was on testnet, so their preo
 ### The fake-buyer check, on the live site, from its own record of payments
 
 - The site now keeps every payment in the preorders' money in its database, read from Stellar as it happens. On the live site the record starts on 14 Dec 2026.
-- Preorder #6 was the fakes demo (`npm run fakes`; #4 on the live site now): the seller paid two accounts directly and a third through an account in between, and all three ordered beside six real buyers. The live check flagged exactly places #4, #5 and #6, the third "through 1 other account".
+- Preorder #6 was the fakes demo (`npm run fakes`; #4 on the live site now): the seller paid two accounts directly and a third through an account in between, and all three ordered beside six other test buyers it hadn't paid. The live check flagged exactly places #4, #5 and #6, the third "through 1 other account".
 - Preorder #1, with 20 honest practice buyers, flagged none.
 
 ### Attack suite
 
-- 41 ways to cheat, each with what happens and the test that checks it: [attacks](../attacks). 30 are refused outright; the fake-buyer ones are only flagged to buyers, and the table says so. `cd app && npm run attacks` runs them, and CI on every push.
+- 39 ways to cheat, each with what happens and the test that checks it: [attacks](../attacks). 27 are refused outright; the fake-buyer ones are only flagged to buyers, and the table says so. `cd app && npm run attacks` runs them, and CI on every push.
 - Writing it found one thing worth knowing. A drand signature with one bit changed is refused by the network's own BLS12-381 check ("point not on curve") before the contract's own check gets to it. The draw still fails and nothing moves, so it's safe, but the error is the network's, not `BadRandomNumber`. The test `a_forged_random_number_is_refused` checks that the draw fails and the preorder is unchanged.
 
 ### First real phone
