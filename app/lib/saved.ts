@@ -32,6 +32,8 @@ export type Run = {
   /** What the practice shop told its buyers, and when it sent each parcel, by its stand-in. */
   news?: News[];
   sent?: Record<string, number>;
+  /** The size the person here picked when practising. */
+  size?: string;
 };
 
 /** A passkey that's been made, for an account that isn't open yet. */

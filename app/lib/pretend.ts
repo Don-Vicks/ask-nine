@@ -11,7 +11,7 @@ const SPREAD = [1, 2, 0, 1, 2, 1, 3, 2, 1, 0];
 /** The person trying it out, when they're one of the buyers. */
 export const YOU = "you";
 
-export function pretendParcels(orders: number, you: boolean, sent: Record<string, number> = {}): Parcel[] {
+export function pretendParcels(orders: number, you: boolean, sent: Record<string, number> = {}, size?: string): Parcel[] {
   return Array.from({ length: orders }, (_, i) => {
     const round = Math.floor(i / NAMES.length);
     return {
@@ -21,7 +21,7 @@ export function pretendParcels(orders: number, you: boolean, sent: Record<string
       ref: `pretend-${i}`,
     };
   })
-    .map((d, i) => (you && i === 0 ? { ...d, name: "You", ref: YOU } : d))
-    .map((d) => ({ ...d, sent: sent[d.ref] ?? null }))
+    .map((d, i) => (you && i === 0 ? { ...d, name: "You", ref: YOU, size: size ?? d.size } : d))
+    .map((d) => ({ ...d, sent: sent[d.ref] ?? null, late: false }))
     .sort((a, b) => Number(b.ref === YOU) - Number(a.ref === YOU) || a.name.localeCompare(b.name));
 }

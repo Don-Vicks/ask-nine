@@ -5,11 +5,11 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { preconnect } from "react-dom";
-import { EXAMPLE } from "./example";
+import { EXAMPLE, type Goods, GOODS } from "./example";
 import { findPasskey, newBrowserKey, newPasskey, signedBy } from "./account";
 import { fromHex, toHex } from "./bytes";
 import { addressOf, Chain, ContractError, type Person } from "./chain";
-import { DOLLAR, Market, type Preorder } from "./market";
+import { DOLLAR, Market, type Terms, type Preorder } from "./market";
 import { now as clock } from "./clock";
 import network from "./network.json";
 import { type Opening, save, saved, saveRun, STORIES, useSaved } from "./saved";
@@ -159,7 +159,7 @@ export async function signIn(): Promise<Person> {
   const publicKey = address && (await market().chain.accountKey(address));
   if (!publicKey) {
     throw new Error(
-      "That fingerprint’s account isn’t here. It was never finished, or it’s from before 22 December, when this demo moved to a new test network. Finish it on the device you started on, or make a new one.",
+      "That fingerprint’s account isn’t here. It was never finished, or it was made on 22 or 23 December, when this site was on another test network. Finish it on the device you started on, or make a new one.",
     );
   }
   if (!signedBy(publicKey, challenge, signed)) throw new Error("That fingerprint doesn’t open this account.");
@@ -198,6 +198,31 @@ export async function topUp(person: Person, price: bigint) {
   }
 }
 
+const OPENING = `ask-nine:${network.market}:opening-preorder`;
+/**
+ * Opens a preorder once. If the last try never said whether it worked, this looks for what it
+ * made before making another: a second one would hold a second bond.
+ */
+export async function openOnce(me: Person, terms: Terms): Promise<bigint> {
+  const same = (t: Pick<Terms, "item" | "shop" | "price" | "places">) => JSON.stringify([me.address, t.item, t.shop, String(t.price), t.places]);
+  const recent = await market().sales(me.address);
+  const last = JSON.parse(localStorage.getItem(OPENING) ?? "null") as { same: string; after: string } | null;
+  if (last?.same === same(terms)) {
+    for (const id of recent.filter((id) => id > BigInt(last.after))) {
+      const p = await market().preorder(id);
+      if (p && same(p.terms) === last.same) {
+        localStorage.removeItem(OPENING);
+        return id;
+      }
+    }
+  }
+  const newest = recent.reduce((a, b) => (a > b ? a : b), 0n);
+  localStorage.setItem(OPENING, JSON.stringify({ same: same(terms), after: String(newest) }));
+  const { id } = await market().create(me, terms);
+  localStorage.removeItem(OPENING);
+  return id;
+}
+
 const DAY = 86_400;
 /** Practice buyers get this long to answer. Real ones get days. */
 export const PRACTICE_ANSWER_SECS = 90;
@@ -212,15 +237,26 @@ export function dates(orderDays: number, deliverDays: number, answerSecs: number
   };
 }
 
-/** A preorder for someone to try buying from. This browser plays the shop. */
-export async function practicePreorder() {
+/** What has to happen before someone can practise, in order. */
+export const SETTING_UP = ["Opening the shop’s account", "Getting it practice money", "Opening the preorder, with its bond"];
+
+/**
+ * A preorder for someone to try buying from. This browser plays the shop. `reached` hears which
+ * of SETTING_UP is happening now.
+ */
+export async function practicePreorder(goods: Goods = GOODS[0], reached: (step: number) => void = () => {}) {
+  reached(0);
   const shop = await openShop();
-  await topUp(shop, 20n * 15n * DOLLAR);
+  reached(1);
+  const upfront = (goods.price * 3n) / 10n;
+  await topUp(shop, 20n * upfront);
+  reached(2);
   const { id } = await market().create(shop, {
-    ...EXAMPLE,
-    price: 50n * DOLLAR,
-    upfront: 15n * DOLLAR,
-    bond: 15n * DOLLAR,
+    item: goods.item,
+    shop: EXAMPLE.shop,
+    price: goods.price,
+    upfront,
+    bond: upfront,
     places: 20,
     minimum: 20,
     ...dates(14, 42, PRACTICE_ANSWER_SECS),
@@ -250,7 +286,7 @@ export function useAutopilot(p: Preorder | null | undefined, mine: number | null
       const run = runs[String(p.id)]?.practice ? runs[String(p.id)] : null;
       if (p.status === "Refunded") {
         if (refunded || !(run || mine || p.terms.seller === me?.address)) return false;
-        refunded = (await market().refundNext(p)) === 0;
+        refunded = (await market().refundNext(p, mine)) === 0;
         return !refunded;
       }
       if (p.status === "Open" && run && p.orders < Math.min(run.fillTo, p.terms.places)) {
