@@ -113,7 +113,7 @@ Three AI reviewers, each given only the repo and the live site. What they found,
 
 | Found | What we did |
 |---|---|
-| "Pay part now" was wrong: buyers pay it all when they order, and most of it is held | The headline is now "Pay now. Most of it waits until it comes." |
+| "Pay part now" was wrong: buyers pay it all when they order, and most of it is held | The headline is now "Pay now. Most of it waits until your clothes come." |
 | My orders promised a late buyer only the held part, when they'd get the bond too | Fixed in `lib/words.ts` |
 | The refund link showed the count, not the money moving | The table links both |
 | The odds for lying buyers were for a different case than the text said | Worked out again: 28%, not 41% |
