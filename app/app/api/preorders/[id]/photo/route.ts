@@ -2,10 +2,12 @@ import { Refused } from "@/lib/server/forms";
 import { answers, idOf, type Route } from "@/lib/server/http";
 import { shelf } from "@/lib/server/setup";
 
-/** The item's photo. Browsers keep it, but ask each time if it's changed. */
+/** The item's photo, or the one on an update (`?news=` and when it was posted). Browsers keep it, but ask each time if it's changed. */
 export const GET = answers(async (request, context: Route) => {
   const id = await idOf(context);
-  const mark = (await shelf().listing(id))?.photo;
+  const at = new URL(request.url).searchParams.get("news");
+  if (at !== null && !/^\d{1,15}$/.test(at)) throw new Refused(404, "There’s no photo.");
+  const mark = at ?? (await shelf().listing(id))?.photo;
   if (!mark) throw new Refused(404, "There’s no photo.");
   const headers = {
     etag: `"${mark}"`,
@@ -15,7 +17,7 @@ export const GET = answers(async (request, context: Route) => {
     "content-security-policy": "default-src 'none'",
   };
   if (request.headers.get("if-none-match")?.includes(headers.etag)) return new Response(null, { status: 304, headers });
-  const photo = await shelf().photo(id);
+  const photo = await (at ? shelf().newsPhoto(id, at) : shelf().photo(id));
   if (!photo) throw new Refused(404, "There’s no photo.");
   return new Response(photo, { headers: { ...headers, "content-type": "image/jpeg" } });
 });

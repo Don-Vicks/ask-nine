@@ -1,6 +1,6 @@
 // Checks what people send before any of it is kept.
-import { type Delivery, LONGEST_NEWS, type NewListing } from "../shop.ts";
-import { contactProblem, readContact } from "../contact.ts";
+import { type Delivers, type Delivery, LONGEST_DELIVERS, LONGEST_GUIDE, LONGEST_NEWS, type NewListing } from "../shop.ts";
+import { contactProblem, readContact, readNumber } from "../contact.ts";
 import { readSizes, sizesProblem } from "../sizes.ts";
 
 /** Something to tell the person, with the HTTP status that goes with it. */
@@ -47,14 +47,24 @@ const object = (body: unknown) => {
 };
 
 export function checkListing(body: unknown): Omit<NewListing, "photo"> & { photo?: Uint8Array } {
-  const { description, photo, sizes, contact, email: to } = object(body);
+  const { description, photo, sizes, contact, guide, delivery, email: to } = object(body);
   return {
     description: words(description, "The description", 1000, { lines: true }) ?? "",
     photo: photo === undefined ? undefined : checkPhoto(photo),
     sizes: sizes === undefined ? undefined : checkSizes(sizes),
     contact: checkContact(contact),
+    guide: words(guide, "The size guide", LONGEST_GUIDE),
+    delivery: delivery === undefined ? undefined : checkDelivers(delivery),
     email: email(to),
   };
+}
+
+function checkDelivers(delivery: unknown): Delivers {
+  const { included, note } = object(delivery);
+  if (typeof included !== "boolean") throw wrong("Say who pays for delivery.");
+  const tidy = words(note, "The note about delivery", LONGEST_DELIVERS) ?? "";
+  if (!included && !tidy) throw wrong("Say roughly what delivery costs, and where to.");
+  return { included, note: tidy };
 }
 
 function checkContact(contact: unknown) {
@@ -73,23 +83,38 @@ function checkSizes(sizes: unknown) {
   return tidy;
 }
 
-/** `sizes` are the ones this shop offers. With none, a size means nothing and isn't kept. */
-export function checkDelivery(body: unknown, sizes: string[] = []): Delivery {
+/**
+ * `sizes` are the ones this shop offers. With none, a size means nothing and isn't kept.
+ * `call` if the rider needs a number to ring.
+ */
+export function checkDelivery(body: unknown, sizes: string[] = [], call = false): Delivery {
   const { name, address, phone, email: to, size } = object(body);
   if (sizes.length && !sizes.includes(size as string)) throw wrong("Pick your size.");
   const number = words(phone, "The phone number", 30);
+  if (call && !number) throw wrong("Add a phone number, so the rider can call.");
   if (number && !/^\+?[\d\s().-]{5,}$/.test(number)) throw wrong("That phone number doesn’t look right.");
   return {
     name: words(name, "Your name", 100, { needed: true })!,
     address: words(address, "The address", 400, { lines: true, needed: true })!,
-    phone: number || undefined,
+    phone: (number && readNumber(number)) || undefined,
     email: email(to) || undefined,
     ...(sizes.length > 0 && { size: size as string }),
   };
 }
 
-export const checkNews = (body: unknown) =>
-  words(object(body).words, "The update", LONGEST_NEWS, { lines: true, needed: true })!;
+export function checkNews(body: unknown) {
+  const { words: said, photo } = object(body);
+  return {
+    words: words(said, "The update", LONGEST_NEWS, { lines: true, needed: true })!,
+    photo: photo === undefined ? undefined : checkPhoto(photo),
+  };
+}
+
+export function checkArrived(body: unknown) {
+  const { arrived } = object(body);
+  if (typeof arrived !== "boolean") throw wrong("That didn’t arrive properly. Try again.");
+  return arrived;
+}
 
 /** Which parcels the shop has sent, or hasn't after all. */
 export function checkSent(body: unknown): { refs: string[]; sent: boolean } {

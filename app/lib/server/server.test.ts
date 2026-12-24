@@ -97,7 +97,9 @@ test("photos have to be real, and lose where they were taken", () => {
 
 test("addresses are checked and tidied", () => {
   const good = { name: " Ada  ", address: "1 Sample Street\r\nSampleton", phone: "+1 (555) 010-0000", email: "ada@mail.example" };
-  assert.deepEqual(checkDelivery({ ...good, admin: true }), { ...good, name: "Ada", address: "1 Sample Street\nSampleton" });
+  assert.deepEqual(checkDelivery({ ...good, admin: true }), { ...good, name: "Ada", address: "1 Sample Street\nSampleton", phone: "+15550100000" });
+  assert.equal(checkDelivery({ ...good, phone: "0803 123 4567" }).phone, "+2348031234567");
+  assert.throws(() => checkDelivery({ ...good, phone: "" }, [], true), /phone number/);
   assert.equal(checkDelivery({ ...good, name: "A‮da\nB" }).name, "Ada B");
   assert.equal(checkDelivery({ ...good, email: "", phone: "" }).email, undefined);
   for (const bad of [
@@ -128,6 +130,16 @@ test("sizes are the shop's to set, and a buyer picks one of them", () => {
   for (const size of [undefined, "", "XL", ["M"]]) assert.throws(() => checkDelivery({ ...to, size }, ["S", "M"]), Refused);
 });
 
+test("a shop says who pays for delivery, and roughly how much", () => {
+  const said = (delivery: unknown) => checkListing({ description: "", delivery }).delivery;
+  assert.deepEqual(said({ included: true, note: "" }), { included: true, note: "" });
+  assert.deepEqual(said({ included: false, note: " about ₦3,000 in Lagos " }), { included: false, note: "about ₦3,000 in Lagos" });
+  assert.equal(said(undefined), undefined);
+  for (const bad of [null, [], {}, { included: "yes", note: "x" }, { included: false, note: " " }, { included: true, note: "x".repeat(81) }]) {
+    assert.throws(() => said(bad), Refused);
+  }
+});
+
 test("the shop ticks parcels off without learning whose account is whose", async () => {
   const own = mkdtempSync(join(tmpdir(), "ask-nine-"));
   after(() => rmSync(own, { recursive: true }));
@@ -136,19 +148,30 @@ test("the shop ticks parcels off without learning whose account is whose", async
   // Bob ordered first, but the list goes by name.
   await shelf.saveDelivery(p, "BUYER1", { name: "Bob", address: "2 Sample Street", size: "L" });
   await shelf.saveDelivery(p, "BUYER2", { name: "Ada", address: "1 Sample Street", size: "S" });
-  const [ada, bob] = await shelf.parcels(1n);
+  const [ada, bob] = (await shelf.parcels(1n)).parcels;
   assert.deepEqual([ada.name, ada.size, ada.sent, bob.name], ["Ada", "S", null, "Bob"]);
   assert.ok(!JSON.stringify([ada, bob]).includes("BUYER"));
 
   await shelf.markSent(p, [ada.ref, "0".repeat(24)], true, 1000);
-  assert.deepEqual((await shelf.parcels(1n)).map((d) => d.sent), [1000, null]);
+  assert.deepEqual((await shelf.parcels(1n)).parcels.map((d) => d.sent), [1000, null]);
   assert.equal(await shelf.sentAt(1n, "BUYER2"), 1000);
   assert.equal(await shelf.sentAt(1n, "BUYER1"), null);
+  assert.equal(await shelf.sentCount(1n), 1);
+
+  // Whoever's still waiting is named. Whoever has theirs is only counted.
+  await shelf.saveArrived(p, "BUYER2", false);
+  await shelf.saveArrived(p, "BUYER1", true); // not sent, so it doesn't count
+  assert.deepEqual([(await shelf.parcels(1n)).here, (await shelf.parcels(1n)).parcels.map((d) => d.late)], [0, [true, false]]);
+  await shelf.saveArrived(p, "BUYER2", true);
+  const { here, parcels } = await shelf.parcels(1n);
+  assert.deepEqual([here, parcels.map((d) => d.late)], [1, [false, false]]);
+  assert.deepEqual(Object.keys(parcels[0]).sort(), ["address", "late", "name", "ref", "sent", "size"]);
+
   await shelf.markSent(p, [ada.ref], false, 2000);
   assert.equal(await shelf.sentAt(1n, "BUYER2"), null);
   // The same buyer in another preorder can't be matched up.
   await shelf.saveDelivery({ ...p, id: 2n }, "BUYER2", { name: "Ada", address: "1 Sample Street" });
-  assert.notEqual((await shelf.parcels(2n))[0].ref, ada.ref);
+  assert.notEqual((await shelf.parcels(2n)).parcels[0].ref, ada.ref);
 
   assert.deepEqual(checkSent({ refs: [ada.ref], sent: true }), { refs: [ada.ref], sent: true });
   for (const bad of [{}, { refs: [], sent: true }, { refs: ["BUYER1"], sent: true }, { refs: [ada.ref], sent: 1 }, { refs: [5], sent: true }]) {
@@ -161,13 +184,22 @@ test("a shop's updates are plain words, newest first, and there's an end to them
   after(() => rmSync(own, { recursive: true }));
   const shelf = new Shelf(fileStore(own), new Secrets("one"), "MARKET");
   const p = { id: 1n } as Preorder;
-  for (let i = 1; i <= 20; i++) assert.ok(await shelf.addNews(p, `Update ${i}`, i));
-  assert.equal(await shelf.addNews(p, "One too many", 21), false);
+  for (let i = 1; i <= 20; i++) assert.equal(await shelf.addNews(p, `Update ${i}`, i), "added");
+  assert.equal(await shelf.addNews(p, "One too many", 21), "full");
   const news = await shelf.news(1n);
   assert.deepEqual([news.length, news[0], news[19].words], [20, { at: 20_000, words: "Update 20" }, "Update 1"]);
   assert.deepEqual(await shelf.news(2n), []);
 
-  assert.equal(checkNews({ words: " Cutting \u202etoday\n" }), "Cutting today");
+  const other = { id: 3n } as Preorder;
+  for (let i = 1; i <= 5; i++) assert.equal(await shelf.addNews(other, "Cloth", i, Uint8Array.of(i)), "added");
+  assert.equal(await shelf.addNews(other, "Cloth", 6, Uint8Array.of(6)), "photos full");
+  assert.equal(await shelf.addNews(other, "No photo", 7), "added");
+  assert.deepEqual((await shelf.news(3n)).map((n) => !!n.photo), [false, true, true, true, true, true]);
+  assert.deepEqual([...(await shelf.newsPhoto(3n, "2000"))!], [2]);
+  assert.equal(await shelf.newsPhoto(3n, "7000"), null);
+
+  assert.equal(checkNews({ words: " Cutting \u202etoday\n" }).words, "Cutting today");
+  assert.throws(() => checkNews({ words: "Look", photo: "data:image/svg+xml;base64,AAAA" }), Refused);
   for (const words of [undefined, "", " \n ", 5, "x".repeat(281)]) assert.throws(() => checkNews({ words }), Refused);
 });
 

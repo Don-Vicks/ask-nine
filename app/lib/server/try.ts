@@ -46,7 +46,8 @@ const refused = async (what: string, status: number, act: Promise<unknown>) => {
 const DOT =
   "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AR//Z";
 const photo = `data:image/jpeg;base64,${DOT}`;
-const ADDRESS = { name: "Zed Sample", address: "1 Sample Street\nSampleton", phone: "+1 555 010 0000", size: "M" };
+const ADDRESS = { name: "Zed Sample", address: "1 Sample Street\nSampleton", phone: "+15550100000", size: "M" };
+const DELIVERS = { included: false, note: "about ₦3,000 in Lagos" };
 
 const { store } = await shop.ready();
 assert.ok(store);
@@ -89,9 +90,10 @@ await refused("a stranger saving the listing", 403, shop.saveListing(stranger, i
 await refused("a photo that isn't one", 400, shop.saveListing(seller, id, { description: "", photo: "data:image/jpeg;base64,aGVsbG8=" }));
 await refused("a way to be reached that isn’t one", 400, shop.saveListing(seller, id, { description: "", contact: "javascript:alert(1)" }));
 await shop.saveListing(seller, id, { description: "Warm and dry", photo, sizes: ["S", "M", "L"], contact: "+234 801 234 5678", email: "shop@mail.example" });
-assert.deepEqual(await shop.getListing(id), { description: "Warm and dry", photo: true, sizes: ["S", "M", "L"], contact: "+2348012345678" });
-await shop.saveListing(seller, id, { description: "Warm, dry and green" });
-assert.deepEqual(await shop.getListing(id), { description: "Warm, dry and green", photo: true, sizes: ["S", "M", "L"], contact: "+2348012345678" });
+assert.deepEqual(await shop.getListing(id), { description: "Warm and dry", photo: true, sizes: ["S", "M", "L"], contact: "+2348012345678", guide: "", delivery: null });
+await refused("no word on what delivery costs", 400, shop.saveListing(seller, id, { description: "", delivery: { included: false, note: " " } }));
+await shop.saveListing(seller, id, { description: "Warm, dry and green", guide: "M: bust 36 in", delivery: DELIVERS });
+assert.deepEqual(await shop.getListing(id), { description: "Warm, dry and green", photo: true, sizes: ["S", "M", "L"], contact: "+2348012345678", guide: "M: bust 36 in", delivery: DELIVERS });
 const picture = await fetch(shop.photoUrl(id));
 assert.equal(picture.headers.get("content-type"), "image/jpeg");
 assert.equal(picture.headers.get("x-content-type-options"), "nosniff");
@@ -107,7 +109,8 @@ await refused("an order with no size", 400, shop.saveDelivery(buyer, id, { ...AD
 await refused("a size the shop doesn’t make", 400, shop.saveDelivery(buyer, id, { ...ADDRESS, size: "XXL" }));
 await shop.saveDelivery(buyer, id, { ...ADDRESS, size: "S" });
 await shop.saveDelivery(buyer, id, ADDRESS);
-assert.deepEqual(await shop.myDelivery(buyer, id), { ...ADDRESS, sent: null });
+assert.deepEqual(await shop.myDelivery(buyer, id), { ...ADDRESS, sent: null, arrived: null });
+await refused("an order with no phone number for the rider", 400, shop.saveDelivery(buyer, id, { ...ADDRESS, phone: "" }));
 ok("a buyer's address is saved right after ordering");
 await refused("a stranger saving an address", 403, shop.saveDelivery(stranger, id, ADDRESS));
 await refused("a stranger reading one", 403, shop.myDelivery(stranger, id));
@@ -115,7 +118,9 @@ await refused("the shop reading one as a buyer", 403, shop.myDelivery(seller, id
 await refused("changing the listing after an order", 409, shop.saveListing(seller, id, { description: "Something else" }));
 await shop.saveListing(seller, id, { description: "Warm, dry and green", contact: "@Palmgrove" });
 assert.equal((await shop.getListing(id))!.contact, "@palmgrove");
-ok("the shop can still change how buyers reach it");
+await refused("changing who pays for delivery after an order", 409, shop.saveListing(seller, id, { description: "Warm, dry and green", delivery: { included: false, note: "₦9,000" } }));
+assert.deepEqual((await shop.getListing(id))!.delivery, DELIVERS);
+ok("the shop can still change how buyers reach it, and nothing they paid for");
 
 // Notifications. The address is one Google would refuse, so nothing is really sent.
 const browser = createECDH("prime256v1");
@@ -135,8 +140,8 @@ await market.order(id, second);
 await shop.saveDelivery(second, id, { ...ADDRESS, name: "Ann Sample" });
 
 for (let p = (await market.preorder(id))!; p.orders < 20; p = (await market.preorder(id))!) await market.fill(p);
-const list = await shop.getDeliveries(seller, id);
-assert.deepEqual(list.map(({ ref: _, ...rest }) => rest), [{ ...ADDRESS, name: "Ann Sample", sent: null }, { ...ADDRESS, sent: null }]);
+const list = (await shop.getDeliveries(seller, id)).parcels;
+assert.deepEqual(list.map(({ ref: _, ...rest }) => rest), [{ ...ADDRESS, name: "Ann Sample", sent: null, late: false }, { ...ADDRESS, sent: null, late: false }]);
 const all = JSON.stringify(list);
 assert.ok(![buyer, second].some((b) => all.includes(b.address)));
 ok("it's going ahead, and the shop gets the addresses in name order and nothing else");
@@ -152,7 +157,18 @@ ok("a made-up token is refused");
 // Sending them out
 await refused("a buyer ticking parcels off", 403, shop.markSent(buyer, id, [list[1].ref], true));
 await shop.markSent(seller, id, [list[1].ref], true);
-assert.deepEqual((await shop.getDeliveries(seller, id)).map((d) => !!d.sent), [false, true]);
+await refused("a buyer saying it came before it was sent", 409, shop.sayArrived(second, id, true));
+await refused("a stranger saying it came", 403, shop.sayArrived(stranger, id, true));
+await shop.sayArrived(buyer, id, false);
+assert.deepEqual((await shop.getDeliveries(seller, id)).parcels.map((d) => d.late), [false, true]);
+await shop.sayArrived(buyer, id, true);
+const after = await shop.getDeliveries(seller, id);
+assert.deepEqual([after.here, after.parcels.map((d) => d.late)], [1, [false, false]]);
+assert.ok(!JSON.stringify(after.parcels).includes("arrived"));
+assert.equal((await shop.myDelivery(buyer, id))!.arrived, true);
+assert.equal((await shop.getLatest(id)).sent, 1);
+ok("a buyer can say it hasn’t come, and the shop only counts the ones that have");
+assert.deepEqual((await shop.getDeliveries(seller, id)).parcels.map((d) => !!d.sent), [false, true]);
 assert.ok((await shop.myDelivery(buyer, id))!.sent);
 assert.equal((await shop.myDelivery(second, id))!.sent, null);
 ok("the shop ticks one off as sent, and only that buyer is told");
@@ -162,14 +178,19 @@ assert.equal((await shop.myDelivery(buyer, id))!.sent, null);
 await refused("a buyer posting as the shop", 403, shop.postNews(buyer, id, "Hello"));
 await refused("an empty update", 400, shop.postNews(seller, id, "  "));
 await shop.postNews(seller, id, "The fabric is here");
-await shop.postNews(seller, id, "They are on the way");
-assert.deepEqual((await shop.getNews(id)).map((n) => n.words), ["They are on the way", "The fabric is here"]);
+await refused("an update with a photo that isn’t one", 400, shop.postNews(seller, id, "Look", "data:image/jpeg;base64,aGVsbG8="));
+await shop.postNews(seller, id, "They are on the way", photo);
+const { news } = await shop.getLatest(id);
+assert.deepEqual(news.map((n) => [n.words, !!n.photo]), [["They are on the way", true], ["The fabric is here", false]]);
+assert.equal(Buffer.from(await (await fetch(shop.newsPhotoUrl(id, news[0]))).arrayBuffer()).toString("base64"), DOT);
+assert.equal((await fetch(shop.newsPhotoUrl(id, news[1]))).status, 404);
 ok("the shop's updates are there for everyone, newest first");
 
 // Moving on, with nobody's page open
 await market.delivered(id, seller);
 await shop.nudge(id);
 await refused("an update once buyers are being asked", 409, shop.postNews(seller, id, "Say yes"));
+await refused("saying it came once buyers are being asked", 409, shop.sayArrived(buyer, id, true));
 await refused("ticking one off once buyers are being asked", 409, shop.markSent(seller, id, [list[0].ref], true));
 await refused("changing an address after delivery", 409, shop.saveDelivery(buyer, id, ADDRESS));
 const until = async (done: (status: string) => boolean) => {

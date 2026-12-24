@@ -9,7 +9,11 @@ import type { Person } from "./chain.ts";
 import { proofOf } from "./server/proof.ts";
 
 /** What a seller says about an item. Anyone can read it, except the email. */
-export type Listing = { description: string; photo: boolean; /** Empty when it comes in one size. */ sizes: string[]; /** How buyers reach the shop: see contact.ts. Empty if it hasn't said. */ contact: string };
+export type Listing = { description: string; photo: boolean; /** Empty when it comes in one size. */ sizes: string[]; /** How buyers reach the shop: see contact.ts. Empty if it hasn't said. */ contact: string; /** What the sizes measure. */ guide: string; /** Null on ones opened before shops were asked. */ delivery: Delivers | null };
+/** Who pays to get it to the buyer. `note` is where it goes, or roughly what a rider costs. */
+export type Delivers = { included: boolean; note: string };
+export const LONGEST_GUIDE = 160;
+export const LONGEST_DELIVERS = 80;
 export type NewListing = {
   description: string;
   /** A JPEG data URL, up to 300 KB. Leave it out to keep the one that's there. */
@@ -18,6 +22,8 @@ export type NewListing = {
   sizes?: string[];
   /** Leave these out to keep the ones that are there. Empty takes them away. */
   contact?: string;
+  guide?: string;
+  delivery?: Delivers;
   email?: string;
 };
 /** Where to send it. Only that preorder's seller can read these. */
@@ -26,11 +32,19 @@ export type Delivery = { name: string; address: string; phone?: string; email?: 
  * One line of the shop's list. `ref` stands in for the buyer: it lets the shop tick
  * a parcel off without learning which account, and so which place, it belongs to.
  */
-export type Parcel = Delivery & { ref: string; /** When the shop sent it, as a unix time. */ sent: number | null };
+export type Parcel = Delivery & { ref: string; /** When the shop sent it, as a unix time. */ sent: number | null; /** The buyer says it's sent and hasn't come. */ late: boolean };
+/** The shop's whole list. `here` is how many say theirs has come: only a total, so nobody can be leaned on over it. */
+export type Parcels = { parcels: Parcel[]; here: number };
+/** What a buyer gave, when theirs was sent, and what they've told the shop about it since. */
+export type MyDelivery = Delivery & Pick<Parcel, "sent"> & { arrived: boolean | null };
 /** What the server has been set up to do. */
 export type Ready = { store: boolean; email: boolean; /** The key notifications come from. Null when they can't be sent. */ bell: string | null };
 
 export const photoUrl = (id: bigint) => `/api/preorders/${id}/photo`;
+/** The photo on one update. */
+export const newsPhotoUrl = (id: bigint, { at }: Pick<News, "at">) => `${photoUrl(id)}?news=${at}`;
+/** A reminder for a phone's own calendar. */
+export const calendarUrl = (id: bigint) => `/api/preorders/${id}/calendar`;
 
 export { proofOf };
 
@@ -107,7 +121,10 @@ export const saveListing = (me: Person, id: bigint, listing: NewListing) =>
 export const saveDelivery = (me: Person, id: bigint, to: Delivery) =>
   as<{ ok: true }>(me, `/preorders/${id}/delivery`, "PUT", to);
 /** What this buyer gave, so they can check or change it. */
-export const myDelivery = (me: Person, id: bigint) => as<(Delivery & Pick<Parcel, "sent">) | null>(me, `/preorders/${id}/delivery`);
+export const myDelivery = (me: Person, id: bigint) => as<MyDelivery | null>(me, `/preorders/${id}/delivery`);
+/** Tells the shop whether a parcel it sent has come. It isn't the vote, and it moves no money. */
+export const sayArrived = (me: Person, id: bigint, arrived: boolean) =>
+  as<{ ok: true }>(me, `/preorders/${id}/arrived`, "PUT", { arrived });
 /** The same, but only if this browser can ask without a fingerprint. Null if it can't. */
 export const peekDelivery = async (me: Person, id: bigint) => (kept(me) ? { mine: await myDelivery(me, id) } : null);
 export const saveBell = (me: Person, id: bigint, reach: object) =>
@@ -160,15 +177,18 @@ export const saidYes = (me: Person) => "Notification" in window && Notification.
 /** Whether our server can be asked things without another fingerprint. */
 export const saidWho = (me: Person) => !!kept(me);
 /** Seller only. In name order, never by place number, so nobody learns who was picked. */
-export const getDeliveries = (me: Person, id: bigint) => as<Parcel[]>(me, `/preorders/${id}/deliveries`);
+export const getDeliveries = (me: Person, id: bigint) => as<Parcels>(me, `/preorders/${id}/deliveries`);
 export const markSent = (me: Person, id: bigint, refs: string[], sent: boolean) =>
   as<{ ok: true }>(me, `/preorders/${id}/deliveries`, "PUT", { refs, sent });
 export const LONGEST_NEWS = 280;
 /** Something the shop told its buyers. `at` is in milliseconds. */
-export type News = { at: number; words: string };
-export const getNews = (id: bigint) => call<News[]>(`/preorders/${id}/news`);
-export const postNews = (me: Person, id: bigint, words: string) =>
-  as<{ ok: true }>(me, `/preorders/${id}/news`, "POST", { words });
+export type News = { at: number; words: string; photo?: boolean };
+/** Updates, newest first, and how many parcels the shop has ticked off as sent. */
+export type Latest = { news: News[]; sent: number };
+export const getLatest = (id: bigint) => call<Latest>(`/preorders/${id}/news`);
+/** `photo` is a JPEG data URL, like the item's. */
+export const postNews = (me: Person, id: bigint, words: string, photo?: string) =>
+  as<{ ok: true }>(me, `/preorders/${id}/news`, "POST", { words, photo });
 /**
  * Tells the server something may have changed. It looks on Stellar itself, then tells whoever's
  * waiting. `orders` is how many it should see by now: parts of Stellar can be a few seconds behind.
@@ -176,10 +196,10 @@ export const postNews = (me: Person, id: bigint, words: string) =>
 export const nudge = (id: bigint, orders = 0) =>
   call<{ ok: true }>(`/preorders/${id}/nudge`, { method: "POST", body: JSON.stringify({ orders }) }).catch(() => null);
 
-/** What our server can do. `known` is false until it has answered, or failed to. */
+/** What our server can do. `known` is false until it has answered, or failed to. `failed` isn't the same as not set up. */
 export function useReady() {
-  const q = useQuery({ queryKey: ["ready"], queryFn: ready, staleTime: Infinity, retry: false });
-  return { ...(q.data ?? { store: false, email: false, bell: null }), known: !q.isPending };
+  const q = useQuery({ queryKey: ["ready"], queryFn: ready, staleTime: Infinity, retry: 3, retryDelay: 1500 });
+  return { ...(q.data ?? { store: false, email: false, bell: null }), known: !q.isPending, failed: q.isError, again: q.refetch };
 }
 function useListingQuery(id: bigint) {
   const { store, known } = useReady();
@@ -199,12 +219,12 @@ export function useSizes(id: bigint) {
   return { sizes: listing?.sizes ?? NO_SIZES, known };
 }
 const NO_SIZES: string[] = [];
-export const useNews = (id: bigint) =>
+export const useLatest = (id: bigint) =>
   useQuery({
     queryKey: ["news", String(id)],
-    queryFn: () => getNews(id),
+    queryFn: () => getLatest(id),
     enabled: useReady().store,
     refetchInterval: 60_000,
     retry: false,
-  }).data ?? NO_NEWS;
-const NO_NEWS: News[] = [];
+  }).data ?? NOTHING_YET;
+const NOTHING_YET: Latest = { news: [], sent: 0 };

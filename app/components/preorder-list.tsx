@@ -9,7 +9,7 @@ import type { Person } from "@/lib/chain";
 import { market, PRACTICE_ANSWER_SECS, type useOrders } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { useSaved } from "@/lib/saved";
-import { getNews, peekDelivery } from "@/lib/shop";
+import { getLatest, peekDelivery } from "@/lib/shop";
 import { type Line, type Mine, orderLine, saleLine } from "@/lib/words";
 
 const LOOK_EVERY = 20_000;
@@ -27,7 +27,7 @@ async function look(id: bigint, as: Side, me: Person): Promise<Look | null> {
   if (!p) return null;
   if (as === "buyer" && p.status === "Open" && p.orders >= p.terms.minimum && p.terms.answer_secs > PRACTICE_ANSWER_SECS) {
     // Both are extras, so the list doesn't wait on them working.
-    const [news, peek] = await Promise.all([getNews(id).catch(() => []), peekDelivery(me, id).catch(() => null)]);
+    const [news, peek] = await Promise.all([getLatest(id).then((l) => l.news).catch(() => []), peekDelivery(me, id).catch(() => null)]);
     return { p, mine: { ...NOTHING, sent: !!peek?.mine?.sent }, news: news[0]?.words };
   }
   const matters = p.status === "Asking" || p.status === "Refunded";

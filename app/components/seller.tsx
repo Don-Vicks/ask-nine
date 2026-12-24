@@ -460,7 +460,7 @@ function useParcels(p: Preorder, me: Person, practice: boolean) {
     setBusy(true);
     setProblem("");
     try {
-      if (!practice) setList(await getDeliveries(me, p.id));
+      if (!practice) setList((await getDeliveries(me, p.id)).parcels);
       return true;
     } catch (e) {
       setProblem(sorry(e));

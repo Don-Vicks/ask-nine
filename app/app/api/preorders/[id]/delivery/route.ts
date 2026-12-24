@@ -8,8 +8,8 @@ export const GET = answers(async (request, context: Route) => {
   const me = whoIs(request);
   const p = await preorder(await idOf(context));
   await buyerOnly(p, me);
-  const [to, sent] = await Promise.all([shelf().delivery(p.id, me), shelf().sentAt(p.id, me)]);
-  return say(to && { ...to, sent });
+  const [to, sent, arrived] = await Promise.all([shelf().delivery(p.id, me), shelf().sentAt(p.id, me), shelf().arrived(p.id, me)]);
+  return say(to && { ...to, sent, arrived });
 });
 
 export const PUT = answers(async (request, context: Route) => {
@@ -17,7 +17,7 @@ export const PUT = answers(async (request, context: Route) => {
   const id = await idOf(context);
   await notTooMany(request, "save");
   const [body, listing] = [await read(request, 8192), await shelf().listing(id)];
-  const to = checkDelivery(body, listing?.sizes);
+  const to = checkDelivery(body, listing?.sizes, !!listing?.delivery);
   const p = await preorder(id);
   await buyerOnly(p, me);
   if (p.status !== "Open") throw new Refused(409, "It’s been delivered or it’s over, so this can’t change now.");

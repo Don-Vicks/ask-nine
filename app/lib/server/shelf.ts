@@ -2,7 +2,7 @@
 // preorder contract, so a new contract starts with nothing.
 import { createHash } from "node:crypto";
 import type { Preorder } from "../market.ts";
-import type { Delivery, Listing, News, Parcel } from "../shop.ts";
+import type { Delivery, Listing, News, Parcels } from "../shop.ts";
 import type { Reach } from "./push.ts";
 import type { Secrets } from "./secrets.ts";
 import type { Store } from "./store.ts";
@@ -14,6 +14,7 @@ const KEEP_AFTER_END = 30 * DAY;
 const KEEP_AFTER_DELIVERY = 90 * DAY;
 
 const MOST_NEWS = 20;
+export const MOST_NEWS_PHOTOS = 5;
 
 /** Where the seller's own email and notifications are kept, among the buyers'. */
 export const SELLER = "seller";
@@ -38,8 +39,8 @@ export class Shelf {
   /** `photo` changes whenever the photo does. */
   async listing(id: bigint): Promise<(Omit<Listing, "photo"> & { photo: string | null }) | null> {
     const kept = JSON.parse((await this.store.get(this.#at("listing", id))) ?? "null");
-    // Ones saved before 24 Dec 2026 have no sizes, and no way to reach the shop.
-    return kept && { sizes: [], contact: "", ...kept };
+    // Ones saved before 24 Dec 2026 have no sizes, and no way to reach the shop. The day after, nothing about delivery.
+    return kept && { sizes: [], contact: "", guide: "", delivery: null, ...kept };
   }
   async photo(id: bigint) {
     const kept = await this.store.get(this.#at("photo", id));
@@ -57,15 +58,28 @@ export class Shelf {
 
   /** Newest first. */
   async news(id: bigint): Promise<News[]> {
-    const all = Object.entries(await this.store.all(this.#at("news", id)));
-    return all.map(([at, words]) => ({ at: Number(at), words })).sort((a, b) => b.at - a.at);
+    const [all, photos] = await Promise.all([this.store.all(this.#at("news", id)), this.store.all(this.#at("news-photos", id))]);
+    return Object.entries(all)
+      .map(([at, words]) => ({ at: Number(at), words, ...(photos[at] && { photo: true }) }))
+      .sort((a, b) => b.at - a.at);
   }
-  /** False if there are too many already. */
-  async addNews(p: Preorder, words: string, now: number) {
-    if ((await this.news(p.id)).length >= MOST_NEWS) return false;
-    await this.store.setIn(this.#at("news", p.id), String(Math.floor(now * 1000)), words);
+  /** Says why not, if there are too many already. */
+  async addNews(p: Preorder, words: string, now: number, photo?: Uint8Array): Promise<"added" | "full" | "photos full"> {
+    const before = await this.news(p.id);
+    if (before.length >= MOST_NEWS) return "full";
+    if (photo && before.filter((n) => n.photo).length >= MOST_NEWS_PHOTOS) return "photos full";
+    const at = String(Math.floor(now * 1000));
+    if (photo) {
+      await this.store.set(this.#at("news-photo", p.id, at), Buffer.from(photo).toString("base64"));
+      await this.store.setIn(this.#at("news-photos", p.id), at, "1");
+    }
+    await this.store.setIn(this.#at("news", p.id), at, words);
     await this.#follow(p.id);
-    return true;
+    return "added";
+  }
+  async newsPhoto(id: bigint, at: string) {
+    const kept = await this.store.get(this.#at("news-photo", id, at));
+    return kept ? Buffer.from(kept, "base64") : null;
   }
 
   // What's locked away: who buyers are, and the seller's email
@@ -86,11 +100,21 @@ export class Shelf {
     return locked && this.#unlock<Delivery>(id, buyer, locked);
   }
   /** The shop's list, in name order, with nothing that says which account or place is whose. */
-  async parcels(id: bigint): Promise<Parcel[]> {
-    const [{ buyers }, sent] = await Promise.all([this.people(id), this.store.all(this.#at("parcels", id))]);
-    return [...buyers]
-      .map(([buyer, to]) => ({ ...to, ref: this.#ref(id, buyer), sent: Number(sent[buyer]) || null }))
+  async parcels(id: bigint): Promise<Parcels> {
+    const [{ buyers }, sent, arrived] = await Promise.all([
+      this.people(id),
+      this.store.all(this.#at("parcels", id)),
+      this.store.all(this.#at("arrived", id)),
+    ]);
+    const parcels = [...buyers]
+      .map(([buyer, to]) => ({
+        ...to,
+        ref: this.#ref(id, buyer),
+        sent: Number(sent[buyer]) || null,
+        late: !!sent[buyer] && arrived[buyer] === "no",
+      }))
       .sort((a, b) => a.name.localeCompare(b.name) || a.address.localeCompare(b.address) || a.ref.localeCompare(b.ref));
+    return { parcels, here: Object.keys(sent).filter((buyer) => arrived[buyer] === "yes").length };
   }
   /** Gives back the buyers it was about, for the server's own use. */
   async markSent(p: Preorder, refs: string[], sent: boolean, now: number) {
@@ -106,6 +130,16 @@ export class Shelf {
   }
   async sentAt(id: bigint, buyer: string) {
     return Number(await this.store.getIn(this.#at("parcels", id), buyer)) || null;
+  }
+  async sentCount(id: bigint) {
+    return Object.keys(await this.store.all(this.#at("parcels", id))).length;
+  }
+  saveArrived(p: Preorder, buyer: string, arrived: boolean) {
+    return this.store.setIn(this.#at("arrived", p.id), buyer, arrived ? "yes" : "no", gone(p));
+  }
+  async arrived(id: bigint, buyer: string) {
+    const said = await this.store.getIn(this.#at("arrived", id), buyer);
+    return said ? said === "yes" : null;
   }
   #ref(id: bigint, buyer: string) {
     return this.secrets.alias(`${this.#at("parcels", id)}:${buyer}`);
@@ -165,6 +199,7 @@ export class Shelf {
     await this.store.forgetAt(this.#at("people", id), Math.floor(now) + KEEP_AFTER_END);
     await this.store.forgetAt(this.#at("bells", id), Math.floor(now) + KEEP_AFTER_END);
     await this.store.forgetAt(this.#at("parcels", id), Math.floor(now) + KEEP_AFTER_END);
+    await this.store.forgetAt(this.#at("arrived", id), Math.floor(now) + KEEP_AFTER_END);
     await this.store.removeIn(this.#at("live"), String(id));
   }
 

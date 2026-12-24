@@ -7,11 +7,11 @@ import type { Person } from "@/lib/chain";
 import { sorry } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { saveRun, useSaved } from "@/lib/saved";
-import { LONGEST_NEWS, postNews, useNews } from "@/lib/shop";
+import { LONGEST_NEWS, postNews, useLatest } from "@/lib/shop";
 import { Button, day, Oops, Screen, Small } from "./ui";
 
 export function News({ p }: { p: Preorder }) {
-  const live = useNews(p.id);
+  const live = useLatest(p.id).news;
   const news = useSaved().runs[String(p.id)]?.news ?? live;
   if (!news.length) return null;
   return (

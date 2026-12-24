@@ -1,6 +1,7 @@
 import { checkListing, PHOTO_BYTES, Refused } from "@/lib/server/forms";
 import { answers, idOf, notTooMany, preorder, read, say, sellerOnly, whoIs, type Route } from "@/lib/server/http";
 import { shelf } from "@/lib/server/setup";
+import type { Listing } from "@/lib/shop";
 
 /** What the shop says about the item. Anyone can read it. */
 export const GET = answers(async (_request, context: Route) => {
@@ -13,15 +14,19 @@ export const PUT = answers(async (request, context: Route) => {
   const me = whoIs(request);
   const id = await idOf(context);
   await notTooMany(request, "save");
-  const { description, photo, sizes: given, contact: reach, email } = checkListing(await read(request, PHOTO_BYTES * 1.4 + 8192));
+  const { photo, email, ...said } = checkListing(await read(request, PHOTO_BYTES * 1.4 + 8192));
   const p = await preorder(id);
   sellerOnly(p, me);
   const before = await shelf().listing(id);
-  const sizes = given ?? before?.sizes ?? [];
-  const contact = reach ?? before?.contact ?? "";
-  const same = before && before.description === description && before.sizes.join() === sizes.join();
+  const { description } = said;
+  const sizes = said.sizes ?? before?.sizes ?? [];
+  const contact = said.contact ?? before?.contact ?? "";
+  const guide = said.guide ?? before?.guide ?? "";
+  const delivery = said.delivery ?? before?.delivery ?? null;
+  const promised = (l: Omit<Listing, "photo" | "contact">) => JSON.stringify([l.description, l.sizes, l.guide, l.delivery?.included, l.delivery?.note]);
+  const same = before && promised(before) === promised({ description, sizes, guide, delivery });
   if ((photo || !same) && p.orders && before) throw new Refused(409, "People have already ordered, so this can’t change now.");
-  if (photo || !same || contact !== before.contact) await shelf().saveListing(p, { description, sizes, contact }, photo);
+  if (photo || !same || contact !== before.contact) await shelf().saveListing(p, { description, sizes, contact, guide, delivery }, photo);
   if (email !== undefined) await shelf().saveSellerEmail(p, email);
   return say({ ok: true });
 });
