@@ -1,5 +1,6 @@
 "use client";
 
+import { GOODS } from "@/lib/example";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -123,7 +124,7 @@ export function PracticeControls({ p, run, place, asShop = false }: { p: Preorde
   if (p.status === "Paid" || p.status === "Refunded") {
     return (
       <Practice selling={selling} over title="That’s it. Try another ending?">
-        <ButtonLink href={mine ? "/sell?practice" : "/try"}>
+        <ButtonLink href={mine ? "/sell?practice" : `/try?item=${Math.max(0, GOODS.findIndex((g) => g.item === p.terms.item))}`}>
           Start again
         </ButtonLink>
         <Link href={mine ? "/try" : "/sell?practice"} className={quietLink}>
