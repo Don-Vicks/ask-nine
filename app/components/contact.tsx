@@ -29,7 +29,7 @@ export function MessageShop({
   if (!reach) return null;
   return (
     <a href={reach.href} target="_blank" rel="noreferrer" className={look}>
-      {children ?? `Ask ${p.terms.shop}`} on {reach.on}
+      {children ?? "Message the shop"} on {reach.on}
     </a>
   );
 }
