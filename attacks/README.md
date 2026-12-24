@@ -15,12 +15,14 @@ What happens is one of:
 - **Bond only**: costs the shop its bond, if it put one up. Without a bond, nothing stops it.
 - **Flagged**: buyers see a warning before they order. The flagged orders still count if picked: nothing on chain can tell a fake buyer from a real one.
 - **Unlikely**: it can work, and the odds of it working are in the README's table.
+- **Watched**: it works only if nobody else opens the page, and our server doesn't look, for a whole extra answering time.
 - **Settles anyway**: it can't hold the result up for ever.
 
 Not on this list because nothing stops them, see the README under [What it doesn't do](../README.md#what-it-doesnt-do):
 
 - Funding fake buyers through an exchange, or through four or more accounts in a row. The money check can't follow that.
 - On the test network, fakes can use the free practice money and need nothing from the shop at all. With real money there's no free source.
+- A shop skipping the app and giving buyers a minute to answer. The contract allows that; the app won't let anyone buy from a preorder with less than a day.
 - Real buyers lying, or staying silent.
 - A shop bribing or pressuring the picked buyers after the draw. Their places and Stellar accounts are public, and a buyer can prove how they voted.
 
@@ -31,22 +33,22 @@ Not on this list because nothing stops them, see the README under [What it doesn
 | A02 | Shop | Funds fake buyers straight from its account | **Flagged** | The money check flags every buyer the shop paid. Buyers see the warning before they order; the flagged orders still count if picked | `a buyer the seller paid directly is flagged` |
 | A03 | Shop | Funds fake buyers through a go-between account | **Flagged** | The money check follows two steps in the browser. Buyers see the warning before they order; the flagged orders still count if picked | `a buyer paid through one account in between is flagged, with that account` |
 | A04 | Shop | Funds fake buyers through two go-betweens | **Flagged** | The site's own record of payments follows three steps. Buyers see the warning before they order; the flagged orders still count if picked | `the browser stops at two steps; the site's own record follows three, and no further` |
-| A05 | Shop | Funds fakes a week early, so the network has forgotten the payment | **Flagged** | The site keeps every payment from the day its record started (live: 15 Dec), not just the network's 7 days. Buyers see the warning before they order; the flagged orders still count if picked | `the record keeps payments the network has forgotten` |
+| A05 | Shop | Funds fakes a week early, so the network has forgotten the payment | **Flagged** | The site keeps every payment from the day its record started (live: 14 Dec), not just the network's 7 days. Buyers see the warning before they order; the flagged orders still count if picked | `the record keeps payments the network has forgotten` |
 | A06 | Shop | Routes money in a loop back through itself to confuse the check | **Flagged** | Loops are followed once and the fake is still found. Buyers see the warning before they order; the flagged orders still count if picked | `a loop back through the seller doesn't hide anyone or run forever` |
 | A07 | Shop | Pays a helper who orders from a preorder the fake sells, so our own market pays the fake | **Flagged** | An order in a preorder that went ahead counts as paying that preorder's seller, and every order is read, so the money is followed through the market. Buyers see the warning; the flagged orders still count if picked | `money sent round through the market to a fake seller is still followed` |
 | A08 | Shop | Fills 80 of 200 places with fakes and hopes they're picked | **Unlikely** | With everyone answering, 80 fakes of 200 are paid about 1.5 to 4% of the time. With half answering it is about 30%: see the odds table in the README | `80 fake buyers of 200 rarely win when everyone answers` |
-| A09 | Shop | Gets paid before enough people have ordered | **Refused** | Nothing goes to the shop until the preorder reaches its minimum; the held part waits for 7 yes | `the_seller_gets_nothing_until_enough_people_order` |
-| A10 | Shop | Says delivered while orders are still open, or after the deadline | **Refused** | The contract refuses both | `delivered_needs_orders_closed_and_enough_of_them` |
-| A11 | Shop | Says delivered after the extra time has run out | **Refused** | Refused with TooLate; buyers can then take the held part back | `delivered_is_refused_once_the_extra_time_is_up` |
-| A12 | Shop | Never delivers and walks away | **Refunded** | After the deadline every buyer takes back the held part. The upfront part is lost unless the shop put up a bond, which buyers then share | `never_delivered_gives_the_locked_part_back` |
-| A13 | Shop | Gives up after it was paid upfront, to keep the upfront money | **Bond only** | If the shop put up a bond, giving up after going ahead costs it the bond. Without one, it keeps the upfront part | `not_delivering_or_giving_up_after_going_ahead_costs_the_bond` |
-| A14 | Shop | Pays with a token that delivers less than it says | **Refused** | The contract checks what actually arrived | `a_token_that_delivers_less_than_it_says_is_refused` |
-| A15 | Shop | Offers terms that take more than half upfront, or impossible dates | **Refused** | Refused when the preorder is made | `bad_offers_are_refused` |
-| A16 | Anyone | Hands in a forged random number to choose the nine | **Refused** | One bit changed in drand's signature and the draw fails; nothing moves | `a_forged_random_number_is_refused` |
-| A17 | Anyone | Hands in a real random number from a different round | **Refused** | Only the round fixed when the shop said delivered is accepted | `refuses_the_random_number_from_another_round` |
-| A18 | Anyone | Draws before the round exists, when its number could be guessed | **Refused** | The round is in the future when it's fixed; earlier numbers are refused | `the_draw_waits_for_a_number_that_does_not_exist_yet` |
-| A19 | Anyone | Draws again for a better nine | **Refused** | One draw per group; the pick can't be redone | `the_nine_cannot_be_drawn_again_for_a_better_pick` |
-| A20 | Anyone | Claims the pick was rigged after the fact | **Refused** | Anyone can re-run it: the contract, the browser and tools/pick.py pick the same places | `the_pick_matches_one_worked_out_separately`<br>`the pick matches tools/pick.py, a separate Python copy, for any seed` |
+| A09 | Shop | Opens only its fakes' yes answers, and waits for the real ones to be dropped | **Watched** | Answers nobody opens are dropped after a second answering time. Anyone can open the rest, and one person is enough: every browser on the page does it, and our server looks morning and evening at every preorder the app lets people buy from. If nobody at all looks in that time, it works | `leaving_out_the_real_answers_fails_if_one_person_opens_them`<br>`every preorder is followed, not just ones with something saved here` |
+| A10 | Shop | Gets paid before enough people have ordered | **Refused** | Nothing goes to the shop until the preorder reaches its minimum; the held part waits for 7 yes | `the_seller_gets_nothing_until_enough_people_order` |
+| A11 | Shop | Says delivered while orders are still open, or after the deadline | **Refused** | The contract refuses both | `delivered_needs_orders_closed_and_enough_of_them` |
+| A12 | Shop | Says delivered after the extra time has run out | **Refused** | Refused with TooLate; buyers can then take the held part back | `delivered_is_refused_once_the_extra_time_is_up` |
+| A13 | Shop | Never delivers and walks away | **Refunded** | After the deadline every buyer takes back the held part. The upfront part is lost unless the shop put up a bond, which buyers then share | `never_delivered_gives_the_locked_part_back` |
+| A14 | Shop | Gives up after it was paid upfront, to keep the upfront money | **Bond only** | If the shop put up a bond, giving up after going ahead costs it the bond. Without one, it keeps the upfront part | `not_delivering_or_giving_up_after_going_ahead_costs_the_bond` |
+| A15 | Shop | Pays with a token that delivers less than it says | **Refused** | The contract checks what actually arrived | `a_token_that_delivers_less_than_it_says_is_refused` |
+| A16 | Shop | Offers terms that take more than half upfront, or impossible dates | **Refused** | Refused when the preorder is made | `bad_offers_are_refused` |
+| A17 | Anyone | Hands in a forged random number to choose the nine | **Refused** | One bit changed in drand's signature and the draw fails; nothing moves | `a_forged_random_number_is_refused` |
+| A18 | Anyone | Hands in a real random number from a different round | **Refused** | Only the round fixed when the shop said delivered is accepted | `refuses_the_random_number_from_another_round` |
+| A19 | Anyone | Draws before the round exists, when its number could be guessed | **Refused** | The round is in the future when it's fixed; earlier numbers are refused | `the_draw_waits_for_a_number_that_does_not_exist_yet` |
+| A20 | Anyone | Draws again for a better nine | **Refused** | One draw per group; the pick can't be redone | `the_nine_cannot_be_drawn_again_for_a_better_pick` |
 | A21 | Buyer | Answers without being picked | **Refused** | Only people being asked can answer | `only_people_being_asked_can_answer` |
 | A22 | Buyer | Copies another juror's sealed answer | **Refused** | Each answer is bound to its buyer and salt; a copy opens to nothing | `a_copied_answer_is_useless` |
 | A23 | Anyone | Reads answers before asking closes, to vote last | **Refused** | Answers are sealed to a drand round that doesn't exist yet, and the contract won't open them early | `answers_stay_shut_until_asking_closes`<br>`a sealed message opens with its own round and no other` |
@@ -66,6 +68,4 @@ Not on this list because nothing stops them, see the README under [What it doesn
 | A37 | Anyone | Changes a sign-in token to become someone else | **Refused** | Tokens are signed; a changed one is refused | `a session token works for a month, and can't be changed` |
 | A38 | Anyone | Replays a fingerprint from another site or message | **Refused** | Counts only on this site, for this message | `a fingerprint counts only on this site, for this message` |
 | A39 | Someone with the database | Reads buyers' delivery addresses | **Refused** | Addresses are encrypted with a key the database never sees | `what's locked away opens only with the secret, in its own place` |
-| A40 | Anyone | Smuggles SQL in through a stored value | **Refused** | Every value is sent as a parameter, never as SQL | `Postgres is sent one transaction, with values as parameters, and its errors don't repeat what was sent` |
-| A41 | Shop | Uploads a photo that isn't one, or leaks where it was taken | **Refused** | Checked as a real image; location data is stripped | `photos have to be real, and lose where they were taken` |
 <!-- /table -->

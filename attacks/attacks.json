@@ -35,7 +35,7 @@
     "id": "A05",
     "who": "Shop",
     "tries": "Funds fakes a week early, so the network has forgotten the payment",
-    "stopped": "The site keeps every payment from the day its record started (live: 15 Dec), not just the network's 7 days. Buyers see the warning before they order; the flagged orders still count if picked",
+    "stopped": "The site keeps every payment from the day its record started (live: 14 Dec), not just the network's 7 days. Buyers see the warning before they order; the flagged orders still count if picked",
     "test": "app:the record keeps payments the network has forgotten",
     "outcome": "Flagged"
   },
@@ -66,13 +66,24 @@
   {
     "id": "A09",
     "who": "Shop",
+    "tries": "Opens only its fakes' yes answers, and waits for the real ones to be dropped",
+    "stopped": "Answers nobody opens are dropped after a second answering time. Anyone can open the rest, and one person is enough: every browser on the page does it, and our server looks morning and evening at every preorder the app lets people buy from. If nobody at all looks in that time, it works",
+    "test": [
+      "contract:test::leaving_out_the_real_answers_fails_if_one_person_opens_them",
+      "app:every preorder is followed, not just ones with something saved here"
+    ],
+    "outcome": "Watched"
+  },
+  {
+    "id": "A10",
+    "who": "Shop",
     "tries": "Gets paid before enough people have ordered",
     "stopped": "Nothing goes to the shop until the preorder reaches its minimum; the held part waits for 7 yes",
     "test": "contract:test::the_seller_gets_nothing_until_enough_people_order",
     "outcome": "Refused"
   },
   {
-    "id": "A10",
+    "id": "A11",
     "who": "Shop",
     "tries": "Says delivered while orders are still open, or after the deadline",
     "stopped": "The contract refuses both",
@@ -80,7 +91,7 @@
     "outcome": "Refused"
   },
   {
-    "id": "A11",
+    "id": "A12",
     "who": "Shop",
     "tries": "Says delivered after the extra time has run out",
     "stopped": "Refused with TooLate; buyers can then take the held part back",
@@ -88,7 +99,7 @@
     "outcome": "Refused"
   },
   {
-    "id": "A12",
+    "id": "A13",
     "who": "Shop",
     "tries": "Never delivers and walks away",
     "stopped": "After the deadline every buyer takes back the held part. The upfront part is lost unless the shop put up a bond, which buyers then share",
@@ -96,7 +107,7 @@
     "outcome": "Refunded"
   },
   {
-    "id": "A13",
+    "id": "A14",
     "who": "Shop",
     "tries": "Gives up after it was paid upfront, to keep the upfront money",
     "stopped": "If the shop put up a bond, giving up after going ahead costs it the bond. Without one, it keeps the upfront part",
@@ -104,7 +115,7 @@
     "outcome": "Bond only"
   },
   {
-    "id": "A14",
+    "id": "A15",
     "who": "Shop",
     "tries": "Pays with a token that delivers less than it says",
     "stopped": "The contract checks what actually arrived",
@@ -112,7 +123,7 @@
     "outcome": "Refused"
   },
   {
-    "id": "A15",
+    "id": "A16",
     "who": "Shop",
     "tries": "Offers terms that take more than half upfront, or impossible dates",
     "stopped": "Refused when the preorder is made",
@@ -120,7 +131,7 @@
     "outcome": "Refused"
   },
   {
-    "id": "A16",
+    "id": "A17",
     "who": "Anyone",
     "tries": "Hands in a forged random number to choose the nine",
     "stopped": "One bit changed in drand's signature and the draw fails; nothing moves",
@@ -128,7 +139,7 @@
     "outcome": "Refused"
   },
   {
-    "id": "A17",
+    "id": "A18",
     "who": "Anyone",
     "tries": "Hands in a real random number from a different round",
     "stopped": "Only the round fixed when the shop said delivered is accepted",
@@ -136,7 +147,7 @@
     "outcome": "Refused"
   },
   {
-    "id": "A18",
+    "id": "A19",
     "who": "Anyone",
     "tries": "Draws before the round exists, when its number could be guessed",
     "stopped": "The round is in the future when it's fixed; earlier numbers are refused",
@@ -144,22 +155,11 @@
     "outcome": "Refused"
   },
   {
-    "id": "A19",
+    "id": "A20",
     "who": "Anyone",
     "tries": "Draws again for a better nine",
     "stopped": "One draw per group; the pick can't be redone",
     "test": "contract:test::the_nine_cannot_be_drawn_again_for_a_better_pick",
-    "outcome": "Refused"
-  },
-  {
-    "id": "A20",
-    "who": "Anyone",
-    "tries": "Claims the pick was rigged after the fact",
-    "stopped": "Anyone can re-run it: the contract, the browser and tools/pick.py pick the same places",
-    "test": [
-      "contract:test::the_pick_matches_one_worked_out_separately",
-      "app:the pick matches tools/pick.py, a separate Python copy, for any seed"
-    ],
     "outcome": "Refused"
   },
   {
@@ -318,22 +318,6 @@
     "tries": "Reads buyers' delivery addresses",
     "stopped": "Addresses are encrypted with a key the database never sees",
     "test": "app:what's locked away opens only with the secret, in its own place",
-    "outcome": "Refused"
-  },
-  {
-    "id": "A40",
-    "who": "Anyone",
-    "tries": "Smuggles SQL in through a stored value",
-    "stopped": "Every value is sent as a parameter, never as SQL",
-    "test": "app:Postgres is sent one transaction, with values as parameters, and its errors don't repeat what was sent",
-    "outcome": "Refused"
-  },
-  {
-    "id": "A41",
-    "who": "Shop",
-    "tries": "Uploads a photo that isn't one, or leaks where it was taken",
-    "stopped": "Checked as a real image; location data is stripped",
-    "test": "app:photos have to be real, and lose where they were taken",
     "outcome": "Refused"
   }
 ]
