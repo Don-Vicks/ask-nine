@@ -3,6 +3,7 @@
 // The shop's own page. New here: what selling is like, and how to start. Coming back:
 // the money, and what each preorder needs next.
 import { type ReactNode, useState } from "react";
+import { Account } from "@/components/account";
 import { Fingerprint } from "@/components/fingerprint";
 import { PhoneNotice } from "@/components/phone-notice";
 import { List, useLooks } from "@/components/preorder-list";
@@ -11,7 +12,7 @@ import { SignOut } from "@/components/sign-out";
 import { Stage } from "@/components/stage";
 import { ButtonLink, Nav, quietLink } from "@/components/ui";
 import type { Person } from "@/lib/chain";
-import { useBalance, useSales } from "@/lib/live";
+import { useSales } from "@/lib/live";
 import { dollars } from "@/lib/market";
 import { photo } from "@/lib/photos";
 import { useSaved } from "@/lib/saved";
@@ -48,7 +49,6 @@ const Page = ({ children }: { children: ReactNode }) => (
 function Mine({ me }: { me: Person }) {
   const sales = useSales();
   const looks = useLooks(sales.ids, "seller", me);
-  const { data: balance } = useBalance(me.address);
   if (sales.ids && !sales.ids.length && !sales.failed) return <ForShops me={me} />;
 
   const known = looks.flatMap((l) => (l.data ? [l.data.p] : []));
@@ -89,13 +89,10 @@ function Mine({ me }: { me: Person }) {
           </dl>
           <p className="text-[15px] text-soft">
             {sales.hasMore ? "For the preorders shown. " : "For every preorder you’ve opened. "}
-            It’s practice money while Ask Nine is being tested, so there’s nothing to take out yet.
+            What you’re paid goes into your Stellar account.
           </p>
           <div>
-            <p className="flex justify-between gap-4 border-t border-rule pt-4">
-              <span className="font-semibold">In your account</span>
-              <b>{balance === undefined ? "…" : dollars(balance)}</b>
-            </p>
+            <Account me={me} />
             <SignOut me={me} />
           </div>
         </section>

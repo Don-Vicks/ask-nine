@@ -169,6 +169,9 @@ export const useBalance = (person: string | undefined) =>
     queryKey: ["balance", person],
     queryFn: () => market().balance(person!),
     enabled: !!person,
+    // Asking Stellar already tries for half a minute, and a refund or a payout can land while they're looking.
+    ...SAY_SO,
+    refetchInterval: 10_000,
   });
 
 /** Opens an account for the person here. If that fails, trying again picks up where it stopped. */
@@ -244,6 +247,10 @@ export async function topUp(person: Person, price: bigint) {
     await market().money(person.address, price > usual ? price : usual);
   }
 }
+
+/** How much one tap adds. */
+export const ADD = 100n * DOLLAR;
+export const addMoney = (person: Person) => market().money(person.address, ADD);
 
 const OPENING = `ask-nine:${network.market}:opening-preorder`;
 /**
