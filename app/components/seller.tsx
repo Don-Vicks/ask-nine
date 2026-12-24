@@ -8,15 +8,16 @@ import { market, PRACTICE_ANSWER_SECS, sorry } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { useSaved } from "@/lib/saved";
+import { contactProblem, readContact } from "@/lib/contact";
 import { readSizes, sizesProblem } from "@/lib/sizes";
 import { PRETEND_SIZES, pretendParcels } from "@/lib/pretend";
-import { getDeliveries, markSent, nudge, type Parcel, photoUrl, saveListing, useListing, useReady, useSizes } from "@/lib/shop";
+import { getDeliveries, type Listing, markSent, nudge, type Parcel, photoUrl, saveListing, useListing, useReady, useSizes } from "@/lib/shop";
 import { BellButton, useBell } from "./bell";
 import { ItemLine } from "./item";
 import { Board } from "./board";
 import { PickEnding } from "./practice";
 import { News, PostNews } from "./news";
-import { DescriptionInput, PhotoInput, SizesInput } from "./photo-input";
+import { ContactInput, DescriptionInput, PhotoInput, SizesInput } from "./photo-input";
 import { ToSend } from "./to-send";
 import { ShopMoney } from "./trail";
 import { answers, Counting, Drawing, isSoon, Rule, Tally, Went } from "./results";
@@ -197,9 +198,9 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
             <Link href={`/p/${p.id}?buyer`} className={quietLink}>
               See what buyers see
             </Link>
-            {store && !practice && (!p.orders || !listing) && (
+            {store && !practice && (
               <button type="button" className={quietLink} onClick={() => setView("edit")}>
-                Change the photo, sizes or description
+                {fixed(p, listing) ? "Change how buyers reach you" : "Change the photo, sizes or description"}
               </button>
             )}
             {store && !practice && p.orders > 0 && (
@@ -280,10 +281,10 @@ function Share({ p, words, copyWords, children }: { p: Preorder; words: string; 
 
 /** For every buyer, because a shop mustn't seem to know who was picked. */
 function Remind({ p }: { p: Preorder }) {
-  const who = p.batches > 1 ? "more of us were" : "nine of us were";
+  const who = p.batches > 1 ? "more of you were" : "nine of you were";
   return (
     <>
-      <Share p={p} copyWords words={`${p.terms.item}: ${who} picked to say if our order came. Check if it’s you:`}>
+      <Share p={p} copyWords words={`${p.terms.item}: ${who} picked to say if your order came. Check if it’s you:`}>
         Remind all your buyers
       </Share>
       <Small>Send it to everyone who ordered. Don’t ask who was picked.</Small>
@@ -348,6 +349,9 @@ function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => void })
   );
 }
 
+/** People have paid for what it says, so only how to reach the shop can change. */
+const fixed = (p: Preorder, listing: Listing | null) => p.orders > 0 && !!listing;
+
 function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
   const client = useQueryClient();
   const listing = useListing(p.id);
@@ -356,14 +360,18 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
   const [words, setWords] = useState<string>();
   const [photo, setPhoto] = useState<string>();
   const [typed, setTyped] = useState<string>();
+  const [reach, setReach] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
   const sizes = typed === undefined ? undefined : readSizes(typed);
+  const contact = reach === undefined ? undefined : readContact(reach);
   const wrong = sizes && sizesProblem(sizes);
+  const wrongContact = contact && contactProblem(contact);
 
   async function keep() {
     if (wrong) return document.getElementById("sizes")?.focus();
+    if (wrongContact) return document.getElementById("contact")?.focus();
     setBusy(true);
     setProblem("");
     try {
@@ -371,6 +379,7 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
         description: (words ?? listing?.description ?? "").trim(),
         photo,
         sizes,
+        contact,
       });
       await client.invalidateQueries({ queryKey: ["listing", String(p.id)] });
       back();
@@ -387,17 +396,26 @@ function EditListing({ p, me, back }: { p: Preorder; me: Person; back: () => voi
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button onClick={keep} disabled={busy || (words === undefined && photo === undefined && typed === undefined)}>
+          <Button onClick={keep} disabled={busy || [words, photo, typed, reach].every((part) => part === undefined)}>
             {busy ? "Saving…" : "Save"}
           </Button>
         </>
       }
     >
       <h1 className="text-[32px]">What buyers see</h1>
-      <SizesInput value={typed ?? listing?.sizes.join(", ") ?? ""} onChange={setTyped} wrong={wrong} />
-      <PhotoInput value={photo ?? before} saved={before} onChange={(next) => setPhoto(next || undefined)} />
-      <DescriptionInput value={words ?? listing?.description ?? ""} onChange={setWords} />
-      <Small>Once someone orders, these can’t change. The price and dates already can’t.</Small>
+      {!fixed(p, listing) && (
+        <>
+          <SizesInput value={typed ?? listing?.sizes.join(", ") ?? ""} onChange={setTyped} wrong={wrong} />
+          <PhotoInput value={photo ?? before} saved={before} onChange={(next) => setPhoto(next || undefined)} />
+          <DescriptionInput value={words ?? listing?.description ?? ""} onChange={setWords} />
+        </>
+      )}
+      <ContactInput value={reach ?? listing?.contact ?? ""} onChange={setReach} wrong={wrongContact} />
+      <Small>
+        {fixed(p, listing)
+          ? "People have ordered, so the rest can’t change now."
+          : "Once someone orders, only how to reach you can change. The price and dates already can’t."}
+      </Small>
     </Screen>
   );
 }

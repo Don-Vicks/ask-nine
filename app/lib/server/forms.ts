@@ -1,5 +1,6 @@
 // Checks what people send before any of it is kept.
 import { type Delivery, LONGEST_NEWS, type NewListing } from "../shop.ts";
+import { contactProblem, readContact } from "../contact.ts";
 import { readSizes, sizesProblem } from "../sizes.ts";
 
 /** Something to tell the person, with the HTTP status that goes with it. */
@@ -46,13 +47,22 @@ const object = (body: unknown) => {
 };
 
 export function checkListing(body: unknown): Omit<NewListing, "photo"> & { photo?: Uint8Array } {
-  const { description, photo, sizes, email: to } = object(body);
+  const { description, photo, sizes, contact, email: to } = object(body);
   return {
     description: words(description, "The description", 1000, { lines: true }) ?? "",
     photo: photo === undefined ? undefined : checkPhoto(photo),
     sizes: sizes === undefined ? undefined : checkSizes(sizes),
+    contact: checkContact(contact),
     email: email(to),
   };
+}
+
+function checkContact(contact: unknown) {
+  const typed = words(contact, "How buyers reach you", 200);
+  if (typed === undefined) return undefined;
+  const tidy = readContact(typed);
+  if (contactProblem(tidy)) throw wrong(contactProblem(tidy));
+  return tidy;
 }
 
 function checkSizes(sizes: unknown) {

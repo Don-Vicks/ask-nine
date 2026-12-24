@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type HTMLAttributes, Suspense, useEffect, useRef, useState } from "react";
 import { Fingerprint } from "@/components/fingerprint";
-import { DescriptionInput, PhotoInput, SizesInput, Wrong } from "@/components/photo-input";
+import { ContactInput, DescriptionInput, PhotoInput, SizesInput, Wrong } from "@/components/photo-input";
 import { EXAMPLE } from "@/lib/example";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { Parcel } from "@/components/parcels";
@@ -16,6 +16,7 @@ import { dates, market, openMine, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/l
 import { DOLLAR, dollars } from "@/lib/market";
 import { stockPhoto } from "@/lib/photos";
 import { saveRun, useSaved } from "@/lib/saved";
+import { contactProblem, readContact } from "@/lib/contact";
 import { readSizes, sizesProblem } from "@/lib/sizes";
 import { saveListing, session, useReady } from "@/lib/shop";
 
@@ -34,13 +35,13 @@ const EMPTY = {
   description: "",
   photo: "",
   sizes: "",
+  contact: "",
 };
 const PRACTICE = { ...EMPTY, ...EXAMPLE };
 type Form = typeof EMPTY;
 type Field = Exclude<keyof Form, "description" | "photo" | "bonded">;
 
 const DAY = 86_400;
-const DRAFT = "ask-nine:draft";
 
 export default function Page() {
   return (
@@ -71,7 +72,7 @@ function Sell({ practice }: { practice: boolean }) {
 
   // The phone's own back button leaves this page. What they typed should still be here after.
   useEffect(() => {
-    if (!practice) setForm((f) => ({ ...f, ...draft.read() }));
+    if (!practice) setForm((f) => ({ ...f, ...lastShop.read(), ...draft.read() }));
   }, [practice]);
   function change(part: Partial<Form>) {
     const next = { ...form, ...part };
@@ -102,6 +103,7 @@ function Sell({ practice }: { practice: boolean }) {
     description: form.description.trim(),
     ...(form.photo && { photo: form.photo }),
     ...(sizes.length && { sizes }),
+    ...(form.contact.trim() && { contact: readContact(form.contact) }),
     ...(ready.email && form.email.trim() && { email: form.email.trim() }),
   };
   const extras = !practice && ready.store && Object.values(listing).some(Boolean);
@@ -136,7 +138,10 @@ function Sell({ practice }: { practice: boolean }) {
       if (terms.bond > 0n) await topUp(me!, terms.bond * BigInt(terms.places));
       const { id } = await market().create(me!, terms);
       saveRun(id, { practice, seller: "me", fillTo: 0 });
-      if (!practice) draft.clear();
+      if (!practice) {
+        draft.clear();
+        lastShop.write({ shop: form.shop, contact: form.contact });
+      }
       if (!extras) return router.push(`/p/${id}`);
       setMade(id);
       await tell(id);
@@ -191,7 +196,7 @@ function Sell({ practice }: { practice: boolean }) {
           <p>
             {busy
               ? "Now adding your details to it."
-              : "But your details didn’t save. That’s the photo, sizes, description or email. People can still order, and you can add these later."}
+              : "But your details didn’t save. That’s the photo, sizes, description and how to reach you. People can still order, and you can add these later."}
           </p>
         </Screen>
       </Stage>
@@ -238,6 +243,7 @@ function Sell({ practice }: { practice: boolean }) {
               note={`Goes ahead at ${terms.minimum}. Orders close ${day(terms.order_by)}`}
             />
             {!practice && sizes.length > 0 && <Row label="Sizes" value={sizes.join(", ")} note="Buyers pick one when they order" />}
+            {!practice && form.contact.trim() && <Row label="Buyers reach you on" value={readContact(form.contact)} />}
             {terms.upfront > 0n && (
               <Row
                 label="You get to make it"
@@ -349,6 +355,11 @@ function Sell({ practice }: { practice: boolean }) {
             />
             <PhotoInput value={form.photo} onChange={(photo) => change({ photo })} />
             <DescriptionInput value={form.description} onChange={(description) => change({ description })} />
+            <ContactInput
+              value={form.contact}
+              onChange={(contact) => change({ contact })}
+              wrong={left.contact ? wrong.contact : undefined}
+            />
           </>
         )}
         <details ref={more}>
@@ -454,29 +465,32 @@ function Preview({
   );
 }
 
-const draft = {
+const remember = (key: string, where: () => Storage) => ({
   read(): Partial<Form> {
     try {
-      return JSON.parse(sessionStorage.getItem(DRAFT) ?? "{}");
+      return JSON.parse(where().getItem(key) ?? "{}");
     } catch {
       return {};
     }
   },
-  write(form: Form) {
+  write(part: Partial<Form>) {
     try {
-      sessionStorage.setItem(DRAFT, JSON.stringify(form));
+      where().setItem(key, JSON.stringify(part));
     } catch {
       // A private window may refuse. It's still on the screen.
     }
   },
   clear() {
     try {
-      sessionStorage.removeItem(DRAFT);
+      where().removeItem(key);
     } catch {
       // Nothing was kept.
     }
   },
-};
+});
+const draft = remember("ask-nine:draft", () => sessionStorage);
+/** So a second preorder doesn't start with typing the shop's name again. */
+const lastShop = remember("ask-nine:last-shop", () => localStorage);
 
 function check(form: Form): Partial<Record<Field, string>> {
   const whole = (k: Field, from: number, to: number) =>
@@ -506,6 +520,8 @@ function check(form: Form): Partial<Record<Field, string>> {
   }
   const sizes = sizesProblem(readSizes(form.sizes));
   if (sizes) wrong.sizes = sizes;
+  const contact = contactProblem(readContact(form.contact));
+  if (contact) wrong.contact = contact;
   if (!whole("answerDays", 1, 7)) wrong.answerDays = "From 1 to 7 days.";
   if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) wrong.email = "Check the email address.";
   return wrong;

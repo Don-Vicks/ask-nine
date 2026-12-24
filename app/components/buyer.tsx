@@ -23,6 +23,7 @@ import {
 } from "./delivery-form";
 import { Fingerprint } from "./fingerprint";
 import { Board } from "./board";
+import { MessageShop } from "./contact";
 import { ItemBanner, ItemLine, YourOrder } from "./item";
 import { BellButton, useBell } from "./bell";
 import { News } from "./news";
@@ -104,7 +105,7 @@ export function BuyerScreen(props: Props) {
   const signIn = me || practice ? undefined : () => setSigning(true);
   const foot = signIn ? (
     <button type="button" className={quietLink} onClick={signIn}>
-      Already ordered? Sign in
+      Ordered this, or selling it? Sign in
     </button>
   ) : signed && !place && !looking ? (
     <Small>You’re signed in, but this account hasn’t ordered this.</Small>
@@ -251,6 +252,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
           <button type="button" className={quietLink} onClick={() => setStep("whatif")}>
             How is it decided?
           </button>
+          <MessageShop p={p} />
           {foot}
         </>
       }
@@ -541,6 +543,7 @@ function Waiting({
           {busy ? "One moment…" : "See or change my delivery details"}
         </button>
       )}
+      <MessageShop p={p} />
       {foot}
     </>
   );
@@ -864,6 +867,7 @@ function Ended({
       <Link href={`/p/${p.id}/draw`} className={quietLink}>
         Check who was picked
       </Link>
+      <MessageShop p={p} />
       {foot}
     </>
   );

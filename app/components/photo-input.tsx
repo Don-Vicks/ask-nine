@@ -109,28 +109,44 @@ export function DescriptionInput({ value, onChange }: { value: string; onChange:
   );
 }
 
-/** Typed as a list, with commas. Buyers pick one of them. */
-export function SizesInput({ value, onChange, wrong }: { value: string; onChange: (typed: string) => void; wrong?: string }) {
+type Typed = { value: string; onChange: (typed: string) => void; wrong?: string };
+
+function OneLine({ id, label, hint, longest, note, value, onChange, wrong }: Typed & { id: string; label: string; hint: string; longest: number; note?: string }) {
   return (
     <div>
       <label className="block text-[15px] font-semibold">
-        Sizes <span className="font-medium text-soft">(optional)</span>
+        {label} <span className="font-medium text-soft">(optional)</span>
         <input
-          id="sizes"
+          id={id}
           className={`mt-1 block h-[54px] w-full rounded-box border-[1.5px] bg-white px-4 text-[17px] font-medium placeholder:font-normal placeholder:text-soft/80 ${wrong ? "border-tom" : "border-line"}`}
-          maxLength={160}
+          maxLength={longest}
           autoComplete="off"
-          placeholder="S, M, L, XL"
+          autoCapitalize="none"
+          placeholder={hint}
           value={value}
           aria-invalid={!!wrong}
-          aria-describedby={wrong ? "sizes-wrong" : undefined}
+          aria-describedby={wrong ? `${id}-wrong` : undefined}
           onChange={(e) => onChange(e.target.value)}
         />
       </label>
-      {wrong && <Wrong id="sizes-wrong">{wrong}</Wrong>}
+      {wrong ? <Wrong id={`${id}-wrong`}>{wrong}</Wrong> : note && <p className="mt-1.5 text-[14px] text-soft">{note}</p>}
     </div>
   );
 }
+
+/** Typed as a list, with commas. Buyers pick one of them. */
+export const SizesInput = (typed: Typed) => <OneLine id="sizes" label="Sizes" hint="S, M, L, XL" longest={160} {...typed} />;
+
+export const ContactInput = (typed: Typed) => (
+  <OneLine
+    id="contact"
+    label="WhatsApp or Instagram"
+    hint="+234 801 234 5678 or @yourshop"
+    longest={120}
+    note="So buyers can ask you things. Anyone with the link sees it."
+    {...typed}
+  />
+);
 
 /** What's wrong with one field, right under it. */
 export const Wrong = ({ id, children }: { id?: string; children: string }) => (

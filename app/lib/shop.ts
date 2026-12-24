@@ -9,14 +9,15 @@ import type { Person } from "./chain.ts";
 import { proofOf } from "./server/proof.ts";
 
 /** What a seller says about an item. Anyone can read it, except the email. */
-export type Listing = { description: string; photo: boolean; /** Empty when it comes in one size. */ sizes: string[] };
+export type Listing = { description: string; photo: boolean; /** Empty when it comes in one size. */ sizes: string[]; /** How buyers reach the shop: see contact.ts. Empty if it hasn't said. */ contact: string };
 export type NewListing = {
   description: string;
   /** A JPEG data URL, up to 300 KB. Leave it out to keep the one that's there. */
   photo?: string;
   /** Leave them out to keep the ones that are there. */
   sizes?: string[];
-  /** Leave it out to keep the one that's there. Empty takes it away. */
+  /** Leave these out to keep the ones that are there. Empty takes them away. */
+  contact?: string;
   email?: string;
 };
 /** Where to send it. Only that preorder's seller can read these. */
