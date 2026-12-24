@@ -14,7 +14,7 @@ import { PhoneBar, Stage } from "@/components/stage";
 import { Button, day, Note, Oops, quietLink, Row, Screen, Small, Split, useTop } from "@/components/ui";
 import { text } from "@/lib/bytes";
 import { dates, market, openMine, openOnce, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
-import { DOLLAR, dollars } from "@/lib/market";
+import { DOLLAR, dollars, type Preorder, type Terms } from "@/lib/market";
 import { fromNaira, naira, RATE } from "@/lib/naira";
 import { stockPhoto } from "@/lib/photos";
 import { saved, saveRun, useSaved } from "@/lib/saved";
@@ -94,6 +94,8 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
   const [left, setLeft] = useState<Partial<Record<Asked, boolean>>>({});
   const [step, setStep] = useState<"form" | "sign" | "check">("form");
   const [made, setMade] = useState<bigint | null>(null);
+  /** An earlier try that did open, with terms they've since changed. */
+  const [first, setFirst] = useState<Preorder | null>(null);
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const more = useRef<HTMLDetailsElement>(null);
@@ -103,13 +105,21 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
   const [fetching, setFetching] = useState(!!again);
   useEffect(() => {
     if (practice) return;
-    const typed = draft.read();
+    const { opened, by, ...typed } = draft.read();
     const fill = (part: Partial<Form>) => {
       latest.current = { ...latest.current, ...lastShop.read(), ...part };
       setForm(latest.current);
     };
-    if (!again || typed.again === again) {
-      fill(typed);
+    // It opened, but this page closed before its details were saved.
+    const mine = !!opened && by === saved().me?.address;
+    if (mine) setMade(BigInt(opened));
+    if (mine || (typed.again ?? "") === again) {
+      fill(opened && !mine ? {} : typed);
+      return setFetching(false);
+    }
+    // What's there was started as a copy of another one.
+    if (!again) {
+      fill({});
       return setFetching(false);
     }
     let left = false;
@@ -192,11 +202,16 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
       // The bond is practice money too, while Ask Nine is on a test network.
       if (terms.bond > 0n) await topUp(me!, terms.bond * BigInt(terms.places));
       const full = { ...terms, seller: me!.address, token: market().chain.network.token };
-      const id = practice ? (await market().create(me!, terms)).id : await openOnce(me!, full);
+      const { id, before } = practice ? { ...(await market().create(me!, terms)), before: null } : await openOnce(me!, full);
       saveRun(id, { practice, seller: "me", fillTo: 0 });
       if (!practice) {
-        draft.clear();
         lastShop.write({ shop: form.shop, contact: form.contact });
+        if (details) draft.write({ ...form, opened: String(id), by: me!.address });
+        else draft.clear();
+      }
+      if (before && !sameDeal(before.terms, full)) {
+        setBusy("");
+        return setFirst(before);
       }
       if (!details) return router.push(`/p/${id}`);
       setMade(id);
@@ -215,6 +230,7 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
     setProblem("");
     try {
       await saveListing(me!, id, listing);
+      draft.clear();
       await client.invalidateQueries({ queryKey: ["listing", String(id)] });
       router.push(`/p/${id}`);
     } catch (e) {
@@ -242,6 +258,41 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
     );
   }
 
+  if (first && made === null) {
+    const { id, terms: t } = first;
+    return (
+      <Stage>
+        <Screen
+          actions={
+            <>
+              <Button
+                onClick={() => {
+                  if (!details) return router.push(`/p/${id}`);
+                  setMade(id);
+                  void tell(id);
+                }}
+              >
+                Go to that one
+              </Button>
+              <Small>If it’s not what you want, call it off there and open another.</Small>
+            </>
+          }
+        >
+          <h1 className="pt-5 text-[32px]">Your first try did open</h1>
+          <p>It has the terms you’d chosen then, and they can’t change now. We haven’t opened a second one.</p>
+          <dl>
+            <Row label="You get to make it" value={`${dollars(t.upfront)} each`} />
+            <Row label="Your bond" value={t.bond > 0n ? dollars(t.bond * BigInt(t.places)) : "None"} />
+            <Row label="Goes ahead at" value={`${t.minimum} orders`} />
+            <Row label="Orders close" value={day(t.order_by)} />
+            <Row label="Deliver by" value={day(t.deliver_by)} />
+            <Row label="Buyers get to answer" value={Number(t.answer_secs) === DAY ? "1 day" : `${Number(t.answer_secs) / DAY} days`} />
+          </dl>
+        </Screen>
+      </Stage>
+    );
+  }
+
   if (made !== null) {
     return (
       <Stage picture={preview}>
@@ -253,7 +304,7 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
                 {busy || "Try again"}
               </Button>
               {!busy && (
-                <Link href={`/p/${made}`} className={quietLink}>
+                <Link href={`/p/${made}`} onClick={() => draft.clear()} className={quietLink}>
                   Carry on without them
                 </Link>
               )}
@@ -725,15 +776,30 @@ function Preview({
   );
 }
 
+/** The dates move a little between one try and the next, so they only have to be close. */
+function sameDeal(a: Terms, b: Terms) {
+  const close = (one: bigint, two: bigint) => Math.abs(Number(one - two)) < 3600;
+  return (
+    a.bond === b.bond &&
+    a.upfront === b.upfront &&
+    a.minimum === b.minimum &&
+    a.answer_secs === b.answer_secs &&
+    close(a.order_by, b.order_by) &&
+    close(a.deliver_by, b.deliver_by)
+  );
+}
+
+/** `opened` is the preorder it became, by this account, if its details still have to be saved. */
+type Kept = Partial<Form> & { opened?: string; by?: string };
 const remember = (key: string, where: () => Storage) => ({
-  read(): Partial<Form> {
+  read(): Kept {
     try {
       return JSON.parse(where().getItem(key) ?? "{}");
     } catch {
       return {};
     }
   },
-  write(part: Partial<Form>) {
+  write(part: Kept) {
     try {
       where().setItem(key, JSON.stringify(part));
     } catch {

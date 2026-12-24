@@ -250,7 +250,7 @@ const OPENING = `ask-nine:${network.market}:opening-preorder`;
  * Opens a preorder once. If the last try never said whether it worked, this looks for what it
  * made before making another: a second one would hold a second bond.
  */
-export async function openOnce(me: Person, terms: Terms): Promise<bigint> {
+export async function openOnce(me: Person, terms: Terms): Promise<{ id: bigint; before: Preorder | null }> {
   const same = (t: Pick<Terms, "item" | "shop" | "price" | "places">) => JSON.stringify([me.address, t.item, t.shop, String(t.price), t.places]);
   const recent = await market().sales(me.address);
   const last = JSON.parse(localStorage.getItem(OPENING) ?? "null") as { same: string; after: string } | null;
@@ -259,7 +259,7 @@ export async function openOnce(me: Person, terms: Terms): Promise<bigint> {
       const p = await market().preorder(id);
       if (p && same(p.terms) === last.same) {
         localStorage.removeItem(OPENING);
-        return id;
+        return { id, before: p };
       }
     }
   }
@@ -267,7 +267,7 @@ export async function openOnce(me: Person, terms: Terms): Promise<bigint> {
   localStorage.setItem(OPENING, JSON.stringify({ same: same(terms), after: String(newest) }));
   const { id } = await market().create(me, terms);
   localStorage.removeItem(OPENING);
-  return id;
+  return { id, before: null };
 }
 
 const DAY = 86_400;
