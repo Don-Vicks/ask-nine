@@ -24,8 +24,8 @@ export default function Landing() {
                 Pay now. Most of it waits until it comes.
               </h1>
               <p className="mt-6 max-w-[500px] text-[19px] leading-[1.4] sm:text-[22px]">
-                Preorder clothes from a small shop you don’t know yet. Nine buyers, picked at random, say if theirs
-                came. Only then does the shop get the rest.
+                Pay a shop you don’t know, and your clothes might never come. Here, nine buyers picked at random say
+                if theirs came. Only then does the shop get the rest.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/try" className="sm:w-auto sm:px-8">
@@ -45,6 +45,41 @@ export default function Landing() {
       </header>
 
       <main>
+        <section className={section}>
+          <h2 className={`${heading} max-w-[860px]`}>Today, one side has to take the risk</h2>
+          <div className="mt-8 grid gap-4 sm:mt-12 md:grid-cols-2 md:gap-5">
+            <Risk
+              when="Buyers pay first"
+              big="₦850,000"
+              source="Dubawa, August 2025"
+              href="https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/"
+            >
+              Three Lagos buyers told fact-checkers they lost this much between them. They paid online sellers, and
+              nothing came. Then the sellers stopped answering.
+            </Risk>
+            <Risk
+              when="Buyers pay on delivery"
+              big="“…expecting his salary yesterday and it hasn’t come”"
+              source="Nairametrics, June 2025"
+              href="https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/"
+              quote
+            >
+              What a buyer says on delivery day, according to Konga’s chief operating officer. By then a small shop has
+              bought the fabric and sewn it.
+            </Risk>
+          </div>
+          <div className="mt-4 grid items-center gap-7 rounded-[32px] bg-sun p-7 sm:p-12 md:mt-5 md:grid-cols-[1.5fr_1fr] md:gap-12">
+            <div>
+              <h3 className="text-[32px] leading-[1.04] sm:text-[46px]">Here, most of the money waits.</h3>
+              <p className="mt-4 max-w-[560px] text-[18px] sm:text-[20px]">
+                Buyers pay in full, so the shop isn’t left with clothes nobody pays for. But it only gets part of it to
+                start. The rest moves when buyers say theirs came. They decide, not the shop and not us.
+              </p>
+            </div>
+            <ButtonLink href="/watch?nothing">Watch a shop send nothing</ButtonLink>
+          </div>
+        </section>
+
         <section className={section}>
           <h2 className={`${heading} max-w-[760px]`}>How a $50 preorder works</h2>
           <ol className="mt-12 space-y-16 sm:mt-16 sm:space-y-28">
@@ -221,6 +256,22 @@ function Step({ n, title, art, flip, children }: { n: number; title: string; art
       </div>
       {art}
     </li>
+  );
+}
+
+/** What goes wrong today, with where we read it. */
+function Risk({ when, big, quote, source, href, children }: { when: string; big: string; quote?: boolean; source: string; href: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col rounded-[32px] bg-ink p-7 text-white sm:p-10">
+      <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-sun sm:text-[20px]">{when}</h3>
+      <p className={`mt-4 font-semibold tracking-[-0.045em] ${quote ? "text-[32px] leading-[1.06] sm:text-[42px]" : "text-[62px] leading-none sm:text-[92px]"}`}>
+        {big}
+      </p>
+      <p className="mb-6 mt-5 max-w-[460px] text-[17px] text-white/85 sm:text-[18px]">{children}</p>
+      <a href={href} target="_blank" rel="noreferrer" className="mt-auto inline-flex min-h-11 items-center self-start text-[15px] text-white/75 underline underline-offset-4">
+        {source}
+      </a>
+    </div>
   );
 }
 
