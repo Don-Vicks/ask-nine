@@ -633,7 +633,7 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
             <p className="font-semibold">If all {terms.places} sell</p>
             <dl className="space-y-1.5">
               {upfront > 0n && (
-                <Sum label={`You get once ${wrong.minimum ? "enough" : terms.minimum} order, to make them`} amount={upfront * places} />
+                <Sum label={`You get to make them, starting at order ${wrong.minimum ? "…" : terms.minimum}`} amount={upfront * places} />
               )}
               <Sum label="You get when buyers confirm they came" amount={locked * places} />
               {terms.bond > 0n && <Sum label="Your bond, put up now. Back when you’re paid" amount={terms.bond * places} />}
