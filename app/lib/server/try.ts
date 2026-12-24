@@ -192,4 +192,4 @@ assert.equal((await until((s) => s !== "Asking")).status, "Paid");
 ok("the server counted the answers and the shop was paid");
 await refused("asking to be notified once it’s over", 409, bell(buyer, reach));
 assert.equal((await fetch("/api/cron")).status, 401);
-ok("the daily check is for Vercel only");
+ok("the regular check is for Vercel only");

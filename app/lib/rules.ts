@@ -7,6 +7,12 @@ import { roundAt, seal, unseal } from "./drand.ts";
 /** The shop is never paid on fewer answers than this. */
 export const FEWEST_ANSWERS = 7;
 
+/**
+ * The app won't let anyone buy where buyers get less time than this to answer. An answer left
+ * shut is dropped after the same time again, so this is also how long there is to open them all.
+ */
+export const SAFE_SECS = 86_400n;
+
 const address = (contract: string) =>
   new Uint8Array(new Address(contract).toScVal().toXDR());
 

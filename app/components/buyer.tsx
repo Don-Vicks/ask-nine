@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, onlyHere, openMine, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk, taking } from "@/lib/market";
-import { FEWEST_ANSWERS } from "@/lib/rules";
+import { FEWEST_ANSWERS, SAFE_SECS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
 import { myDelivery, nudge, saveDelivery, session, useListing, useReady, useSizes, peekDelivery } from "@/lib/shop";
 import {
@@ -308,7 +308,6 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
  * Anyone can open a preorder that gives buyers a minute to answer, so the
  * people it let down miss the question. Ours give a day or more.
  */
-const SAFE_SECS = 86_400n;
 
 const Case = ({ title, children }: { title: string; children: ReactNode }) => (
   <div>

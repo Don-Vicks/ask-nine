@@ -5,6 +5,7 @@ import { timeOf } from "../drand.ts";
 import type { Market, Preorder } from "../market.ts";
 import * as mail from "./mail.ts";
 import { type Due, forBuyers, forShop, picked } from "../notices.ts";
+import { SAFE_SECS } from "../rules.ts";
 import type { Reach, Ring } from "./push.ts";
 import { SELLER, type Shelf } from "./shelf.ts";
 
@@ -73,6 +74,25 @@ export async function follow(
     if (left > WORTH_WAITING || now() + left > until) return;
     misses += 1;
     await wait(Math.max(left + 1, PAUSE));
+  }
+}
+
+/**
+ * Finds preorders opened since last time, so ones with nothing saved here are followed too. Without
+ * that, a shop nobody was watching could open only the answers it likes and wait for the rest to be dropped.
+ */
+export async function findNew({ market, shelf }: { market: Pick<Market, "look">; shelf: Shelf }, until: number, now = clock) {
+  const AT_ONCE = 10;
+  for (let last = await shelf.lookedTo(); now() < until; ) {
+    const ids = Array.from({ length: AT_ONCE }, (_, i) => last + BigInt(i + 1));
+    const looks = await Promise.all(ids.map((id) => market.look(id)));
+    const end = looks.findIndex((l) => !l.there);
+    const real = (end < 0 ? looks : looks.slice(0, end)).map((l) => l.preorder);
+    // Practice ones are too quick for this, and the app won't let anyone buy from the rest.
+    const open = real.filter((p) => p && p.status !== "Paid" && p.status !== "Refunded" && p.terms.answer_secs >= SAFE_SECS);
+    last += BigInt(real.length);
+    if (real.length) await shelf.found(open.map((p) => p!.id), last);
+    if (end >= 0) return;
   }
 }
 

@@ -108,13 +108,18 @@ export class Market {
   // Looking things up
 
   async preorder(id: bigint): Promise<Preorder | null> {
+    return (await this.look(id)).preorder;
+  }
+  /** Numbers go up by one, so the first that isn't `there` is the end of the list. */
+  async look(id: bigint): Promise<{ there: boolean; preorder: Preorder | null }> {
     const p = await this.chain.read<(Omit<Preorder, "id" | "status"> & { status: [Status] }) | null>(
       this.#at,
       "get_preorder",
       u64(id),
     );
     // Anyone can open a preorder in some other money. We only show dollars.
-    return p && p.terms.token === this.chain.network.token ? { ...p, id, status: p.status[0] } : null;
+    const ours = p?.terms.token === this.chain.network.token;
+    return { there: !!p, preorder: p && ours ? { ...p, id, status: p.status[0] } : null };
   }
   batch(id: bigint, n: number) {
     return this.chain.read<Batch | null>(this.#at, "get_batch", u64(id), u32(n));

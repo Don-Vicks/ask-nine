@@ -146,6 +146,14 @@ export class Shelf {
   #follow(id: bigint) {
     return this.store.setIn(this.#at("live"), String(id), "1");
   }
+  /** Follows these too, and remembers how far along the list we've looked. */
+  async found(ids: bigint[], last: bigint) {
+    await Promise.all(ids.map((id) => this.#follow(id)));
+    await this.store.set(this.#at("looked"), String(last));
+  }
+  async lookedTo() {
+    return BigInt((await this.store.get(this.#at("looked"))) ?? 0);
+  }
   async following(id: bigint) {
     return !!(await this.store.getIn(this.#at("live"), String(id)));
   }

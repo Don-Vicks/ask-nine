@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { DOLLAR, type Preorder } from "../market.ts";
-import { alreadyKnows, follow, type Server } from "./follow.ts";
+import { alreadyKnows, findNew, follow, type Server } from "./follow.ts";
 import type { Letter } from "./mail.ts";
 import { Secrets } from "./secrets.ts";
 import type { Notice } from "../notices.ts";
@@ -281,4 +281,32 @@ test("people's details go a month after it ends", async () => {
   assert.equal((await shelf.people(p.id)).buyers.size, 0);
   assert.equal((await shelf.bells(p.id)).size, 0);
   assert.equal((await shelf.listing(p.id))?.description, "Warm and dry");
+});
+
+test("every preorder is followed, not just ones with something saved here", async () => {
+  const { p } = await setUp();
+  const shelf = new Shelf(fileStore(mkdtempSync(join(folder, "new-"))), new Secrets("one"), "MARKET");
+  const list: { there: boolean; preorder: Preorder | null }[] = Array.from({ length: 12 }, (_, i) => ({
+    there: true,
+    preorder: { ...p, id: BigInt(i + 1) },
+  }));
+  list[1].preorder = null; // in some other money
+  list[2].preorder!.status = "Paid";
+  list[3].preorder = { ...list[3].preorder!, terms: { ...p.terms, answer_secs: 60n } }; // practice
+  const looked: bigint[] = [];
+  const market = {
+    look: async (id: bigint) => {
+      looked.push(id);
+      return list[Number(id) - 1] ?? { there: false, preorder: null };
+    },
+  };
+  await findNew({ market, shelf }, Infinity);
+  assert.deepEqual((await shelf.live()).sort((a, b) => Number(a - b)), [1n, 5n, 6n, 7n, 8n, 9n, 10n, 11n, 12n]);
+
+  // Next time it starts where it stopped.
+  looked.length = 0;
+  list.push({ there: true, preorder: { ...p, id: 13n } });
+  await findNew({ market, shelf }, Infinity);
+  assert.equal(looked[0], 13n);
+  assert.equal(await shelf.following(13n), true);
 });

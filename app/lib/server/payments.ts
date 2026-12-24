@@ -3,7 +3,7 @@
 // The network only keeps about 7 days of payments, so a seller who funds fake buyers
 // and waits a week gets past a check that reads the network. With a database we read
 // the payments as they happen and keep them: every time someone checks a preorder,
-// and once a day from the daily check. Then the seller's money can be followed back to
+// and morning and evening from the regular check. Then the seller's money can be followed back to
 // the day the record started, three steps out.
 import type { Preorder } from "../market.ts";
 import { follow, KEPT_DEPTH, paymentsFrom, type Payment, type Trail, window } from "../trail.ts";
@@ -12,7 +12,7 @@ import type { Store } from "./store.ts";
 type Net = { url: string; token: string };
 const at = (net: Net) => `ask-nine:${net.token}:paid`;
 const readAt = (net: Net) => `${at(net)}:read`; // last ledger read, and when the record started
-/** Ledgers read in one go, about 14 hours. A check reads at most a few of these, the daily check all it needs. */
+/** Ledgers read in one go, about 14 hours. A check reads at most a few of these, the regular check all it needs. */
 const MOST = 10_000;
 
 type Read = { ledger: number; since: number; latest?: number };
