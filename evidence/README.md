@@ -4,6 +4,24 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ## 24 December 2026
 
+### Every step, from both sides
+
+We walked the live site twice, once as a shop and once as a buyer, and wrote down every point where someone would be stuck or not know it was their turn. All the accounts were ours.
+
+| What we found | What we did |
+|---|---|
+| A shop was never told about anything: orders, closing, or being paid | It's notified at each stage |
+| A buyer only heard if they were picked | They also hear when it goes ahead, when theirs is sent, about updates, and how it ends |
+| Nothing said how to start selling, or how to get back to your shop | [For shops](https://asknine.vercel.app/shop), which becomes My shop |
+| A shop couldn't see its money added up | My shop shows what's been paid and what's held |
+| Buyers were told to ask the shop, with no way to | The shop can add a WhatsApp number or an Instagram name |
+| A buyer who wasn't picked and got nothing was told there was nothing to do | They're told to message the shop before it's settled |
+| "On its way" vanished when a buyer changed phone | They can check again with their fingerprint |
+| Opening the link inside an app like Instagram could leave an account behind there | If that browser has no fingerprint sign-in, we ask them to open the link in their own |
+| Practice and the replays only showed the buyer | Practice has a switch between the two phones, and each replay step shows what both see |
+
+The text of a notification is sealed for that one browser, so Google's or Apple's service can't read it. The ones for the shop never say who was picked.
+
 ### Running a shop
 
 - A shop that sells clothes had no way to ask for a size. Now it lists its sizes, each buyer picks one, and once orders close the shop sees how many of each to cut.

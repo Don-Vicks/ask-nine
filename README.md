@@ -15,7 +15,7 @@ The money waits in a [Stellar](https://stellar.org) contract that nobody, not th
 [![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
 ![Contract tests](https://img.shields.io/badge/contract%20tests-59%20passing-111110)
-![App tests](https://img.shields.io/badge/app%20tests-54%20passing-111110)
+![App tests](https://img.shields.io/badge/app%20tests-69%20passing-111110)
 [![Attacks checked](https://img.shields.io/badge/attacks%20checked-41-B93C12)](attacks)
 
 **[Live app (test network)](https://asknine.vercel.app)** · **[Watch a preorder in 30 seconds](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [41 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
@@ -37,7 +37,7 @@ No wallet, no account, no install. These are finished or open preorders on the l
 | **[The check on who was picked](https://asknine.vercel.app/p/20/draw)** | Your browser fetches the public random number, picks the nine again, opens their sealed answers and gets the same result as the contract |
 | **[A shop ordering from itself](https://asknine.vercel.app/p/24)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
 
-Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. To check the code instead, [AGENTS.md](AGENTS.md) has a command for each claim.
+Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. The switch at the top shows the same preorder on **the shop's phone**. To check the code instead, [AGENTS.md](AGENTS.md) has a command for each claim.
 
 ## The idea
 
@@ -61,12 +61,13 @@ Someone who doesn't answer is replaced by another buyer picked at random. If eve
 | Part | State |
 |---|---|
 | Contracts | On testnet since 20 December 2026. 59 tests, one of which plays 80 made-up preorders and checks that every dollar in comes out again |
-| App | Every screen works against a Stellar test network. 59 tests (one more runs against a real database when given one) |
+| App | Every screen works against a Stellar test network. 69 tests (one more runs against a real database when given one) |
 | Running a shop | Since 24 Dec: sizes, a count of each size to cut, a list to tick off as parcels go out, a spreadsheet, and updates for buyers. The list goes by name, never by buyer number, so it can't show who was picked. To see it with made-up buyers, [open a practice shop](https://asknine.vercel.app/sell?practice), send in the buyers, then tap **See who to send them to** |
 | Attacks | 41 ways to cheat, each with a test: 30 refused outright, 6 only flagged to buyers, 2 refunded, 1 costs the bond, 1 settles anyway, 1 down to odds. `cd app && npm run attacks` runs them, and CI on every push. See [attacks](attacks) |
 | All three endings | Played on testnet, below. `npm run check` works them out again from what's on Stellar |
 | Photos, descriptions and delivery addresses | On the live site since 21 Dec, in a Neon Postgres database. No real seller has saved one there yet |
-| Notification when you're picked | Live since 23 Dec, on browsers that allow it. The site sends it itself, with no other company to sign up with. In a test with real Chrome it showed up in about 2 seconds. On an iPhone, add the site to your Home Screen first; that isn't tested yet |
+| Notifications | A shop hears when people order, when it goes ahead, when orders close, before it's due, and when it's paid. A buyer hears when it goes ahead, when theirs is sent, when the shop posts an update, if they're picked, and how it ends. The site sends them itself, sealed so only that browser can read them. Tested in real Chrome on 24 Dec, not on a real phone. An iPhone needs the site on its Home Screen first |
+| Both sides in one place | [For shops](https://asknine.vercel.app/shop) says how selling works, and becomes **My shop** once you've opened a preorder: the money paid and held, and what each one needs next. In practice, a switch shows your phone or the shop's |
 | Email when you're picked, paid or refunded | Built, but there's no email service set up, so no real email has been sent |
 | Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site. Buying, and adding a photo, from a phone aren't tested yet |
 | Test orders | 23 and 24 Dec: 49 orders from separate accounts, all ours, in Chrome and on an iPhone simulator. [Every transaction, and what broke](evidence/README.md#test-orders-on-testnet-one-transaction-each) |
@@ -186,8 +187,8 @@ Then open http://localhost:3000.
 | Do this | See this |
 |---|---|
 | **Try it with practice money** | Your own practice preorder. Order, choose how many really arrive, and watch it end. About 5 minutes |
-| **Sell something** | Open a real preorder, then open its link in another browser and order from it |
-| **Sell something > Practise first** | The seller's side, with practice buyers who order and answer |
+| **For shops > Open a preorder** | Open a real preorder, then open its link in another browser and order from it |
+| **For shops > Practise with pretend buyers** | The seller's side, with practice buyers who order and answer |
 | **Questions > Who picks the nine? > Check a draw** | Your browser picks the buyers again and opens the answers, then compares them with what's on Stellar |
 | **[/cheat](https://asknine.vercel.app/cheat)** (not linked from the site) | Set how many of 200 buyers lie for a shop that sent nothing, and see how often buyers are protected |
 
@@ -283,6 +284,7 @@ How the check works, and what doesn't stop a cheat, is in [docs/fake-buyers.md](
 - **Somebody has to start each step.** Any browser with the preorder open does, and our server once a day for some. If nobody does, the money stays held.
 - **It doesn't get you dollars.** The way in from naira isn't built.
 - **An account is one fingerprint key.** Lose the key and the account is gone.
+- **Reminders about dates come once a day.** Our server looks each morning, so a message like "due in two days" can be up to a day late. The rest go out as things happen, if somebody has the preorder open.
 
 The detail on each is in [docs/limits.md](docs/limits.md). There's no admin and no way to upgrade the contract: nobody can change an offer, or move held money, outside these rules.
 

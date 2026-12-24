@@ -9,17 +9,19 @@ For one real shop and a few of its customers to try Ask Nine on the test network
 
 ## What the shop does (about 10 minutes)
 
-1. On a phone, open **asknine.vercel.app** and tap **Sell something**.
+1. On a phone, open **asknine.vercel.app** and tap **For shops**, then **Open a preorder**.
 2. Sign up with a fingerprint or face. No email, no password.
-3. Fill in a real item they make, a price, and how many. Add a photo.
+3. Fill in a real item they make, a price, and how many. Add a photo, and your WhatsApp or Instagram so buyers can message you.
 4. Share the preorder link with the customers.
-5. When the customers have ordered, tap **They've all been delivered**. (For the pilot, nothing needs to be posted.)
+5. Tap **Notify me about orders**. To come back later, open the site and tap **My shop**.
+6. When the customers have ordered, tap **They've all been delivered**. (For the pilot, nothing needs to be posted.)
 
 ## What each customer does (about 5 minutes)
 
 1. Open the link on a phone and tap **Preorder**. Sign up with a fingerprint or face when asked.
 2. The app gives you practice money to pay with.
-3. If picked to answer, say whether it came.
+3. Tap **Notify me about my order**. On an iPhone, add the site to the Home Screen first.
+4. If picked to answer, say whether it came.
 
 ## What we write down
 
