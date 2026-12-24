@@ -3,7 +3,7 @@
 // Screens both sides see once nine buyers are being asked.
 import { type ReactNode, useState } from "react";
 import { useAsked } from "@/lib/live";
-import { needed, type Preorder, secondAsk } from "@/lib/market";
+import { type Preorder, secondAsk } from "@/lib/market";
 import { timeOf } from "@/lib/drand";
 import { Board } from "./board";
 import { left, Screen, useNow, when } from "./ui";
@@ -121,13 +121,12 @@ export function Counting({
   );
 }
 
-/** How it ended and the count, above the headline. */
+/** How it ended, above the headline. The count is in the words under it. */
 export const Tally = ({ p }: { p: Preorder }) => (
-  <p className="flex items-center gap-3 text-[15px] text-soft">
+  <p className="flex text-[15px]">
     <span className={`pop rounded-full px-3 py-1 font-semibold text-white ${p.status === "Paid" ? "bg-yes" : "bg-ink"}`}>
       {p.status === "Paid" ? "Paid" : "Refunded"}
     </span>
-    {p.yes} yes, {p.no} no. It needed {needed(answers(p), p.split)}.
   </p>
 );
 
