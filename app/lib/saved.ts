@@ -45,13 +45,17 @@ export type Saved = {
   opening: Opening | null;
   shop: Person | null;
   runs: Record<string, Run>;
+  /** When this account last sent a payment we haven't seen land, by preorder. Unix times. */
+  paying: Record<string, number>;
+  /** When each of its payments went through. */
+  paid: Record<string, number>;
 };
 
 // Everything belongs to one set of contracts. Test networks get wiped, and the app
 // can move to another one: accounts from before wouldn't exist there.
 const ACCOUNT = `ask-nine:${network.market}:account`;
 const PREORDERS = `ask-nine:${network.market}`;
-const EMPTY: Saved = { payer: "", me: null, opening: null, shop: null, runs: {} };
+const EMPTY: Saved = { payer: "", me: null, opening: null, shop: null, runs: {}, paying: {}, paid: {} };
 const listeners = new Set<() => void>();
 let cache: Saved | null = null;
 
@@ -78,9 +82,9 @@ function load(): Saved {
 }
 
 function keep() {
-  const { payer, me, opening, shop, runs } = cache!;
+  const { payer, me, opening, shop, runs, paying, paid } = cache!;
   try {
-    localStorage.setItem(ACCOUNT, JSON.stringify({ payer, me, opening }));
+    localStorage.setItem(ACCOUNT, JSON.stringify({ payer, me, opening, paying, paid }));
     localStorage.setItem(PREORDERS, JSON.stringify({ shop, runs }));
   } catch {
     // A private window may refuse. It still works until it's closed.
@@ -97,6 +101,16 @@ export function saveRun(id: bigint, change: Partial<Run>) {
   const { runs } = saved();
   const before = runs[String(id)] ?? { practice: false, seller: "me", fillTo: 0, story: "most", answered: [], said: {} };
   save({ runs: { ...runs, [String(id)]: { ...before, ...change } } });
+}
+
+/** Notes that a payment is on its way, so a reload or a dropped connection isn't taken for never having paid. */
+export const sending = (id: bigint) => save({ paying: { ...saved().paying, [String(id)]: Date.now() / 1000 } });
+
+/** It isn't on its way any more. `landed` if it went through. */
+export function settled(id: bigint, landed: boolean) {
+  const { paying, paid } = saved();
+  const { [String(id)]: sent, ...rest } = paying;
+  if (sent) save({ paying: rest, paid: landed ? { ...paid, [String(id)]: sent } : paid });
 }
 
 // Another tab may have just made an account. Saving over it would lose it.

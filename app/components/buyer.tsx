@@ -4,11 +4,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, onlyHere, openMine, sorry, topUp, useBalance, useRefunded } from "@/lib/live";
+import { market, onlyHere, openMine, payFor, sorry, topUp, useBalance, usePayment, usePlace, useRefunded, useTrail } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk, taking } from "@/lib/market";
+import { naira, RATE } from "@/lib/naira";
 import { FEWEST_ANSWERS, SAFE_SECS } from "@/lib/rules";
 import { saveRun, useSaved } from "@/lib/saved";
-import { myDelivery, nudge, saveDelivery, session, useListing, useReady, useSizes, peekDelivery } from "@/lib/shop";
+import { getListing, myDelivery, nudge, saveDelivery, session, useLatest, useListing, useReady, useSizes, peekDelivery } from "@/lib/shop";
+import { deliveryLine, ifItGoesWrong } from "@/lib/words";
 import {
   BLANK,
   DeliveryForm,
@@ -60,14 +62,16 @@ type Props = {
   practice: boolean;
 };
 type Top = [ReactNode, ReactNode?];
-/** What they've typed about delivery. Kept here so it outlives each step. */
-type Details = { draft: Draft; change: (draft: Draft) => void; clear: () => void };
+/** What they've typed about delivery. Kept here so it outlives each step. `going` while they pay and it's sent. */
+type Details = { draft: Draft; change: (draft: Draft) => void; clear: () => void; going: boolean; setGoing: (going: boolean) => void };
 /** For someone we can't match to an order: a way to sign in, or word that it didn't help. */
 type Ways = { foot: ReactNode; signIn?: () => void };
 
 export function BuyerScreen(props: Props) {
-  const { p, me, place, looking, practice } = props;
+  const { p, me, place, looking, selling, practice } = props;
   const now = useNow();
+  const find = usePlace(p.id, me?.address, p.orders);
+  const [going, setGoing] = useState(false);
   const [signing, setSigning] = useState(false);
   const [signed, setSigned] = useState(false);
   const [draft, setDraft] = useState(() => readDraft(p.id));
@@ -82,6 +86,8 @@ export function BuyerScreen(props: Props) {
       setDraft(BLANK);
       keepDraft(p.id, null);
     },
+    going,
+    setGoing,
   };
   const locked = p.terms.price - p.terms.upfront;
   const over = p.status === "Paid" || p.status === "Refunded";
@@ -101,6 +107,23 @@ export function BuyerScreen(props: Props) {
       >
         Then we can find your order.
       </Fingerprint>
+    );
+  }
+
+  // Without an answer, this could be a buyer looking at a stranger's screen. It stays while we ask again.
+  if (me && !selling && find.data === undefined && find.errorUpdateCount > 0) {
+    return (
+      <Screen
+        top={[<ItemLine key="item" p={p} />]}
+        actions={
+          <Button onClick={() => find.refetch()} disabled={find.isFetching}>
+            {find.isFetching ? "Looking…" : "Try again"}
+          </Button>
+        }
+      >
+        <h1 className="text-[32px]">We couldn’t check if you’ve ordered this</h1>
+        <p>Stellar didn’t answer. If you have ordered, nothing about your order has changed.</p>
+      </Screen>
     );
   }
 
@@ -134,8 +157,13 @@ export function BuyerScreen(props: Props) {
 function Order({ p, me, looking, selling, practice, details, now, foot }: Props & Ways & { details: Details; now: number }) {
   const ready = useReady();
   const listing = useListing(p.id);
+  // The same question as useListing's, to know if it failed. Not knowing the sizes isn't the same as there being none.
+  const said = useQuery({ queryKey: ["listing", String(p.id)], queryFn: () => getListing(p.id), enabled: false });
   const { sizes, known: sizesKnown } = useSizes(p.id);
-  const [step, setStep] = useState<"item" | "whatif" | "sign" | "details" | "pay">("item");
+  const run = useSaved().runs[String(p.id)];
+  const payment = usePayment(p.id, me?.address, p.orders);
+  const flagged = !!useTrail(p).data?.flagged.length;
+  const [step, setStep] = useState<"item" | "whatif" | "sign" | "size" | "details" | "pay">("item");
   useTop(step);
   const { terms: t } = p;
   const locked = t.price - t.upfront;
@@ -160,11 +188,27 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
     <ButtonLink look="line" href={`/p/${p.id}`}>
       Back to your side
     </ButtonLink>
+  ) : payment === "looking" ? (
+    <Checking />
+  ) : !practice && (ready.failed || said.isError) ? (
+    <>
+      <Oops>We can’t take your address right now, so you can’t order yet.</Oops>
+      <Button onClick={() => (ready.failed ? ready.again() : said.refetch())} disabled={said.isFetching}>
+        Try again
+      </Button>
+    </>
   ) : (
     // Until our server answers, we don't know what to ask: where to send it, or a size.
-    <Button onClick={start} disabled={!!stop || looking || opening || !(practice || (ready.known && sizesKnown))}>
-      {opening ? "One moment…" : (stop ?? `Preorder for ${dollars(t.price)}`)}
-    </Button>
+    <>
+      {payment === "lost" && <Lost />}
+      <Button
+        look={flagged ? "line" : undefined}
+        onClick={start}
+        disabled={!!stop || looking || opening || !(practice || (ready.known && sizesKnown))}
+      >
+        {opening ? "One moment…" : (stop ?? `Preorder for ${dollars(t.price)}`)}
+      </Button>
+    </>
   );
 
   if (step === "sign") {
@@ -304,10 +348,22 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   );
 }
 
-/**
- * Anyone can open a preorder that gives buyers a minute to answer, so the
- * people it let down miss the question. Ours give a day or more.
- */
+/** The day the naira figures are from, and who says so. */
+const Rate = () => (
+  <a href={RATE.link} target="_blank" rel="noreferrer" className="underline">
+    {RATE.on}
+  </a>
+);
+
+/** In place of the button, while a payment could still turn up. */
+const Checking = () => (
+  <>
+    <Button disabled>Checking your payment…</Button>
+    <Small>This can take a minute or two. You won’t be charged twice.</Small>
+  </>
+);
+
+const Lost = () => <Oops>Your payment didn’t go through, and no money was taken. You can try again.</Oops>;
 
 const Case = ({ title, children }: { title: string; children: ReactNode }) => (
   <div>
@@ -356,7 +412,9 @@ function Pay({
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const { data: balance } = useBalance(me.address);
-  const { runs } = useSaved();
+  const run = useSaved().runs[String(p.id)];
+  const listing = useListing(p.id);
+  const payment = usePayment(p.id, me.address, p.orders);
   const { terms: t } = p;
   const locked = t.price - t.upfront;
 
@@ -371,17 +429,20 @@ function Pay({
       // Until it's saved, the order screen asks for it again. That covers a
       // closed tab, and a payment that went through after we lost touch.
       if (!practice) keepTold(p.id, me.address, "nothing");
-      const { place } = await market().order(p.id, me);
+      details?.setGoing(true);
+      const place = await payFor(p.id, me);
       clearTimeout(crowd);
       if (details) {
         setBusy("Paid. Sending the shop your address…");
         await send(p.id, me, details).catch(() => {});
       }
+      details?.setGoing(false);
       if (!practice) nudge(p.id, place);
       client.setQueryData(["place", String(p.id), me.address, true], place);
-      if (runs[String(p.id)]?.practice) saveRun(p.id, { fillTo: t.places });
+      if (run?.practice) saveRun(p.id, { fillTo: t.places });
     } catch (e) {
       clearTimeout(crowd);
+      details?.setGoing(false);
       setProblem(sorry(e));
       setBusy("");
     }
@@ -394,10 +455,16 @@ function Pay({
       top={busy ? [""] : undefined}
       next={
         <>
-          {problem && <Oops>{problem}</Oops>}
-          <Button icon={onlyHere(me) ? undefined : "finger"} onClick={pay} disabled={!!busy || !!stop}>
-            {busy || stop || `Pay ${dollars(t.price)}`}
-          </Button>
+          {payment === "looking" && !busy ? (
+            <Checking />
+          ) : (
+            <>
+              {payment === "lost" && !busy ? <Lost /> : problem && <Oops>{problem}</Oops>}
+              <Button icon={onlyHere(me) ? undefined : "finger"} onClick={pay} disabled={!!busy || !!stop}>
+                {busy || stop || `Pay ${dollars(t.price)}`}
+              </Button>
+            </>
+          )}
         </>
       }
       actions={
@@ -471,7 +538,8 @@ function Waiting({
   const ready = useReady();
   const { terms: t } = p;
   const locked = t.price - t.upfront;
-  const asks = ready.store && !practice;
+  // Not reaching our server isn't the same as it having nowhere to keep an address.
+  const asks = !practice && (ready.store || ready.failed);
   const [told, setTold] = useState(() => readTold(p.id, me.address));
   useEffect(() => onTold(() => setTold(readTold(p.id, me.address))), [p.id, me.address]);
   const { sizes } = useSizes(p.id);
@@ -488,8 +556,11 @@ function Waiting({
     retry: false,
   });
   const sent = practice ? run?.sent?.[YOU] : peek?.mine?.sent;
-  // On another phone, only our server knows the shop has their address.
-  const has = told !== "nothing" || !!peek?.mine;
+  const size = practice ? run?.size : peek?.mine?.size;
+  const latest = useLatest(p.id);
+  const allSent = practice ? Object.keys(run?.sent ?? {}).length : latest.sent;
+  // On another phone, only our server knows if the shop has their address.
+  const has = !!peek?.mine || (told === null ? peek?.mine !== null : told !== "nothing");
 
   async function check() {
     setProblem("");
@@ -511,13 +582,15 @@ function Waiting({
         const kept = await myDelivery(me, p.id);
         refetch();
         if (kept) {
-          const { sent: _, ...to } = kept;
+          const { sent: _, arrived: __, ...to } = kept;
           details.change({ ...BLANK, ...to });
         }
       }
       setEditing(true);
     } catch (e) {
-      setProblem(sorry(e));
+      // With nothing there to load, they can still type it in.
+      if (has) setProblem(sorry(e));
+      else setEditing(true);
     }
     setBusy(false);
   }
@@ -538,6 +611,7 @@ function Waiting({
         submit={async () => {
           await send(p.id, me, details);
           setTold(readTold(p.id, me.address));
+          await refetch();
           setEditing(false);
         }}
       >
@@ -552,19 +626,20 @@ function Waiting({
     );
   }
 
-  const missing = asks && !has && !!peek;
+  const missing = asks && !has && !details.going;
+  const noAddress = missing && (
+    <div className="space-y-2.5">
+      <Oops>You’ve paid, but the shop doesn’t have your address yet.</Oops>
+      <Button onClick={edit} disabled={busy}>
+        {busy ? "One moment…" : details.draft.address ? "Check it and send it again" : "Add my address"}
+      </Button>
+    </div>
+  );
   const actions = (
     <>
       {problem && <Oops>{problem}</Oops>}
-      {missing && (
-        <>
-          <Oops>You’ve paid, but the shop doesn’t have your address yet.</Oops>
-          <Button onClick={edit} disabled={busy}>
-            {busy ? "One moment…" : details.draft.address ? "Check it and send it again" : "Add my address"}
-          </Button>
-        </>
-      )}
-      {asks && !missing && (
+      {details.going && <Small>Sending the shop your address…</Small>}
+      {asks && !missing && !details.going && (
         <button type="button" className={quietLink} onClick={edit} disabled={busy}>
           {busy ? "One moment…" : "See or change my delivery details"}
         </button>
@@ -592,6 +667,7 @@ function Waiting({
     ) : (
       <Screen top={[<ItemLine key="item" p={p} />]} actions={actions}>
         <h1 className="text-[34px]">You’re in</h1>
+        {noAddress}
         <p>
           You’re buyer {place}. {t.minimum - p.orders} more {t.minimum - p.orders === 1 ? "order" : "orders"} and it goes ahead.
         </p>
@@ -631,6 +707,7 @@ function Waiting({
       <h1 className="text-[34px]">
         {overdue ? "It’s running late" : late || p.orders === t.places ? "It’s being made" : "It’s going ahead"}
       </h1>
+      {noAddress}
       <p>
         {overdue
           ? `It should have arrived by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, you get ${dollars(locked + t.bond)} back.`

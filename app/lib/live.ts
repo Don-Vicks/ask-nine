@@ -12,7 +12,7 @@ import { addressOf, Chain, ContractError, type Person } from "./chain";
 import { DOLLAR, Market, type Terms, type Preorder } from "./market";
 import { now as clock } from "./clock";
 import network from "./network.json";
-import { type Opening, save, saved, saveRun, STORIES, useSaved } from "./saved";
+import { type Opening, save, saved, saveRun, sending, settled, STORIES, useSaved } from "./saved";
 import { nudge } from "./shop";
 import { type Trail, traceSeller } from "./trail";
 
@@ -78,12 +78,59 @@ export const useOrders = () => useMine("orders");
 /** What the person here is selling, newest first. */
 export const useSales = () => useMine("sales");
 
-export const usePlace = (id: bigint, person: string | undefined, orders: number) =>
-  useQuery({
+/** Stellar won't take a payment after a minute, so by now one either landed or never will. */
+const LANDS_WITHIN = 90;
+/** Whether a payment sent then could still land. `looked` is when we last looked for their place. */
+const inDoubt = (sent: number | undefined, looked: number) => !!sent && looked / 1000 < sent + LANDS_WITHIN;
+
+export function usePlace(id: bigint, person: string | undefined, orders: number) {
+  const sent = useSaved().paying[String(id)];
+  return useQuery({
     queryKey: ["place", String(id), person, orders > 0],
-    queryFn: () => market().placeOf(id, person!),
-    enabled: !!person && orders > 0,
+    queryFn: async () => {
+      const place = await market().placeOf(id, person!);
+      if (place) settled(id, true);
+      return place;
+    },
+    enabled: !!person && (orders > 0 || !!sent),
+    refetchInterval: (q) => (!q.state.data && inDoubt(sent, q.state.dataUpdatedAt) ? LOOK_EVERY : false),
+    // The page and the screen on it both ask this. A second one shouldn't start a failed look over.
+    retryOnMount: false,
+    ...SAY_SO,
   });
+}
+
+/** What became of a payment we lost sight of: still looking for it, or it never went through. */
+export function usePayment(id: bigint, person: string | undefined, orders: number) {
+  const { data: place, dataUpdatedAt } = usePlace(id, person, orders);
+  const sent = useSaved().paying[String(id)];
+  if (!sent || place) return null;
+  if (inDoubt(sent, dataUpdatedAt)) return "looking";
+  return Date.now() / 1000 - sent < 3600 ? "lost" : null;
+}
+
+/** Pays for a place, and keeps a note of it until it's known how that went. */
+export async function payFor(id: bigint, me: Person) {
+  const stillGoing = () => saved().paying[String(id)] && sending(id);
+  sending(id);
+  // In a crowd it can be sent again and again for minutes.
+  const timer = setInterval(stillGoing, 10_000);
+  try {
+    const { place } = await market().order(id, me);
+    settled(id, true);
+    return place;
+  } catch (e) {
+    if (tookNothing(e)) settled(id, false);
+    else stillGoing();
+    throw e;
+  } finally {
+    clearInterval(timer);
+  }
+}
+
+/** Whether it's certain no money moved. Error 7 means they already have a place. */
+const tookNothing = (e: unknown) =>
+  e instanceof ContractError ? e.code !== 7 : e instanceof DOMException || (e instanceof Error && /^(HostError|Stellar didn’t take it)/.test(e.message));
 
 /** Whether a place's refund has actually landed, not just been decided. */
 export const useRefunded = (p: Preorder, place: number | null) =>
@@ -173,7 +220,7 @@ export const onlyHere = (me: Person) => me.key.kind === "browser";
 
 /** Forgets who's here. Their passkey stays on the device, so they can come back. */
 export function signOut() {
-  save({ me: null, runs: {} });
+  save({ me: null, runs: {}, paying: {}, paid: {} });
   try {
     // Lets this browser act for them on our server.
     localStorage.removeItem("ask-nine:session");
