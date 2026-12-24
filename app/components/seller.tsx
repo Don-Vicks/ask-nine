@@ -609,7 +609,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
   }
   const toSend = (look: "ink" | "line") => (
     <Button look={look} onClick={async () => (await parcels.load()) && setView("list")} disabled={busy || parcels.busy}>
-      {parcels.busy ? "One moment…" : toTick > 0 && toTick < p.orders ? `See who’s left to send: ${toTick}` : "Sizes and addresses"}
+      {parcels.busy ? "One moment…" : toTick > 0 && list?.some((d) => d.sent) ? `See who’s left to send: ${toTick}` : "Sizes and addresses"}
     </Button>
   );
   // It can't be undone, so it isn't the thing to press until everything has gone out.
