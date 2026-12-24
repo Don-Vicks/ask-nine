@@ -524,6 +524,9 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
   const sizes = practice ? PRETEND_SIZES : saved;
   // Someone with no address on the list hasn't been sent anything either.
   const toGo = list ? p.orders - list.filter((d) => d.sent).length : p.orders;
+  // But there's nothing to tick for them, so only the rest can keep the shop here.
+  const toTick = list ? list.filter((d) => !d.sent).length : p.orders;
+  const noAddress = list ? p.orders - list.length : 0;
   const unsent = list && !practice ? toGo : 0;
   const lists = store || practice;
   // Orders have closed by now, so the shop can see its list, if that takes no fingerprint.
@@ -596,7 +599,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
   }
   const toSend = (look: "ink" | "line") => (
     <Button look={look} onClick={async () => (await parcels.load()) && setView("list")} disabled={busy || parcels.busy}>
-      {parcels.busy ? "One moment…" : toGo > 0 && toGo < p.orders ? `See who’s left to send: ${toGo}` : "Sizes and addresses"}
+      {parcels.busy ? "One moment…" : toTick > 0 && toTick < p.orders ? `See who’s left to send: ${toTick}` : "Sizes and addresses"}
     </Button>
   );
   // It can't be undone, so it isn't the thing to press until everything has gone out.
@@ -616,11 +619,11 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
   return (
     <Screen
       top={[<ItemLine key="item" p={p} />]}
-      next={lists && toGo > 0 ? toSend("ink") : delivered("ink")}
+      next={lists && toTick > 0 ? toSend("ink") : delivered("ink")}
       actions={
         <>
           {parcels.problem && <Oops>{parcels.problem}</Oops>}
-          {lists && (toGo > 0 ? delivered("line") : toSend("line"))}
+          {lists && (toTick > 0 ? delivered("line") : toSend("line"))}
           {lists && (
             <button type="button" className={quietLink} onClick={() => setView("news")} disabled={busy}>
               Post an update for buyers
@@ -635,6 +638,14 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
       <h1 className="text-[34px]">{late ? "Have they been delivered?" : `${p.orders} sold. Now make them.`}</h1>
       {list && <Arrived p={p} list={list} here={parcels.here} />}
       {list && sizes.length > 0 && <CuttingList sizes={sizes} list={list} orders={p.orders} />}
+      {noAddress > 0 && (
+        <p>
+          <b>
+            {noAddress} {noAddress === 1 ? "buyer hasn’t" : "buyers haven’t"} given an address here.
+          </b>{" "}
+          Post an update to ask, and check they’ve got theirs before you say they’re all delivered.
+        </p>
+      )}
       <Board p={p} />
       {late && (
         <p>
@@ -656,7 +667,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
       {!practice && <ShopBell p={p} me={me} />}
       <News p={p} />
       <NextSteps
-        at={toGo > 0 ? 0 : 1}
+        at={toTick > 0 ? 0 : 1}
         steps={[
           `Make them and send them out by ${day(t.deliver_by)}.`,
           "When everyone has theirs, tap “They’ve all been delivered”.",
