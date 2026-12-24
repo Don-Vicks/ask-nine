@@ -21,7 +21,7 @@ export function About({ p }: { p: Preorder }) {
       <p className="mt-1 text-soft">The shop can’t move the held money, and neither can we.</p>
       <div className="mt-1 flex flex-wrap gap-x-5">
         {/* A finished one has this on the screen above. */}
-        {!over && (
+        {!over && p.batches > 0 && (
           <Link href={`/p/${p.id}/draw`} className={`${link} max-lg:hidden`}>
             Check who was picked
           </Link>
