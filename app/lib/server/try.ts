@@ -187,7 +187,12 @@ assert.equal((await fetch(shop.newsPhotoUrl(id, news[1]))).status, 404);
 ok("the shop's updates are there for everyone, newest first");
 
 // Moving on, with nobody's page open
+await shop.markSent(seller, id, [list[1].ref], true);
+await shop.sayArrived(buyer, id, false);
 await market.delivered(id, seller);
+const asked = await shop.getDeliveries(seller, id);
+assert.deepEqual([asked.here, asked.parcels.map((d) => d.late)], [0, [false, false]]);
+ok("once buyers are being asked, the shop can't see who said theirs hadn't come");
 await shop.nudge(id);
 await refused("an update once buyers are being asked", 409, shop.postNews(seller, id, "Say yes"));
 await refused("saying it came once buyers are being asked", 409, shop.sayArrived(buyer, id, true));
