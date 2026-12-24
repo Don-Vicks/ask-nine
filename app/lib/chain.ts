@@ -44,6 +44,8 @@ export class ContractError extends Error {
 
 const NOBODY = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 const MINUTES_VALID = 5;
+/** After this Stellar won't take a transaction any more. We look for it a little longer than that. */
+const SECONDS_VALID = 60;
 
 function failure(detail: string) {
   const code = /Error\(Contract, #(\d+)\)/.exec(detail)?.[1];
@@ -205,7 +207,7 @@ export class Chain {
       const sent = await steady(() => this.server.sendTransaction(final));
       if (sent.status === "PENDING" || sent.status === "DUPLICATE") {
         const done = await steady(() =>
-          this.server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1000 }),
+          this.server.pollTransaction(sent.hash, { attempts: SECONDS_VALID + 15, sleepStrategy: () => 1000 }),
         );
         if (done.status === rpc.Api.GetTransactionStatus.SUCCESS) {
           this.#sequence = final.sequence;
@@ -217,7 +219,7 @@ export class Chain {
         }
         // Not knowing isn't the same as failing. Sending again could do it twice.
         if (done.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
-          throw new Error(`Stellar is slow right now. Check back in a minute (${sent.hash}).`);
+          throw new Error("Stellar is slow right now, so we don’t know if that worked. Check before you try again.");
         }
         this.#ledger = Math.max(this.#ledger, done.ledger);
       }
@@ -293,7 +295,7 @@ export class Chain {
       networkPassphrase: this.network.passphrase,
     })
       .addOperation(op)
-      .setTimeout(60)
+      .setTimeout(SECONDS_VALID)
       .build();
   }
 }
