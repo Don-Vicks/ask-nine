@@ -241,16 +241,19 @@ export class Market {
     );
   }
 
-  /** Sends the next refunds. Returns how many went out. */
-  async refundNext(p: Preorder) {
+  /** Sends the next refunds, `first` before anyone else's. Returns how many went out. */
+  async refundNext(p: Preorder, first?: number | null) {
     const places = Array.from({ length: p.orders }, (_, i) => i + 1);
-    const state = await Promise.all(
-      places.map(async (n) => ({ n, done: (await this.place(p.id, n))?.refunded })),
-    );
-    const next = state.filter((s) => s.done === false).slice(0, REFUNDS_PER_CALL);
-    if (next.length) {
-      await this.chain.send(this.#at, "refund", [u64(p.id), list(next.map((s) => u32(s.n)))]);
+    if (first) places.sort((a, b) => Number(b === first) - Number(a === first));
+    const next: number[] = [];
+    // A few at a time: everyone opens the page when it ends, and Stellar turns a crowd away.
+    for (let i = 0; i < places.length && next.length < REFUNDS_PER_CALL; i += 10) {
+      const some = places.slice(i, i + 10);
+      const got = await Promise.all(some.map((n) => this.place(p.id, n)));
+      next.push(...some.filter((_, j) => got[j]?.refunded === false));
     }
+    next.splice(REFUNDS_PER_CALL);
+    if (next.length) await this.chain.send(this.#at, "refund", [u64(p.id), list(next.map((n) => u32(n)))]);
     return next.length;
   }
 
