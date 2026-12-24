@@ -182,7 +182,7 @@ Every source, and more on each of these, is in [docs/market.md](docs/market.md).
 
 ## How to run
 
-Open **https://asknine.vercel.app**. It's all practice money, and you don't need a wallet or an account. To run it yourself, you need Node 22 or later and nothing else: the contracts are already on Stellar.
+Open **https://asknine.vercel.app**. It's all practice money, and there's no wallet to connect: your fingerprint opens a Stellar account of your own ([contracts/account](contracts/account/src/lib.rs)), and only you can sign with it. If you practise without signing in, or carry on without a fingerprint, the key is kept in the browser instead, and the account says so. To run it yourself, you need Node 22 or later and nothing else: the contracts are already on Stellar.
 
 ```bash
 cd app && npm install && npm run dev
@@ -193,6 +193,7 @@ Then open http://localhost:3000.
 | Do this | See this |
 |---|---|
 | **Try it with practice money** | Your own practice preorder. Order, choose how many really arrive, and watch it end. About 5 minutes |
+| **My orders > Your Stellar account** | What's in your account. Add practice money, or look the account up on Stellar |
 | **For shops > Open a preorder** | Open a real preorder, then open its link in another browser and order from it |
 | **For shops > Practise with pretend buyers** | The seller's side, with practice buyers who order and answer |
 | **Questions > Who picks the nine? > Check a draw** | Your browser picks the buyers again and opens the answers, then compares them with what's on Stellar |
