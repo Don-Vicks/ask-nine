@@ -91,11 +91,7 @@ export function BuyerScreen(props: Props) {
     going,
     setGoing,
   };
-  const locked = p.terms.price - p.terms.upfront;
-  const over = p.status === "Paid" || p.status === "Refunded";
-  const top: Top = place
-    ? [<ItemLine key="item" p={p} big />, !over && <Held key="held" amount={locked} />]
-    : [<ItemLine key="item" p={p} big />];
+  const top: Top = [<ItemLine key="item" p={p} big />];
 
   if (signing) {
     return (
@@ -496,6 +492,7 @@ function Pay({
           ) : (
             <>
               {payment === "lost" && !busy ? <Lost /> : problem && <Oops>{problem}</Oops>}
+              <Small>You can’t change your mind once you pay. If only yours goes missing, the shop is still paid.</Small>
               <Button icon={onlyHere(me) ? undefined : "finger"} onClick={pay} disabled={!!busy || !!stop}>
                 {busy || stop || `Pay ${dollars(t.price)}`}
               </Button>
@@ -553,12 +550,6 @@ function Pay({
       <Note>
         <p>
           If fewer than {t.minimum} people order by {day(t.order_by)}, you get all {dollars(t.price)} back.
-        </p>
-        <p>
-          <b>Changing your mind</b> isn’t possible once you pay.
-        </p>
-        <p>
-          <b>If only yours goes missing</b>, the shop is still paid, so you’d have to sort it out with them.
         </p>
       </Note>
     </Screen>
