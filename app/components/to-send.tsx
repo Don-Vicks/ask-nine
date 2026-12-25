@@ -10,7 +10,7 @@ import { PRETEND_SIZES } from "@/lib/pretend";
 import { type Delivery, type Parcel, useSizes } from "@/lib/shop";
 import { countSizes } from "@/lib/sizes";
 import { Icon } from "./icons";
-import type { Parcels } from "./seller";
+import type { Parcels } from "./seller/shared";
 import { Button, day, Note, Oops, Screen, Small } from "./ui";
 
 export function ToSend({
