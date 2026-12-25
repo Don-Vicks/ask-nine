@@ -42,6 +42,8 @@ export type Opening = { key: SavedKey; salt: string };
 export type Saved = {
   payer: string;
   me: Person | null;
+  /** Someone has signed out here, so whoever's next may be coming back. */
+  left: boolean;
   opening: Opening | null;
   shop: Person | null;
   runs: Record<string, Run>;
@@ -55,7 +57,7 @@ export type Saved = {
 // can move to another one: accounts from before wouldn't exist there.
 const ACCOUNT = `ask-nine:${network.market}:account`;
 const PREORDERS = `ask-nine:${network.market}`;
-const EMPTY: Saved = { payer: "", me: null, opening: null, shop: null, runs: {}, paying: {}, paid: {} };
+const EMPTY: Saved = { payer: "", me: null, left: false, opening: null, shop: null, runs: {}, paying: {}, paid: {} };
 const listeners = new Set<() => void>();
 let cache: Saved | null = null;
 
@@ -82,9 +84,9 @@ function load(): Saved {
 }
 
 function keep() {
-  const { payer, me, opening, shop, runs, paying, paid } = cache!;
+  const { payer, me, left, opening, shop, runs, paying, paid } = cache!;
   try {
-    localStorage.setItem(ACCOUNT, JSON.stringify({ payer, me, opening, paying, paid }));
+    localStorage.setItem(ACCOUNT, JSON.stringify({ payer, me, left, opening, paying, paid }));
     localStorage.setItem(PREORDERS, JSON.stringify({ shop, runs }));
   } catch {
     // A private window may refuse. It still works until it's closed.

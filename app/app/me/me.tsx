@@ -13,7 +13,7 @@ import { SignOut } from "@/components/sign-out";
 
 export function Me() {
   const router = useRouter();
-  const { me, payer } = useSaved();
+  const { me, payer, left } = useSaved();
   // Nobody knows who's here until the page wakes up, so don't guess.
   if (!payer) {
     return (
@@ -30,8 +30,8 @@ export function Me() {
   if (!me) {
     return (
       <Stage>
-        <Fingerprint start="back" back={() => router.push("/")} done={() => {}}>
-          Sign in to see your orders and your Stellar account. If you’re new here, make an account and have a look.
+        <Fingerprint start={left ? "back" : "new"} back={() => router.push("/")} done={() => {}}>
+          {left ? "Sign in to see your orders and your Stellar account." : "It keeps your orders, and the practice money you pay with."}
         </Fingerprint>
       </Stage>
     );

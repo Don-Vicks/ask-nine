@@ -223,7 +223,7 @@ export const onlyHere = (me: Person) => me.key.kind === "browser";
 
 /** Forgets who's here. Their passkey stays on the device, so they can come back. */
 export function signOut() {
-  save({ me: null, runs: {}, paying: {}, paid: {} });
+  save({ me: null, left: true, runs: {}, paying: {}, paid: {} });
   try {
     // Lets this browser act for them on our server.
     localStorage.removeItem("ask-nine:session");
