@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ready, shelf } from "@/lib/server/setup";
+import { SHARE } from "@/lib/share";
 import { price } from "@/lib/words";
 import { find, Glance, say, soon } from "./glance";
 import { PreorderPage } from "./preorder";
@@ -17,12 +18,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { terms: t } = p;
   const title = `${t.item}, ${price(t.price)}`;
   const description = `Preorder from ${t.shop}. ${say(p)}`;
-  const images = listing?.photo ? [{ url: `/api/preorders/${id}/photo?${listing.photo}`, alt: t.item }] : undefined;
+  const images = listing?.photo ? [{ url: `/api/preorders/${id}/photo?${listing.photo}`, alt: t.item }] : SHARE;
   return {
     title,
     description,
     openGraph: { type: "website", siteName: "Ask Nine", title, description, images },
-    twitter: { card: images ? "summary_large_image" : "summary", title, description, images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 

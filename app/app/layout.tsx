@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SHARE } from "@/lib/share";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -19,8 +20,8 @@ export const metadata: Metadata = {
   title: { default: "Ask Nine", template: "%s · Ask Nine" },
   description: "Pay a shop you don’t know, and your clothes might never come. Here, most of the money waits until nine buyers say theirs did.",
   // Each page's own title and description fill in the rest.
-  openGraph: { type: "website", siteName: "Ask Nine", locale: "en_GB" },
-  twitter: { card: "summary" },
+  openGraph: { type: "website", siteName: "Ask Nine", locale: "en_GB", images: SHARE },
+  twitter: { card: "summary_large_image", images: SHARE },
 };
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
