@@ -16,18 +16,45 @@ Who it doesn't suit: one-off tailoring and furniture, which never reach 20 order
 
 Over half of Nigerian small businesses surveyed by the GSMA sell only through Facebook, Instagram and WhatsApp ([GSMA, October 2023](https://www.gsma.com/mobilefordevelopment/resources/webinar-e-commerce-in-nigeria-unleashing-the-opportunity-for-msmes/)). Both ways of paying fail them today:
 
-- **Pay first, and buyers get burned.** Fact-checkers at Dubawa found vendors who take full payment, then block the buyer. Nigeria had the most posts on X about such marketplace scams, and Instagram was the platform those Nigerian posts named most ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)). In November 2026 Lagos's consumer agency told residents they can report tailors who collect clothes to sew and don't deliver them as agreed. That was about customers' own cloth, not prepaid orders ([MSME Africa, November 2026](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)).
+- **Pay first, and buyers get burned.** In November 2025 a mother told Weekend Trust she paid an online seller about ₦2 million for fabrics for her daughter's wedding, and they never came. In the same report, an Abuja buyer paid ₦40,000 to a seller in Lagos she'd met on WhatsApp, for bags, a gown and other goods. When she asked for her money back, the seller blocked her ([Daily Trust](https://dailytrust.com/how-nigerians-lose-fortunes-to-online-scams/)). These are the buyers' own accounts. Fact-checkers at Dubawa found vendors who take full payment, then block the buyer. Nigeria had the most posts on X about such marketplace scams, and Instagram was the platform those Nigerian posts named most ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)). In November 2026 Lagos's consumer agency told residents to report tailors who take payment and don't deliver, and cited cases it had seen ([The Whistler](https://thewhistler.ng/lagos-asks-residents-to-report-tailors-mechanics-plumbers-over-abandoned-jobs/)). Those were about customers' own cloth, not prepaid orders.
 - **Pay on delivery, and sellers get burned.** At a Lagos Business School forum, Konga's COO said pay-on-delivery doesn't work in Nigeria, because buyers may not have the money on the day ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)). Yet that is what a zonal official of the federal consumer regulator, the FCCPC, advised buyers to prefer ([Guardian Nigeria](https://guardian.ng/?p=2952171)): a made-to-order shop can't afford to work that way.
+- **So labels are asking for the money first.** A Nigerian fashion site says more brands now want payment before they sew, because orders taken on Instagram and WhatsApp get cancelled or go quiet ([GlamCityz, February 2026](https://www.glamcityz.com/why-fashion-brands-in-nigeria-are-moving-to-paid-first-models/)). It's an opinion piece with no figures. A label people already trust can ask for that. A new one can't.
+
+We found no figures for how often prepaid clothes don't come, and no published count of how many orders a small label's preorder usually gets. "20 to 200" is our assumption.
 
 Ask Nine is the middle: every order is paid for before the seller makes anything, and the buyers as a group decide whether the seller gets the rest. Buyers can't back out while the shop sews. We haven't run it with a real shop yet.
+
+## Next to what shops do now
+
+The same order each way: 20 pieces at $50, from people the shop doesn't know.
+
+| | Shop has before it sews | If nothing comes, a buyer loses | If a buyer changes their mind | Who decides |
+|---|---|---|---|---|
+| **Pay on delivery** | Nothing | Nothing | The shop keeps a sewn two-piece nobody has paid for | Nobody needs to |
+| **Half now, half later** | $500 | $25 | The shop keeps the first half, and the two-piece | The shop |
+| **Pay it all first** | $1,000 | $50 | Nothing: it's paid for | The shop |
+| **An escrow service** | Usually nothing: it pays after delivery | Usually nothing but the fee | Nothing: it's paid for | The company, one dispute at a time |
+| **Ask Nine, no bond** | $300 | $15 | Nothing: it's paid for | Nine of the buyers |
+| **Ask Nine, with a bond** | $300, but it locked $300 of its own | Nothing | Nothing: it's paid for | Nine of the buyers |
+
+The Ask Nine rows use $15 up front; a shop can take up to 49%. They also assume the buyers' answers go the right way. [They can go wrong](fake-buyers.md).
+
+**Where the others are better.** Pay on delivery needs no trust at all from the buyer. A deposit works for one piece, in naira, with no app. An escrow service handles a single order, looks at whether it's the right thing in good condition, and covers one lost parcel. We do none of those. Ask Nine is for one case: a batch, from a shop buyers don't know yet, that needs some money before it sews. We looked at the terms of a few of each kind on 25 December 2026, not at the whole market.
 
 ## Beyond Lagos
 
 Anywhere people pay for something that doesn't exist yet has the same problem. Kickstarter's own commissioned study found about 9% of funded projects never delivered ([Mollick, Wharton, 2015](https://repository.upenn.edu/mgmt_papers/210); [Fast Company](https://www.fastcompany.com/3055140/how-often-do-kickstarter-projects-fail-to-deliver)). With Ask Nine, the held part never goes to the shop unless enough of the buyers asked say it came. Otherwise it goes back to buyers.
 
-## How buyers would pay for real
+## What real money needs
 
-Buyers pay in a dollar token on Stellar. On the test network the app gives out practice money. For real use, a Lagos buyer needs a way from naira to that token, and **we couldn't confirm a Stellar service that does this for Nigeria today**. Onafriq announced a Stellar USDC link for African payouts in December 2026, with first transactions planned for around March or April 2027. It's for cashing out, so it wouldn't help a buyer pay in ([BrandSpur, 16 Dec 2026](https://brandspurng.com/2026/12/16/onafriq-stellar-usdc-cash-out-nigeria/)). The demand is there: Nigeria ranks 3rd in Chainalysis's 2026 crypto adoption index ([Chainalysis](https://www.chainalysis.com/blog/2026-global-crypto-adoption-index/)), and the IMF puts it at about 60% of sub-Saharan Africa's stablecoin inflows since 2019 ([IMF, June 2026](https://www.imf.org/en/news/articles/2026/06/16/stablecoins-in-nigeria)). Ask Nine works with any Stellar token, so it can take whichever dollar or naira token gets a working on-ramp first.
+Today it's all practice money. The contract takes any Stellar token, and we've [run a whole preorder in Circle's test USDC](proof.md#paid-in-a-dollar-we-didnt-make). For real buyers in Lagos there are four gaps.
+
+1. **Naira to dollars.** There's a route on paper. Busha, a Nigerian exchange, lists naira deposits, a naira price for USDC, and sending USDC out on Stellar for a 1 USDC fee ([its supported currencies](https://docs.busha.io/guides/reference/supported-currencies), and [its live list](https://api.busha.co/v1/currencies), read 25 December 2026). **We haven't tried it with real money.** It's extra work for a buyer: an account with an ID check, then two steps. On the day we looked, buying cost about 1,480 naira a dollar and selling gave about 1,460.
+2. **From the exchange to a fingerprint account.** The exchange only sends to ordinary Stellar addresses (they start with G), and ours are contracts (they start with C). So the money needs one more hop, which the app would have to make. `npm run dollars` makes that hop on testnet; the app doesn't have it yet.
+3. **Dollars back to naira.** The same exchange lists USDC coming in on Stellar and naira going out to a bank. Onafriq has also announced cash-out from Stellar wallets to African banks and mobile money, with first transactions planned for around March or April 2027. Nigeria isn't confirmed for the first group ([BrandSpur, 16 December 2026](https://brandspurng.com/2026/12/16/onafriq-stellar-usdc-cash-out-nigeria/)).
+4. **An audit, a second key for each account, and someone to pay Stellar's fees.** See [limits](limits.md).
+
+The demand for dollars is there: Nigeria ranks 3rd in Chainalysis's 2026 crypto adoption index ([Chainalysis](https://www.chainalysis.com/blog/2026-global-crypto-adoption-index/)), and the IMF puts it at about 60% of sub-Saharan Africa's stablecoin inflows since 2019 ([IMF, June 2026](https://www.imf.org/en/news/articles/2026/06/16/stablecoins-in-nigeria)). So the first real buyers are people who already hold USDC, or who buy from a label abroad or at home in dollars. Everyone else needs the first two gaps closed.
 
 ## How it would make money
 
