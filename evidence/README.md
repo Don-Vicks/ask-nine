@@ -4,6 +4,24 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ## 25 December 2026
 
+### A whole preorder in Circle's test USDC
+
+Every preorder before this one used practice dollars we made ourselves. #215 used USDC from Circle's own testnet issuer, on the same live contract: 20 orders of $50, 8 yes and 1 no, and the shop paid. [Every step](../docs/proof.md#paid-in-a-dollar-we-didnt-make), or `npm run check testnet 215`. The accounts are ours, made by a script.
+
+- **Found while playing it:** when buyers order together, some miss their place and try again. 11 of the 31 order attempts failed that way. All 20 got in, and a miss moves no money.
+
+### A review of the server
+
+An AI reviewer took the server's guards out one at a time in a copy, to see if the tests noticed. This is what it and the review before it found:
+
+| Found | What we did |
+|---|---|
+| Hundreds of empty preorders could use up the time of the morning and evening check, and one that was due could wait half a day | It does what's due first, skips empty ones with nothing to do, and still tries any it had no time to read |
+| When Stellar was too busy to answer, the check on the shop's money could look clean, or drop a warning it had already found | It says it couldn't check everything, and a warning stays until a full check clears it |
+| Signing out only cleared the browser. A copied session still worked | Signing out ends every session that account has, on the server |
+| A shop could name itself Ask Nine and send buyers a link in a notification | Its updates start "Update from the shop", and web addresses are left out |
+| No test ran the private pages the way a browser does | One does now, for each of them (`lib/server/routes.test.ts`) |
+
 ### Another AI review, and the fixes
 
 Six AI reviewers, given a clean copy of the repo and the live site, looked for claims that don't hold and ways to break it. The tests, the contract hash and all 163 linked transactions held up. This is what didn't:

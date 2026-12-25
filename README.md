@@ -28,7 +28,7 @@ The shop gets part of the price to start sewing, never more than half. The rest 
 
 A small shop posts a design on Instagram. It can't sew 20 of them without money, and you don't know if it'll send yours. So one side has to take the risk:
 
-- **If you pay first, it might never come.** Three Lagos buyers told fact-checkers they lost ₦850,000 between them, paying online for a laptop and two sofas that never came ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)). Sewing has its own version: in November 2026 Lagos's consumer agency told residents they can report tailors who take their cloth and don't deliver as agreed ([MSME Africa](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)).
+- **If you pay first, it might never come.** A Nigerian mother told a newspaper she paid an online seller about ₦2 million for fabrics for her daughter's wedding, and they never came ([Daily Trust, November 2025](https://dailytrust.com/how-nigerians-lose-fortunes-to-online-scams/)). A year later, Lagos's consumer agency was asking people to report tailors who take payment and don't deliver ([The Whistler](https://thewhistler.ng/lagos-asks-residents-to-report-tailors-mechanics-plumbers-over-abandoned-jobs/)).
 - **If you pay on delivery, the shop might sew for nothing.** Konga's chief operating officer says it isn't working in Nigeria: on the day, buyers say their salary hasn't come ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)).
 
 **Ask Nine's answer:** everyone pays in full, the shop gets part of it to start, and the buyers decide whether it gets the rest. If nothing comes, buyers get the held part back, or all of it if the shop put down a deposit of its own. **[Watch a shop send nothing](https://asknine.vercel.app/watch?nothing)**: that one had, so every buyer got all $50 back.
@@ -80,7 +80,7 @@ There's no admin key and no way to upgrade the contract.
 | BLS12-381 functions in the contract | [drand.rs](contracts/preorder/src/drand.rs) checks drand's signature on chain, so the pick can't be made up |
 | secp256r1 signatures in an account contract | [contracts/account](contracts/account/src/lib.rs): a person's fingerprint or face is the only key to their Stellar account |
 | Signed permissions, with someone else paying the fee | [chain.ts](app/lib/chain.ts): a buyer signs their own order and answer without holding XLM. The app checks each permission is for that call and that payment only, before asking for a fingerprint |
-| The Stellar asset contract | Orders, the held money, bonds and refunds work with any Stellar token |
+| The Stellar asset contract | Orders, the held money, bonds and refunds work with any Stellar token. We've run a whole preorder in [Circle's test USDC](docs/proof.md#paid-in-a-dollar-we-didnt-make) |
 | Contract events and transaction history | [check.ts](app/lib/check.ts) works a finished preorder out again, and [payments.ts](app/lib/server/payments.ts) follows the shop's money |
 
 ## Check it yourself
@@ -91,6 +91,7 @@ There's no admin key and no way to upgrade the contract.
 | The contracts do what's described | `stellar contract build && cargo test`: 60 tests. One plays 80 made-up preorders and accounts for every dollar |
 | 39 ways to cheat are each covered by a test | `cd app && npm run attacks`. 27 are refused outright; [what happens to the other 12](attacks) |
 | It works when every buyer is a separate account that signs its own order and answer (we ran all 20) | [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 accounts each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |
+| It works in a dollar we didn't make | `npm run check testnet 215`: 20 accounts of ours paid $50 each in Circle's test USDC, and the shop was paid. `npm run dollars` plays another |
 
 [AGENTS.md](AGENTS.md) has a command for every claim, and what each should print. [evidence](evidence/README.md) is the log of what we tested, what broke and what we fixed.
 
@@ -102,7 +103,7 @@ With Ask Nine every order is paid for before the shop cuts the fabric, and buyer
 
 **Which shop should pick the bond?** One with some savings and no name yet. It locks $300 to sell 20 pieces at $50, and gets $300 when the 20th person orders, so it's no better off until buyers confirm. What it buys is trust: strangers can see they'd get everything back. A shop that needs its buyers' money to buy cloth should pick no bond, and sell to people who know its work.
 
-It doesn't suit one-off tailoring, which never reaches 20 orders of the same thing. The sources, the shop's cash at each step and how it would earn (about 1.5% of what's released, not built) are in [docs/market.md](docs/market.md).
+It doesn't suit one-off tailoring, which never reaches 20 orders of the same thing. [docs/market.md](docs/market.md) has the sources, how it compares with deposits, pay on delivery and escrow, the shop's cash at each step, and how it would earn (about 1.5% of what's released, not built).
 
 ## The weak point: fake buyers
 
@@ -126,7 +127,7 @@ Everything runs on Stellar's testnet with practice money. It isn't audited.
 **Not there yet:**
 
 - No real shop has used it. The orders on it are our own.
-- We couldn't confirm a Stellar service that takes a Lagos buyer from naira to a dollar token today.
+- Nobody has paid with naira. A Nigerian exchange lists naira to USDC on Stellar and back, but we haven't tried it, and the app can't yet take money from an exchange into a fingerprint account. [What real money needs](docs/market.md#what-real-money-needs).
 - A real phone has signed up, listed a preorder, ordered and got notifications. Answering "did yours come?" and adding a photo from one aren't tested yet.
 - Email is built but not switched on.
 - A throwaway test account in each browser pays Stellar's fees, about 5 XLM (around $0.60) for a 20-order preorder. With real money the site would pay them out of its own fee. That isn't built.
@@ -173,6 +174,7 @@ npm run crowd         # 20 separate accounts, and it came: the shop is paid
 npm run crowd none    # 20 separate accounts, and nothing came: all refunded
 npm run play split    # the first nine are split: 12 more are asked
 npm run fakes         # a shop orders from itself, and the check catches it
+npm run dollars       # 20 separate accounts, paid in Circle's test USDC
 ```
 
 The contract tests run from the top folder and need Rust, the `wasm32v1-none` target and the Stellar CLI.
