@@ -220,14 +220,19 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
   if (view === "edit") return <EditListing p={p} me={me} back={() => setView("orders")} />;
   if (view === "news") return <PostNews p={p} me={me} practice={practice} back={() => setView("orders")} />;
   if (view === "cancel") return <CallOff p={p} me={me} back={() => setView("orders")} />;
+  const share = (
+    <Share p={p} words={pitch(p, listing, now)}>
+      Share the link
+    </Share>
+  );
   return (
     <Screen
       top={[<ItemLine key="item" p={p} />]}
+      // In practice the pretend buyers are what's next, and they have that spot.
+      next={!practice && share}
       actions={
         <>
-          <Share p={p} words={pitch(p, listing, now)}>
-            Share the link
-          </Share>
+          {practice && share}
           <div>
             {!bothSides && (
               <Link href={`/p/${p.id}?buyer`} className={quietLink}>
@@ -252,10 +257,12 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
       }
     >
       <h1 className="text-[34px]">
-        {p.orders} order{p.orders === 1 ? "" : "s"}
+        {p.orders ? `${p.orders} order${p.orders === 1 ? "" : "s"}` : "Your preorder is open"}
       </h1>
       <p>
-        {more > 0
+        {!p.orders
+          ? `Send the link to your buyers. ${t.minimum} orders by ${day(t.order_by)} and it goes ahead. If not, buyers get all their money back.`
+          : more > 0
           ? `${more} more by ${day(t.order_by)} and it goes ahead. If not, buyers get all their money back.`
           : `It’s going ahead. ${places} ${places === 1 ? "place" : "places"} left.`}
       </p>
@@ -264,7 +271,7 @@ function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boole
         <NextSteps
           at={0}
           steps={[
-            `Share the link. ${more} more order${more === 1 ? "" : "s"} and it goes ahead.`,
+            `${more} more order${more === 1 ? "" : "s"} and it goes ahead.`,
             t.upfront > 0n
               ? `Then you get ${dollars(t.upfront * BigInt(t.minimum))} or more to make them.`
               : "Then you make them.",
