@@ -156,8 +156,8 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
           {over && groups.length > 0 && (
             <>
               <Check ok={opened ? tally : null} title="The answers add up">
-                Every answer was sealed until time was up, so nobody could copy. Now they’re open, anyone can see
-                what each place said. Your browser opened them all: {count.yes} yes, {count.no} no
+                Every answer was sealed until its group’s time was up. Now they’re open, anyone can see what each place
+                said. Your browser opened them all: {count.yes} yes, {count.no} no
                 {groups.some((g) => g.silent) &&
                   `, and ${groups.reduce((n, g) => n + g.silent, 0)} who didn’t reply`}
                 .
