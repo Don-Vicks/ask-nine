@@ -208,9 +208,13 @@ test("the shop's parcel list never says which place or account is whose", async 
   // While they're being asked, it doesn't say whose hasn't come.
   make(1n, { status: "Asking", batches: 1, asked: [20], closes: BigInt(NOW + DAY) });
   assert.ok(!JSON.stringify(await list()).includes('"late":true'));
-  // Nor before orders have closed, when each new address would be the newest order's.
-  make(1n, { orders: 19 });
-  assert.equal((await ask(deliveries.GET, { token: shopToken })).status, 409);
+  // Nor before orders have closed, when each new address would be the newest order's, even once it's going ahead.
+  const open = { ...p.terms, places: 40, order_by: BigInt(NOW + DAY) };
+  for (const early of [{ orders: 19 }, { orders: 20, terms: open }]) {
+    make(1n, early);
+    assert.equal((await ask(deliveries.GET, { token: shopToken })).status, 409);
+    assert.equal((await ask(deliveries.PUT, { token: shopToken, body: { refs: [parcels[0].ref], sent: true } })).status, 409);
+  }
 });
 
 test("signing out ends a copied token, and signing in again works", async () => {
