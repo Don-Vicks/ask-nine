@@ -190,7 +190,7 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
           </Fact>
           <Fact ask="What if buyers lie and say it never came?">
             A few can’t change the result, because who’s asked is random. With 20 orders and everyone answering, you’re
-            always paid if five lie, but usually not if seven do. If half the others stay silent, five are enough. So
+            always paid if five lie, but usually not if seven do. If half the others stay silent, five are usually enough. So
             remind everyone to answer. One person can also order from several accounts.
           </Fact>
           <Fact ask="What if a buyer has a problem?">
@@ -211,6 +211,15 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
           </Fact>
           <Fact ask="Can buyers pay in naira?">
             Not yet. Prices are fixed in dollars. Buyers see about what that is in naira, as a guide.
+          </Fact>
+          <Fact ask="How many should I start with?">
+            40 if you can, and at least 20. You need seven answers to be paid, and not everyone replies. If only 3 in 10
+            people do, a shop that delivered to 40 is still paid 97% of the time, and one with 20 only 39%.
+          </Fact>
+          <Fact ask="How do I get my money out?">
+            You can’t yet. You’re paid in digital dollars, into your own account, and while we’re testing they’re practice
+            ones. Turning real ones into naira in your bank needs a partner we don’t have yet, so we won’t take real money
+            until we do.
           </Fact>
           <Fact ask="Is it real money?">
             Not yet. Ask Nine is being tested, so the dollars are practice money, for you and for your buyers.
