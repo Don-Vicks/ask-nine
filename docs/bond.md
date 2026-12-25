@@ -2,7 +2,7 @@
 
 The short version is in the [README](../README.md#how-it-works).
 
-A seller can lock a bond for every place when they open a preorder. The app asks the shop to choose: a bond the same size as the upfront part, so a buyer who's refunded loses nothing, or no bond.
+A seller can lock a bond for every place when they open a preorder. The app asks the shop to choose: a bond the same size as the upfront part, so a buyer who's refunded loses nothing, or no bond. The contract itself allows any bond from nothing up to the full price.
 
 | What happens | The bond |
 |---|---|

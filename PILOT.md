@@ -1,6 +1,6 @@
 # Pilot kit
 
-For one real shop and a few of its customers to try Ask Nine on their own phones. Everything uses practice money on Stellar's test network, so nobody spends or earns anything.
+For one real shop and a few of its customers to try Ask Nine on their own phones. Everything uses practice money on Stellar's test network, so nobody spends or earns anything. Preorders are public on the test network, so a stranger could order from yours, or send pretend buyers into it.
 
 ## Who
 
