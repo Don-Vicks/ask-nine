@@ -39,13 +39,13 @@ No wallet app and no install. The first four are preorders on the live site. We 
 
 | Open this | See this |
 |---|---|
-| **[A preorder in 30 seconds](https://asknine.vercel.app/watch)** | Finished preorders played back from Stellar: it came, nothing came, and too close to call. Each step links to its transaction |
+| **[A preorder in 30 seconds](https://asknine.vercel.app/watch)** | Finished preorders played back from Stellar: it came, nothing came, too close to call, and [40 orders where few reply](https://asknine.vercel.app/watch?few). Each step links to its transaction |
 | **[A shop that sent nothing](https://asknine.vercel.app/p/195)** | 20 accounts paid $50 each and nine were asked. All nine said no, so everyone got $50 back: the $35 still held, and $15 from a deposit the shop had put down (its bond) |
 | **[The check on who was picked](https://asknine.vercel.app/p/196/draw)** | Your browser fetches the public random number, picks the nine again, opens their answers, which were locked until asking closed, and gets the same result as the contract |
 | **[A shop ordering from itself](https://asknine.vercel.app/p/24)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
 | **[Your own Stellar account](https://asknine.vercel.app/me)** | Tap **Use my fingerprint**. About 20 seconds later you have an account that only your fingerprint or face can sign for. **See it on Stellar** shows the contract |
 
-Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. The switch at the top shows the same preorder on **the shop's phone**.
+Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. The switch at the top shows the same preorder on **the shop's phone**. Or [order with Circle's test USDC](https://asknine.vercel.app/p/238): the app gets you some, or you send it from your own wallet.
 
 ## How it works
 
@@ -82,7 +82,7 @@ There's no admin key and no way to upgrade the contract.
 | BLS12-381 functions in the contract | [drand.rs](contracts/preorder/src/drand.rs) checks drand's signature on chain, so the pick can't be made up |
 | secp256r1 signatures in an account contract | [contracts/account](contracts/account/src/lib.rs): a person's fingerprint or face is the only key to their Stellar account. We wrote a small one, with no second key or recovery. Real money needs an audited one: [what exists, and why we didn't use it](docs/our-own.md) |
 | Signed permissions, with someone else paying the fee | [chain.ts](app/lib/chain.ts): a buyer signs their own order and answer without holding XLM. The app checks each permission is for that call and that payment only, before asking for a fingerprint |
-| The Stellar asset contract | Orders, the held money, bonds and refunds work with any Stellar token. We've run a whole preorder in [Circle's test USDC](docs/proof.md#paid-in-a-dollar-we-didnt-make) |
+| The Stellar asset contract | Orders, the held money, bonds and refunds work with any Stellar token. The app takes our practice dollar and [Circle's test USDC](docs/proof.md#paid-in-a-dollar-we-didnt-make) |
 | Contract events and transaction history | [check.ts](app/lib/check.ts) works a finished preorder out again, and [payments.ts](app/lib/server/payments.ts) follows the shop's money |
 
 ## Check it yourself
@@ -92,7 +92,7 @@ There's no admin key and no way to upgrade the contract.
 | The live contract has the hash saved in this repo, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (under a minute, reads only) |
 | The contracts do what's described | `stellar contract build && cargo test`: 60 tests. One plays 80 made-up preorders and accounts for every dollar |
 | 39 ways to cheat are each covered by a test | `cd app && npm run attacks` (needs Rust). 27 are refused, 6 flagged to buyers, 6 limited some other way. [Each one, and the cheats nothing stops](attacks) |
-| It works when every buyer is a separate account that signs its own order and answer (we ran all 20) | [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 accounts each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |
+| It works when every buyer is a separate account that signs its own order and answer (all ours) | [#231](https://asknine.vercel.app/p/231): 40 accounts. [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |
 | It works in a dollar we didn't make | [#215](https://asknine.vercel.app/p/215): 20 accounts of ours paid $50 each in Circle's test USDC, and the shop was paid. `npm run check testnet 215` works it out again, and `npm run dollars` plays another |
 
 [AGENTS.md](AGENTS.md) has a command for every claim, and what each should print. [evidence](evidence/README.md) is the log of what we tested, what broke and what we fixed.
@@ -101,11 +101,11 @@ There's no admin key and no way to upgrade the contract.
 
 **The shop:** a small clothing label in Lagos that sells on Instagram and WhatsApp. It posts one design, takes 20 to 200 orders, then sews them all. People like the clothes, but strangers won't pay it in full yet. **The buyer** saw the post, wants the piece, and has never bought from that shop.
 
-**Who could pay first:** people who already hold digital dollars, in Lagos or abroad. Naira comes second, and [needs work we haven't done](docs/market.md#what-real-money-needs).
+**Who could pay first:** people who already hold digital dollars, in Lagos or abroad. They can [send USDC from their own wallet](https://asknine.vercel.app/p/238), on testnet today. Naira comes second, and [needs work we haven't done](docs/market.md#what-real-money-needs).
 
-**How many to offer:** 40 or more. The contract's minimum is 20, and that's what our examples use because it's quicker to watch, but it's the weakest size.
+**How many to offer:** 40 or more. [We played one](docs/proof.md#40-buyers-and-most-of-them-never-answer) where only 12 of 40 would reply and one of them lied, and the shop was still paid. The minimum is 20, which most of our examples use because it's quicker, but it's the weakest size.
 
-With Ask Nine every order is paid for before the shop cuts the fabric, and buyers can't back out while it sews. If you know each other, half now and half later is simpler. Between strangers, the first half has no protection, and the shop is stuck with a sewn two-piece if the second half never comes. Here the second half is already paid, and a bond can cover the first.
+With Ask Nine every order is paid for before the shop cuts the fabric, and buyers can't back out while it sews. If you know each other, half now and half later is simpler. Between strangers, the buyer can lose the first half and the shop may never see the second.
 
 **Which shop should pick the bond?** One with some savings and no name yet. It locks $300 to sell 20 pieces at $50, and gets $300 when the 20th person orders, so it has nothing extra for cloth. What it buys is trust. A shop that needs its buyers' money for cloth should pick no bond, and sell to people who know its work.
 
@@ -121,7 +121,7 @@ A shop can order from itself with other accounts, and it costs almost nothing wh
 
 ## Where it stands
 
-Everything runs on Stellar's testnet with practice money. It isn't audited.
+Everything runs on Stellar's testnet, with practice money or Circle's test USDC. It isn't audited.
 
 | | |
 |---|---|
@@ -136,15 +136,15 @@ Everything runs on Stellar's testnet with practice money. It isn't audited.
 - Nobody has paid with naira. A Nigerian exchange lists naira to USDC on Stellar and back. We haven't tried it, and it can't send straight to a fingerprint account.
 - A real phone has signed up, listed a preorder, ordered and got notifications. Answering "did yours come?" and adding a photo from one aren't tested yet.
 - Email is built but not switched on.
-- A throwaway test account in each browser pays Stellar's fees, about 5 XLM (around $0.60) for a 20-order preorder. With real money the site would pay them out of its own fee. That isn't built.
+- A throwaway test account in each browser pays Stellar's fees, about 5 XLM (around $0.60) for 20 orders. With real money the site would, out of its own fee. That isn't built.
 
 ## What it doesn't do
 
 - **Without a bond, it doesn't cover the upfront part.** Once enough people order, that money is the shop's.
 - **It doesn't judge quality, or cover one lost parcel.** Buyers are asked if it came, and most have to say it did.
-- **Buyers can lie.** A false "no" can get them money back, all of it if there's a bond, and they keep the clothes. In a 20-order preorder where everyone answers, an honest shop is still always paid if 5 lie, but only 27% of the time if 7 do. If half the others stay silent, 5 liars are enough most of the time. One person can order from several accounts, too: it's one place per account, not per person. [The odds](docs/fake-buyers.md#when-buyers-lie).
-- **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came. If only 3 in 10 people reply, a shop that delivered everything is paid 39% of the time with 20 orders, and 97% with 40. So the app asks shops to start with 40, and gives them a reminder to send.
-- **Somebody has to be watching.** Any browser with the preorder open does each step when it's due, and our server does morning and evening. If nobody looks, the money stays held. If only the shop looks, it could open just its fakes' answers and wait for the rest to be dropped; one other person opening the page stops that ([A09](attacks/README.md)).
+- **Buyers can lie.** A false "no" can get them money back, all of it if there's a bond, and they keep the clothes. With 20 orders and everyone answering, five can't stop an honest shop being paid, but seven usually do. If half the others stay silent, five are usually enough. One person can order from several accounts, too. [The odds](docs/fake-buyers.md#when-buyers-lie).
+- **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came. If only 3 in 10 reply, a shop that delivered is paid 39% of the time with 20 orders, and 97% with 40. So the app suggests 40, and gives shops a reminder to send.
+- **Somebody has to be watching.** Any browser with the preorder open does each step when it's due, and our server does morning and evening. If only the shop looks, it could open just its fakes' answers and wait for the rest to be dropped. One other person opening the page stops that ([A09](attacks/README.md)).
 - **Your fingerprint is the only key to your account.** If your phone doesn't sync its passkeys and you lose it, the account is gone, with any refund in it. Real money needs a second key.
 - **Who was picked is public,** by buyer number and account. The app never shows the shop whose number is whose, but nothing on chain stops a shop that works it out from leaning on them.
 
@@ -154,12 +154,12 @@ The rest, with the detail on each, is in [docs/limits.md](docs/limits.md).
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/preorder.png" alt="A preorder page with the price split, progress and the shop's terms" /><br/><sub><b>A preorder.</b> What goes to the shop now, what's held, and a warning when the shop's own money paid for orders.</sub></td>
+    <td width="50%"><img src="docs/images/preorder.png" alt="A preorder page with the price split, progress and the shop's terms" /><br/><sub><b>A preorder.</b> What goes to the shop now, and what's held.</sub></td>
     <td width="50%"><img src="docs/images/paid.png" alt="A preorder that ended with the shop paid" /><br/><sub><b>Paid.</b> The nine who were asked, the count, and where the money went.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/refunded.png" alt="A preorder that ended with buyers refunded" /><br/><sub><b>Refunded.</b> Nothing came, so every buyer gets the held money and a share of the shop's bond.</sub></td>
-    <td width="50%"><img src="docs/images/draw.png" alt="The draw check, run in the browser" /><br/><sub><b>Check it yourself.</b> Your browser fetches the random number, picks the nine again and opens the answers.</sub></td>
+    <td width="50%"><img src="docs/images/refunded.png" alt="A preorder that ended with buyers refunded" /><br/><sub><b>Refunded.</b> Each buyer gets the held money and a share of the shop's bond.</sub></td>
+    <td width="50%"><img src="docs/images/draw.png" alt="The draw check, run in the browser" /><br/><sub><b>Check it yourself.</b> Your browser works the result out again.</sub></td>
   </tr>
 </table>
 
@@ -172,11 +172,12 @@ git clone https://github.com/Don-Vicks/ask-nine && cd ask-nine
 cd app && npm install && npm run dev    # then open http://localhost:3000
 ```
 
-Or play whole preorders from the command line, in `app`. Each prints the preorder's number, so `npm run check testnet <number>` can work the result out again:
+Or play whole preorders from the command line, in `app`. Their buyers sign with keys the script holds, not fingerprints ([more](docs/our-own.md#keys-in-the-test-runs)). `npm run check testnet <number>` works any result out again:
 
 ```bash
 npm run crowd         # 20 separate accounts, and it came: the shop is paid
 npm run crowd none    # 20 separate accounts, and nothing came: all refunded
+npm run crowd quiet   # 40 separate accounts, and few ever reply
 npm run play split    # the first nine are split: 12 more are asked
 npm run fakes         # a shop orders from itself, and the check catches it
 npm run dollars       # 20 separate accounts, paid in Circle's test USDC

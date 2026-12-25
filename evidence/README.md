@@ -4,6 +4,22 @@ What was checked, when, and what it found. Newest first. Most entries link to so
 
 ## 25 December 2026
 
+### A fourth AI review
+
+Again by separate AI models, given only the repo and the live site. One read the contracts and the server for security, one used the live site, and one checked every claim.
+
+| Found | What we did |
+|---|---|
+| Anyone could send a refund, or the shop's payout, through about a hundred other contracts, so the last step failed. The contract keeps the money for its owner, but the app said it had landed and never sent it on | Our server and the browser now look for money kept this way and send it. The app only says a refund has landed when nothing is owed |
+| "Nobody can follow the crowd" isn't true if more buyers are asked: by then the first answers are public | Reworded, and added to [limits](../docs/limits.md) |
+| "A few can't change the result" was too strong: with half the others silent, four liars of 20 often do | "One or two rarely change the result" |
+| `npm run check` stopped at one dropped connection, and counted a busy server as a failed transaction | It asks again, and says when it couldn't find out |
+| Every example had 20 buyers, the weakest size | Played one with [40, most of them silent](../docs/proof.md#40-buyers-and-most-of-them-never-answer) |
+| People who already hold digital dollars couldn't pay with them | Buyers can pay in Circle's test USDC, on [#238](https://asknine.vercel.app/p/238) |
+| The docs didn't say why we wrote our own account and sealing code | [What we wrote ourselves, and why](../docs/our-own.md) |
+
+The USDC work was then reviewed on its own, before it went live. That found the browser's own check would have accused strangers who used the same exchange as a shop, that a shop could wipe a warning by paying a crowd, and that one paying hundreds of helpers could keep the check from finishing. All three are fixed, with tests.
+
 ### A whole preorder in Circle's test USDC
 
 Every preorder before this one used practice dollars we made ourselves. #215 used USDC from Circle's own testnet issuer, on the same live contract: 20 orders of $50, 8 yes and 1 no, and the shop paid. [Every step](../docs/proof.md#paid-in-a-dollar-we-didnt-make), or `npm run check testnet 215`. The accounts are ours, made by a script.
