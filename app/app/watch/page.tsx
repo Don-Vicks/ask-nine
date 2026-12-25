@@ -19,8 +19,9 @@ export default async function Watch({ searchParams }: Props) {
         <h1 className="mb-3 text-[28px] sm:mb-5 sm:mt-2 sm:text-[44px]">A preorder in 30 seconds</h1>
         <ReplayPlayer key={first} first={first} />
         <p className="mt-8 max-w-[640px] text-[16px] text-soft">
-          These three were played on Stellar’s test network on 23 December. We ran the shop and the buyers. Every step
-          links to its record. The phone messages are what Ask Nine sends at each step now.
+          All three were played on Stellar’s test network, and we ran the shop and the buyers. The first two are from
+          25 December, with 20 separate accounts each. The third is from 23 December. Every step links to its record. The
+          phone messages are what Ask Nine sends at each step now.
         </p>
       </main>
     </div>
