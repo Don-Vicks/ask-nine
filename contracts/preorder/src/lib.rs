@@ -1,7 +1,7 @@
 #![no_std]
 //! Ask Nine.
 //!
-//! People preorder together. The seller gets a small part up front and the
+//! People preorder together. The seller gets part of it up front and the
 //! rest stays locked here. Once the seller says it's delivered, nine buyers
 //! picked at random are asked if theirs came. If seven say yes the seller is
 //! paid. If three or fewer do, every buyer gets their locked money back. In

@@ -66,7 +66,7 @@ Someone who doesn't answer is replaced by another buyer picked at random, for up
 
 **The jury is the buyers.** Escrow services hold money too, but with most of them a company decides who's right, one dispute at a time. Random juries on other blockchains draw outsiders, who stake a token and weigh evidence. Here the people asked are the ones who paid. Each knows if their own parcel came, so there's no evidence, no arbiter and no dispute to open: whenever a shop says it delivered, the question is asked.
 
-**The catch:** a buyer can gain by saying no, because a refund is worth more to them than the shop being paid. One lie alone changes nothing. It takes several, from people who agree beforehand or one person with several accounts, and nobody knows who'll be asked. More orders make it harder. [How many liars it takes](docs/fake-buyers.md#when-buyers-lie).
+**The catch:** a buyer can gain by saying no, because a refund is worth more to them than the shop being paid. One lie rarely changes the result. It usually takes several, from people who agree beforehand or one person with several accounts, and nobody knows who'll be asked. More orders make it harder. [How many liars it takes](docs/fake-buyers.md#when-buyers-lie).
 
 Two things on Stellar make that hold up:
 
