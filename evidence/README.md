@@ -4,6 +4,19 @@ What was checked, when, and what it found. Newest first. Every entry links to so
 
 ## 25 December 2026
 
+### Another AI review, and the fixes
+
+Six AI reviewers, given a clean copy of the repo and the live site, looked for claims that don't hold and ways to break it. The tests, the contract hash and all 163 linked transactions held up. This is what didn't:
+
+| Found | What we did |
+|---|---|
+| The app signed any permission Stellar's server asked for, checking only whose it was | It now refuses anything but the call being made and the one payment the person was shown. Tested with ten wrong ones (`lib/chain.test.ts`), then on testnet: a whole preorder ([#204](https://asknine.vercel.app/p/204)) and a shop funding fakes ([#203](https://asknine.vercel.app/p/203)) |
+| One sealed answer that can't be opened made our server ask again and again without a pause | It waits, and the contract drops that answer in time (`lib/market.test.ts`) |
+| A shop paying its fakes from a second wallet isn't seen, and a clean check showed a green tick | It can't be seen from the shop's account. The page says so now, without the tick, and so do the docs |
+| We played down what false "no" answers can do | [The odds are worked out](../docs/fake-buyers.md#when-buyers-lie), the page for shops says it, and [Try to cheat it](https://asknine.vercel.app/cheat) plays it |
+| "Try to cheat it" only had 200 orders, where cheating is hardest | It starts at 20 orders, with half the others answering |
+| The Watch page gave the wrong date for two of its examples | Fixed |
+
 ### Ordering from a real phone
 
 Our own phone, in an ordinary preorder on the live site: [#198](https://asknine.vercel.app/p/198), run by our own test shop. It's still going.
@@ -133,7 +146,7 @@ Not tested: Face ID, a real Android phone, or notifications on a real phone.
 
 - A new contract test plays 80 made-up preorders with random sizes, up-front parts, bonds, answers and endings: `cargo test money_in_equals_money_out`. After each step the contract holds exactly what it owes, and nothing once everyone's paid. It found no bugs.
 
-### Another independent review
+### Another AI review
 
 Three AI reviewers, each given only the repo and the live site. What they found, and what we did:
 
@@ -209,9 +222,9 @@ Entries below this one are from when the live site was on testnet, so their preo
 - The store code (`postgresStore`) was run against the real database with the same checks as the file store, including 10 counts and 8 claims at the same moment (exactly one claim wins). `DATABASE_URL=… npm test` runs that test.
 - Email is off: no email service is set up.
 
-### Independent reviews
+### AI reviews
 
-Each review was done by a separate AI model given only the repo and the live site, asked to judge it strictly against the hackathon's criteria and to list overclaims with file and line. What they found, and what we did:
+Each review was done by a separate AI model given only the repo and the live site, asked to review it strictly and list overclaims with file and line. What they found, and what we did:
 
 | Found | Fixed in |
 |---|---|
