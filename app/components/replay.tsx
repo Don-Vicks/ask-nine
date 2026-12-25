@@ -157,7 +157,7 @@ export function ReplayPlayer({ first = 0 }: { first?: number }) {
       </div>
 
       <div className="mt-3 grid gap-x-14 gap-y-4 sm:mt-5 lg:grid-cols-[1.25fr_1fr] lg:grid-rows-[1fr_auto]">
-        <div className={`order-2 flex h-[max(284px,min(400px,calc(100dvh-560px)))] flex-col gap-4 rounded-[28px] p-4 transition-colors duration-500 sm:h-[max(440px,min(600px,calc(100dvh-270px)))] sm:gap-5 sm:rounded-[32px] sm:p-7 lg:order-1 lg:row-span-2 ${tone}`}>
+        <div className={`order-2 flex h-[max(300px,min(400px,calc(100dvh-550px)))] flex-col gap-4 rounded-[28px] p-4 transition-colors duration-500 sm:h-[max(440px,min(600px,calc(100dvh-270px)))] sm:gap-5 sm:rounded-[32px] sm:p-7 lg:order-1 lg:row-span-2 ${tone}`}>
           <div className="min-h-0 flex-1">
             <Tiles fill alt={scene.title} tiles={scene.tiles} />
           </div>

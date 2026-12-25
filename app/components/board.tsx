@@ -2,7 +2,7 @@
 
 // What's happening, drawn the same way everywhere: a parcel for every buyer, and where the money is.
 import { useAsked } from "@/lib/live";
-import { dollars, type Preorder } from "@/lib/market";
+import { dollars, type Preorder, secondAsk } from "@/lib/market";
 import { Icon } from "./icons";
 import { ItemPicture } from "./item";
 import { Parcel, type ParcelState, Places } from "./parcels";
@@ -42,13 +42,13 @@ export function Tiles({
         return (
           <div
             key={n}
-            className={`relative flex flex-col items-center justify-center gap-1 overflow-hidden px-1 py-2 text-ink transition-colors duration-300 ${height} ${small ? "rounded-[10px]" : "rounded-[18px]"} ${state === "empty" ? "bg-white/45" : "bg-white"} ${mine ? "outline-3 -outline-offset-3 outline-ink" : ""}`}
+            className={`relative flex flex-col items-center justify-center gap-1 overflow-hidden px-1 text-ink transition-colors duration-300 ${fill ? "py-0.5 sm:py-2" : "py-2"} ${height} ${small ? "rounded-[10px]" : fill ? "rounded-[12px] sm:rounded-[18px]" : "rounded-[18px]"} ${state === "empty" ? "bg-white/45" : "bg-white"} ${mine ? "outline-3 -outline-offset-3 outline-ink" : ""}`}
           >
             <span key={state} className="pop flex min-h-0 flex-1 items-center" style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}>
               <Parcel state={state} className={`h-full w-full ${fill ? "max-h-24" : "max-h-14"}`} />
             </span>
             {label && (
-              <span className={`shrink-0 whitespace-nowrap leading-none ${mine ? `rounded-full bg-ink px-2 py-1 text-[12px] font-semibold text-white ${across > 4 ? "absolute bottom-1.5" : "-my-1"}` : "text-[13px] text-soft"}`}>
+              <span className={`shrink-0 whitespace-nowrap leading-none ${mine ? `rounded-full bg-ink px-2 py-1 text-[12px] font-semibold text-white ${across > 4 ? "absolute bottom-1.5" : "-my-1"}` : `text-[13px] text-soft ${fill ? "hidden sm:block" : ""}`}`}>
                 {label}
               </span>
             )}
@@ -124,7 +124,11 @@ export function Board({ p, you, full = false }: { p: Preorder; you?: number | nu
         ? `${orders} of ${t.places} ordered`
         : `All ${orders} ordered`
       : status === "Drawing"
-        ? `Any of these ${orders} could be picked`
+        ? p.asked.length
+          ? p.split && secondAsk(orders) >= orders - p.asked.length
+            ? `The other ${orders - p.asked.length} will be asked`
+            : `Any of the other ${orders - p.asked.length} could be picked`
+          : `Any of these ${orders} could be picked`
         : status === "Asking"
           ? // The contract's own count drops to none as the answers open.
             `${Math.max(p.sealed, group.filter((a) => a.answered).length)} of ${tiles.length} have answered`
