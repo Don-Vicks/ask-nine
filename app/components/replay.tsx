@@ -32,7 +32,7 @@ const BOND = 15;
 const HELD = PRICE - UPFRONT;
 const ITEM = "Ankara two-piece";
 const NUMBERS: Record<number, string> = { 9: "Nine", 12: "Twelve" };
-const NAMES = ["They all came", "Nothing came", "It’s close"];
+const NAMES = ["It came", "Nothing came", "It’s close"];
 /** How long each scene stays, in milliseconds. */
 const STAY = 4000;
 

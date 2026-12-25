@@ -1,7 +1,7 @@
 // Reads finished preorders back from Stellar and writes lib/replays.json, for the
 // "watch one" page: who was picked, what they said, and the transaction for each step.
 //
-//   npm run replays 22 21 20
+//   npm run replays 196 195 20
 //
 // The network only keeps these records for about 7 days, so run it soon after playing one.
 import { readFileSync, writeFileSync } from "node:fs";
