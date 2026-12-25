@@ -72,6 +72,16 @@ Two things on Stellar make that hold up:
 
 There's no admin key and no way to upgrade the contract.
 
+### What it uses on Stellar
+
+| Part of Stellar | What for |
+|---|---|
+| BLS12-381 functions in the contract | [drand.rs](contracts/preorder/src/drand.rs) checks drand's signature on chain, so the pick can't be made up |
+| secp256r1 signatures in an account contract | [contracts/account](contracts/account/src/lib.rs): a person's fingerprint or face is the only key to their Stellar account |
+| Signed permissions, with someone else paying the fee | [chain.ts](app/lib/chain.ts): a buyer signs their own order and answer without holding XLM. The app checks each permission is for that call and that payment only, before asking for a fingerprint |
+| The Stellar asset contract | Orders, the held money, bonds and refunds work with any Stellar token |
+| Contract events and transaction history | [check.ts](app/lib/check.ts) works a finished preorder out again, and [payments.ts](app/lib/server/payments.ts) follows the shop's money |
+
 ## Check it yourself
 
 | What we say | How to check |
@@ -98,7 +108,7 @@ It doesn't suit one-off tailoring, which never reaches 20 orders of the same thi
 A shop can order from itself with other accounts, and it costs almost nothing when it works. Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
 
 - **Fakes have to be a big share.** If half the real buyers answer, a shop that sent nothing and faked 40 of 200 orders is paid under 1% of the time, and with 80 fakes about 30%. Small preorders are weaker: 7 fakes of 20 win 7% of the time, and 10 of 20 win 68%. [All the odds](docs/fake-buyers.md#chance-a-cheat-is-paid), or [try to cheat it](https://asknine.vercel.app/cheat).
-- **Buyers are warned.** The site follows the shop's payments three steps out and flags the orders they paid for, before anyone else pays. It can't see money that goes through an exchange, so a clean result means nothing was found, not that there are no fakes.
+- **Buyers are warned.** The site follows the shop's payments three steps out and flags the orders they paid for, before anyone else pays. It can't see money that goes through an exchange, or that comes from a second wallet the shop owns, so a clean result means nothing was found, not that there are no fakes.
 - **Losing costs the shop its bond,** if it put one up.
 
 ## Where it stands
@@ -118,12 +128,13 @@ Everything runs on Stellar's testnet with practice money. It isn't audited.
 - We couldn't confirm a Stellar service that takes a Lagos buyer from naira to a dollar token today.
 - A real phone has signed up, listed a preorder, ordered and got notifications. Answering "did yours come?" and adding a photo from one aren't tested yet.
 - Email is built but not switched on.
+- A throwaway test account in each browser pays Stellar's fees, about 5 to 7 XLM for a 20-order preorder. With real money the site would pay them out of its own fee. That isn't built.
 
 ## What it doesn't do
 
 - **Without a bond, it doesn't cover the upfront part.** Once enough people order, that money is the shop's.
 - **It doesn't judge quality, or cover one lost parcel.** Buyers are asked if it came, and most have to say it did.
-- **Buyers can lie.** If 5 of 25 falsely say no, an honest shop is still always paid. If 10 do, about 28% of the time.
+- **Buyers can lie.** A false "no" can get them money back, all of it if there's a bond, and they keep the clothes. In a 20-order preorder where everyone answers, an honest shop is still always paid if 5 lie, but only 27% of the time if 7 do. If half the others stay silent, 5 liars are enough most of the time. One person can order from several accounts, too: it's one place per account, not per person. [The odds](docs/fake-buyers.md#when-buyers-lie).
 - **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came.
 - **Somebody has to be watching.** Any browser with the preorder open does each step when it's due, and our server does morning and evening. If nobody looks, the money stays held. If only the shop looks, it could open just its fakes' answers and wait for the rest to be dropped; one other person opening the page stops that ([A09](attacks/README.md)).
 - **Who was picked is public,** by buyer number and account. The app never shows the shop whose number is whose, but nothing on chain stops a shop that works it out from leaning on them.
