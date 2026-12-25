@@ -573,7 +573,7 @@ function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practic
         actions={
           <>
             {problem && <Oops>{problem}</Oops>}
-            <Button icon="finger" onClick={ask} disabled={busy}>
+            <Button icon={practice ? undefined : "finger"} onClick={ask} disabled={busy}>
               {busy ? "One moment…" : "Yes, ask nine buyers"}
             </Button>
             <Button look="line" onClick={() => setView("making")} disabled={busy}>
