@@ -171,16 +171,18 @@ function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean }) {
   const each = dollars(p.status === "Refunded" ? p.refund : ahead ? t.price - t.upfront + t.bond : t.price);
   const buyers = p.orders === 1 ? "Your one buyer gets" : `Your ${p.orders} buyers each get`;
   const late = p.status === "Open" && ahead;
+  // Stellar doesn't say it was called off, but only the shop can end it before orders close.
+  const off = p.status === "Refunded" && !ahead && now < Number(t.order_by);
   return (
     <Screen
       top={[<ItemLine key="item" p={p} />]}
       actions={!practice && <SellAgain p={p} />}
     >
       <h1 className="text-[34px]">
-        {late ? "Time ran out" : p.status === "Open" && now > Number(t.order_by) ? "Not enough people ordered" : "It isn’t going ahead"}
+        {late ? "Time ran out" : p.status === "Open" && now > Number(t.order_by) ? "Not enough people ordered" : off ? "You called it off" : "It isn’t going ahead"}
       </h1>
       {late && <p>You had until {when(t.deliver_by + t.grace)} to say they’d been delivered.</p>}
-      {!ahead && p.orders > 0 && (
+      {!ahead && !off && p.orders > 0 && (
         <p>
           It needed {t.minimum} orders and got {p.orders}.
         </p>
