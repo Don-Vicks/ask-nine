@@ -6,8 +6,8 @@
 
 ### Pay now. Most of it waits until your clothes come.
 
-Pay a small shop you don't know, and your clothes might never come. On Ask Nine, nine buyers picked at random say if theirs came. Only then does the shop get the rest.<br/>
-Until then the money waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
+Pay a small shop you don't know, and your clothes might never come. On Ask Nine, nine buyers picked at random say if theirs came. Only then is the shop paid in full.<br/>
+The shop gets part of the price to start sewing, never more than half. The rest waits in a [Stellar](https://stellar.org) contract that nobody, not the shop and not us, can touch.
 
 [![Check](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml/badge.svg)](https://github.com/Don-Vicks/ask-nine/actions/workflows/check.yml)
 [![Contracts on testnet](https://img.shields.io/badge/contracts-testnet-111110)](https://stellar.expert/explorer/testnet/contract/CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR)
@@ -16,7 +16,7 @@ Until then the money waits in a [Stellar](https://stellar.org) contract that nob
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
 [![Attacks checked](https://img.shields.io/badge/attacks%20checked-39-B93C12)](attacks)
 
-**[Live app (test network)](https://asknine.vercel.app)** · **[Watch a preorder in 30 seconds](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [39 attacks, and what happens to each](attacks) · [Every transaction](#every-step-of-the-three-examples-on-stellar) · [AGENTS.md](AGENTS.md)
+**[Live app (test network)](https://asknine.vercel.app)** · **[Watch a preorder in 30 seconds](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [39 attacks, and what happens to each](attacks) · [Every transaction](docs/proof.md) · [AGENTS.md](AGENTS.md)
 
 <img src="docs/images/home.png" alt="The Ask Nine home page" width="880" />
 
@@ -28,30 +28,30 @@ Until then the money waits in a [Stellar](https://stellar.org) contract that nob
 
 A small shop posts a design on Instagram. It can't sew 20 of them without money, and you don't know if it'll send yours. So one side has to take the risk:
 
-- **If you pay first, it might never come.** In November 2026 Lagos's consumer agency told residents they can report tailors who collect clothes to sew and don't deliver them as agreed ([MSME Africa](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)). Online it's the same: three Lagos buyers told fact-checkers they lost ₦850,000 between them, for a laptop and two sofas that never came ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)).
+- **If you pay first, it might never come.** Three Lagos buyers told fact-checkers they lost ₦850,000 between them, paying online for a laptop and two sofas that never came ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)). Sewing has its own version: in November 2026 Lagos's consumer agency told residents they can report tailors who take their cloth and don't deliver as agreed ([MSME Africa](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)).
 - **If you pay on delivery, the shop might sew for nothing.** Konga's chief operating officer says it isn't working in Nigeria: on the day, buyers say their salary hasn't come ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)).
 
-**Ask Nine's answer:** everyone pays in full, the shop gets part of it to start, and the buyers themselves decide whether it gets the rest. **[Watch a shop send nothing](https://asknine.vercel.app/watch?nothing)**, and every buyer get their money back.
+**Ask Nine's answer:** everyone pays in full, the shop gets part of it to start, and the buyers decide whether it gets the rest. If nothing comes, buyers get the held part back, or all of it if the shop put down a deposit of its own. **[Watch a shop send nothing](https://asknine.vercel.app/watch?nothing)**: that one had, so every buyer got all $50 back.
 
 ## Try it in 60 seconds
 
-No wallet, no account, no install. These are finished or open preorders on the live site.
+No wallet, no account, no install. These are finished or open preorders on the live site. We played every buyer: no real shop has used it yet.
 
 | Open this | See this |
 |---|---|
-| **[A preorder in 30 seconds](https://asknine.vercel.app/watch)** | Three finished preorders played back from Stellar: all came, nothing came, and too close to call. Each step links to its transaction |
-| **[A shop that sent nothing](https://asknine.vercel.app/p/21)** | Nine buyers said no. Every buyer got $50 back: the $35 that was held and the shop's $15 bond |
-| **[The check on who was picked](https://asknine.vercel.app/p/20/draw)** | Your browser fetches the public random number, picks the nine again, opens their sealed answers and gets the same result as the contract |
+| **[A preorder in 30 seconds](https://asknine.vercel.app/watch)** | Finished preorders played back from Stellar: it came, nothing came, and too close to call. Each step links to its transaction |
+| **[A shop that sent nothing](https://asknine.vercel.app/p/195)** | 20 accounts paid $50 each and nine were asked. All nine said no, so everyone got $50 back: the $35 still held, and $15 from a deposit the shop had put down (its bond) |
+| **[The check on who was picked](https://asknine.vercel.app/p/196/draw)** | Your browser fetches the public random number, picks the nine again, opens their answers, which were locked until asking closed, and gets the same result as the contract |
 | **[A shop ordering from itself](https://asknine.vercel.app/p/24)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
 
-Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. The switch at the top shows the same preorder on **the shop's phone**. To check the code instead, [AGENTS.md](AGENTS.md) has a command for each claim.
+Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. The switch at the top shows the same preorder on **the shop's phone**.
 
 ## How it works
 
-1. **The shop gets part of the price up front, to make it,** never more than half. It can put up a bond the same size, so a buyer who's refunded loses nothing. The shop chooses, and buyers see which it chose.
+1. **The shop gets part of the price up front, to make it,** never more than half. It can put up a bond the same size (a deposit of its own), so a buyer who's refunded loses nothing. The shop chooses, and buyers see which it chose.
 2. **The rest is held in a Stellar contract.** Not the shop, not us: no one can move it outside the rules.
 3. **When the shop says it's delivered, nine buyers are picked at random** with a public random number that doesn't exist until then, and asked one question: did yours come? Answers stay sealed until asking closes, so nobody can follow the crowd.
-4. **Seven yes and the shop is paid. Three or fewer and buyers get the held money back.** Four to six asks up to 12 more.
+4. **Their answers decide who gets the money:**
 
 | Of the nine | What happens |
 |---|---|
@@ -59,65 +59,78 @@ Got five minutes? Tap **Try it with practice money** on the [home page](https://
 | 3 or fewer say yes | Every buyer gets their held money back |
 | 4 to 6 say yes | Up to 12 more are asked, and two in three decide: 14 of 21, or 14 of 20 in a 20-order preorder |
 
-Someone who doesn't answer is replaced by another buyer picked at random. If everyone's been asked, or eight groups have, two in three of the answers decides. With fewer than seven answers, buyers are always refunded.
+Someone who doesn't answer is replaced by another buyer picked at random, for up to eight rounds in all. If there still aren't enough answers, the ones that came decide: two in three must be yes. With fewer than seven answers, buyers are always refunded. The odds, the draw and the bond are each explained in full: [fake-buyers.md](docs/fake-buyers.md#chance-a-cheat-is-paid), [draw.md](docs/draw.md), [bond.md](docs/bond.md).
 
-## Status
+## What's new here
 
-| Part | State |
+**The jury is the buyers.** Escrow services hold money too, but a company decides who's right, one buyer at a time. Random juries on other blockchains draw outsiders, who stake a token and weigh evidence. Here the people asked are the ones who paid. Each knows if their own parcel came, so there's no evidence, no arbiter and no dispute to open: whenever a shop says it delivered, the question is asked.
+
+Two things on Stellar make that hold up:
+
+- **Nobody can steer the pick.** The contract checks [drand](https://drand.love)'s signature itself (BLS12-381, on chain), on a number that doesn't exist when the shop says "delivered".
+- **Nobody can read a vote early.** Answers are encrypted to a later drand number, so a buyer answers once and nobody can follow the crowd. That includes us.
+
+There's no admin key and no way to upgrade the contract.
+
+## Check it yourself
+
+| What we say | How to check |
 |---|---|
-| Contracts | On testnet since 20 December 2026. 60 tests, one of which plays 80 made-up preorders and checks that every dollar in comes out again |
-| App | Every screen works against a Stellar test network. 81 tests (one more runs against a real database when given one) |
-| Running a shop | Since 24 Dec: sizes and what they measure, who pays for delivery, prices typed in naira, a count of each size to cut, a list to tick off as parcels go out, a spreadsheet, and updates for buyers with a photo. A buyer can say theirs has come, or hasn't yet, before anyone is asked. The list goes by name, never by buyer number, so it can't show who was picked. To see it with made-up buyers, [open a practice shop](https://asknine.vercel.app/sell?practice), send in the buyers, then tap **Sizes and addresses** |
-| Attacks | 39 ways to cheat, each with a test: 27 refused outright, 6 only flagged to buyers, 2 refunded, 1 costs the bond, 1 settles anyway, 1 down to odds, 1 stopped only if somebody's watching. `cd app && npm run attacks` runs them, and CI on every push. See [attacks](attacks) |
-| All three endings | Played on testnet, below. `npm run check` works them out again from what's on Stellar |
-| Photos, descriptions and delivery addresses | On the live site since 21 Dec, in a Neon Postgres database. No real seller has saved one there yet |
-| Notifications | A shop hears when people order, when it goes ahead, when orders close, before it's due, and when it's paid. A buyer hears when it goes ahead, when theirs is sent, when the shop posts an update, if they're picked, and how it ends. The site sends them itself, sealed so only that browser can read them. Tested in real Chrome on 24 Dec, not on a real phone. An iPhone needs the site on its Home Screen first |
-| Both sides in one place | [For shops](https://asknine.vercel.app/shop) says how selling works, and becomes **My shop** once you've opened a preorder: the money paid and held, and what each one needs next. In practice, a switch shows your phone or the shop's |
-| Email when you're picked, paid or refunded | Built, but there's no email service set up, so no real email has been sent |
-| Real phones | 21 Dec: signed up with a fingerprint on a real phone and listed a preorder from it on the live site. Buying, and adding a photo, from a phone aren't tested yet |
-| Test orders | 23 and 24 Dec: 49 orders from separate accounts, all ours, in Chrome and on an iPhone simulator. [Every transaction, and what broke](evidence/README.md#test-orders-on-testnet-one-transaction-each) |
-| The live site | On testnet, with practice money. Our server also looks at every preorder that's safe to buy, morning and evening, and does any step that's due |
-| Warning when a seller pays for their own orders | Live, from the site's own record of payments. `npm run fakes` plays it. [What it can't see](docs/fake-buyers.md) |
-| Real money | No. Not audited |
+| The live contract is this code, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (about 20 seconds, reads only) |
+| The contracts do what's described | `stellar contract build && cargo test`: 60 tests. One plays 80 made-up preorders and accounts for every dollar |
+| 39 ways to cheat are each covered by a test | `cd app && npm run attacks`. 27 are refused outright; [what happens to the other 12](attacks) |
+| It works when every buyer is a separate account that signs its own order and answer (we ran all 20) | [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 accounts each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |
 
-### Where it runs
+[AGENTS.md](AGENTS.md) has a command for every claim, and what each should print. [evidence](evidence/README.md) is the log of what we tested, what broke and what we fixed.
 
-Everything's on Stellar's testnet: the live app, the examples and the proof.
+## Who it's for first
+
+**The shop:** a small clothing label in Lagos that sells on Instagram and WhatsApp. It posts one design, takes 20 to 200 orders, then sews them all. People like the clothes, but strangers won't pay it in full yet. **The buyer** saw the post, wants the piece, and has never bought from that shop.
+
+With Ask Nine every order is paid for before the shop cuts the fabric, and buyers can't back out while it sews. Paying half now and half later is simpler if you know each other. Between strangers, the first half has no protection, and the shop is stuck with a sewn two-piece if the second half never comes. Here the second half is already paid, and the first is covered too if the shop puts up a bond.
+
+**Which shop should pick the bond?** One with some savings and no name yet. It locks $300 to sell 20 pieces at $50, and gets $300 when the 20th person orders, so it's no better off until buyers confirm. What it buys is trust: strangers can see they'd get everything back. A shop that needs its buyers' money to buy cloth should pick no bond, and sell to people who know its work.
+
+It doesn't suit one-off tailoring, which never reaches 20 orders of the same thing. The sources, the shop's cash at each step and how it would earn (about 1.5% of what's released, not built) are in [docs/market.md](docs/market.md).
+
+## The weak point: fake buyers
+
+A shop can order from itself with other accounts, and it costs almost nothing when it works. Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
+
+- **Fakes have to be a big share.** If half the real buyers answer, a shop that sent nothing and faked 40 of 200 orders is paid under 1% of the time, and with 80 fakes about 30%. Small preorders are weaker: 7 fakes of 20 win 7% of the time, and 10 of 20 win 68%. [All the odds](docs/fake-buyers.md#chance-a-cheat-is-paid), or [try to cheat it](https://asknine.vercel.app/cheat).
+- **Buyers are warned.** The site follows the shop's payments three steps out and flags the orders they paid for, before anyone else pays. It can't see money that goes through an exchange, so a clean result means nothing was found, not that there are no fakes.
+- **Losing costs the shop its bond,** if it put one up.
+
+## Where it stands
+
+Everything runs on Stellar's testnet with practice money. It isn't audited.
 
 | | |
 |---|---|
 | Preorder contract | [`CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR`](https://stellar.expert/explorer/testnet/contract/CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR) |
 | Practice contract | [`CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4`](https://stellar.expert/explorer/testnet/contract/CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4) |
 
-The same built files are on futurenet too, as a spare. The app ran there on 22 and 23 December, while testnet's storage price was too high to open a preorder. The addresses, and what happened, are in [docs/networks.md](docs/networks.md).
+**Working and live:** opening a preorder, ordering, sizes and addresses, updates, notifications, the draw, sealed answers, payment and refunds, for both the shop and its buyers. [What's been tried, and when](docs/status.md).
 
-### Every step of the three examples, on Stellar
+**Not there yet:**
 
-Each link is one transaction, for an Ankara two-piece from a made-up shop. We ran the shop and the buyers: practice buyers are run by one contract, so each group's answers land in a single transaction. `cd app && npm run check` reads all three from Stellar and works them out again: the drand numbers, the picks and the sealed answers.
+- No real shop has used it. The orders on it are our own.
+- We couldn't confirm a Stellar service that takes a Lagos buyer from naira to a dollar token today.
+- A real phone has signed up and listed a preorder, but buying from one isn't tested.
+- Email is built but not switched on.
 
-| Step | [1: all came](https://asknine.vercel.app/p/22) | [2: nothing came](https://asknine.vercel.app/p/21) | [3: split](https://asknine.vercel.app/p/20) |
-|---|---|---|---|
-| Opened, seller locks a $15 bond a place | [tx](https://stellar.expert/explorer/testnet/tx/b948fc8cdd967e48ba3ab964eb304575e40d20d7cc241acb18e44a69a553ec97) | [tx](https://stellar.expert/explorer/testnet/tx/f5311a7217c3848ce5187505d43a6f0289e01e8c500d5f9ac7002f11a2eb0a47) | [tx](https://stellar.expert/explorer/testnet/tx/21f2389e572c349d286ed50c106fc0ad1b19b6a33081aa9d0c6c4b64e18af598) |
-| 20th order: minimum reached, the shop gets $15 each | [tx](https://stellar.expert/explorer/testnet/tx/22c59ae6e36de5d51d91a10753579dd281506b1a8a14cdbaeaa043129dc446fd) | [tx](https://stellar.expert/explorer/testnet/tx/096d4726beb27e40d576aefd1fd4d56a5e09906b2dcaf208c757c3393494e84d) | [tx](https://stellar.expert/explorer/testnet/tx/a14c5f72a611dbe8ebbbb03b518d29f677ba7967d0a4898fdfaca53f43907d5c) |
-| Seller says delivered; the draw is fixed to a future drand round | [tx](https://stellar.expert/explorer/testnet/tx/fc634a642356360d3cbffc87c2e8ce67233ceac5d79c42c6a0a6c15904d9b62b) | [tx](https://stellar.expert/explorer/testnet/tx/66251d260b6ffe386d7ecc75db58d07b904dea7cd49dd953df8de2ea3f66c9d6) | [tx](https://stellar.expert/explorer/testnet/tx/4019ba055025ea739f26a5892aac5f123bcc6a0db8cbfd4657723ef86d59c2ff) |
-| Nine drawn, drand signature checked by the contract | [tx](https://stellar.expert/explorer/testnet/tx/e893436326451305a9eebb83296d7dffd14224e3511324f593c0acd3591d6d0d) | [tx](https://stellar.expert/explorer/testnet/tx/e39acde0f743796eaa9991884dab2c785d3df7f3948a623a142583c960989dd7) | [tx](https://stellar.expert/explorer/testnet/tx/5a189f0de728c1ae230d4be7da382266a8e24c094fb78f4383b08f735801da9a) |
-| Answers sent, sealed | [tx](https://stellar.expert/explorer/testnet/tx/9db7a6a5bedaa81fed6db9187cd6048e2d0e7739a40769c03030379d8869b1a4) | [tx](https://stellar.expert/explorer/testnet/tx/99b7e85b6fbbf19b3571362c414bbd3bcdd6247b94830bb8167f3ee7245cfb07) | [tx](https://stellar.expert/explorer/testnet/tx/51b726ea063b15c5cc039c9c8cece2252245b6fab78307836c25c3d9780e694b) |
-| Answers opened and matched to their hashes | [tx](https://stellar.expert/explorer/testnet/tx/56dca5ffd64083577dcca75b8cc460ac08ac16ba73df0c6f85f80e243f121338) | [tx](https://stellar.expert/explorer/testnet/tx/9b9db04fca86421c525f131aa7418695b29aaa50a96bd8307d8ec5a5d0c817ac) | [tx](https://stellar.expert/explorer/testnet/tx/779ce4e37fea5125e2cc9ae9f47c55067c895140df13d560c9b37e0f94aa3a7d) |
-| Four to six said yes: 12 more to be drawn | — | — | [tx](https://stellar.expert/explorer/testnet/tx/387efb240c84193ac833c3251fa1ac1e33a1563ca7eb96542126f9213c56c54c) |
-| 12 more drawn, signature checked | — | — | [tx](https://stellar.expert/explorer/testnet/tx/26dbfd52b95c191b8e4a9bbd18c4e893252194212f72881b9ed499017746ddbb) |
-| 12 more answers sent, sealed | — | — | [tx](https://stellar.expert/explorer/testnet/tx/02e1b3a4e551e3e442361459fb873426be37b27cdff9f3ac202146e15b98b5b5) |
-| 12 more opened | — | — | [tx](https://stellar.expert/explorer/testnet/tx/49b9746bd55c0d9c0d481988c0b0192233b4edc017ca3d5133e1d01180b9f5c9) |
-| Counted | [paid, bond back](https://stellar.expert/explorer/testnet/tx/60f9a01b19d6f44ecf41a2a884ccde9d4949d67b03aa12c0a6275d0245e1730f) | [refund set: $50 each](https://stellar.expert/explorer/testnet/tx/4d9fce37838570d28cb93783b774aa320907e80f716c7b244d80c3e79f303829) | [paid, bond back](https://stellar.expert/explorer/testnet/tx/be609b38c1e15a94b7e55829398d37d77de71acb48dd3e16fb5a283cf062f420) |
-| Refunds sent, $50 a buyer: $35 held + $15 bond | — | [tx](https://stellar.expert/explorer/testnet/tx/a6fd7dd88271626b49c22b45e02c2e42dfc37927631ed89119f968c3de9616c5) | — |
+## What it doesn't do
 
-Network fees for a whole 20-order preorder, from opening to the last payment, came to about 5 XLM on testnet, around $0.60. The app's throwaway accounts pay them now. With real money the site would pay them out of its fee.
+- **Without a bond, it doesn't cover the upfront part.** Once enough people order, that money is the shop's.
+- **It doesn't judge quality, or cover one lost parcel.** Buyers are asked if it came, and most have to say it did.
+- **Buyers can lie.** If 5 of 25 falsely say no, an honest shop is still always paid. If 10 do, about 28% of the time.
+- **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came.
+- **Somebody has to be watching.** Any browser with the preorder open does each step when it's due, and our server does morning and evening. If nobody looks, the money stays held. If only the shop looks, it could open just its fakes' answers and wait for the rest to be dropped; one other person opening the page stops that ([A09](attacks/README.md)).
+- **Who was picked is public,** by buyer number and account. The app never shows the shop whose number is whose, but nothing on chain stops a shop that works it out from leaning on them.
+
+The rest, with the detail on each, is in [docs/limits.md](docs/limits.md).
 
 ## See it
-
-<div align="center">
-<a href="https://asknine.vercel.app/watch"><img src="docs/images/watch.png" alt="A finished preorder played back, with the nine buyers who were picked" width="880" /></a><br/>
-<sub><b><a href="https://asknine.vercel.app/watch">Watch a preorder in 30 seconds</a>.</b> Played back from what happened on Stellar.</sub>
-</div>
 
 <table>
   <tr>
@@ -130,89 +143,24 @@ Network fees for a whole 20-order preorder, from opening to the last payment, ca
   </tr>
 </table>
 
-<div align="center">
-<img src="docs/images/phone.png" alt="A refunded preorder on a phone" width="260" /><br/>
-<sub>Made for a phone first.</sub>
-</div>
-
-## Why not just pay the shop?
-
-| | Pay the shop up front | Ask Nine |
-|---|---|---|
-| **If the orders never come** | You chase the shop, or your bank. | Buyers say so, and everyone gets the held money back, plus the shop's bond if it put one up. |
-| **Who says it came** | The shop. | Nine buyers, picked at random after the shop says "delivered". |
-| **Who holds the money** | The shop, from day one. | A Stellar contract, until buyers say it came. |
-| **What the shop gets first** | Everything. | Part of it, to make it: never more than half. |
-| **For the shop** | Strangers won't pay in full, or drop out while it sews. | Every order is paid for before it cuts the fabric. |
-
-## Why not half now, half later?
-
-It's the usual answer for made-to-order clothes, and if you already know each other it's simpler. Between strangers, the buyer's first half has no protection, and the shop is stuck with a sewn two-piece if the second half never comes. Here both halves are paid before it cuts the cloth, and the second one moves only when buyers say theirs came. That's our reasoning, not a figure.
-
-## What exists already, and what's new here
-
-- **Escrow services** hold the money too, but a company decides who's right, one buyer at a time.
-- **Random juries on other blockchains** aren't new either: they draw jurors who stake a token and rule on disputes from evidence.
-- **What's new here is who's on the jury.** The jurors are the buyers themselves. They don't weigh evidence: each knows if their own parcel came. Nobody has to open a dispute, because every preorder ends with the question.
-- **Two things make that hold up on Stellar.** The contract checks drand's signature itself (BLS12-381, on chain), so nobody can steer the pick. And answers are sealed to a future drand round, so buyers answer once and nobody sees a vote early.
-
-## Who it's for first
-
-**The shop:** a small clothing label in Lagos that sells on Instagram and WhatsApp. It posts one design, takes 20 to 200 orders, then sews them all. People like the clothes, but strangers won't pay it in full yet.
-
-**The buyer:** someone who saw the post, wants the piece, and has never bought from that shop.
-
-Some Lagos labels already sell in limited, made-to-order runs ([Zikoko](https://www.zikoko.com/pop/nigerian-fashion-brands-sell-out/)). Those are the well-known ones. This is for the ones that aren't yet.
-
-With Ask Nine every order is paid for before the shop cuts the fabric, and buyers can't back out while it sews.
-
-It doesn't suit one-off tailoring or furniture, which never reach 20 orders of the same thing, or resellers who need more than half the price up front.
-
-Anywhere people pay for something that doesn't exist yet has the same problem: about 9% of funded Kickstarter projects never delivered ([Mollick, Wharton, 2015](https://repository.upenn.edu/mgmt_papers/210)).
-
-**What's still open:**
-
-- No real shop has used it yet.
-- A bond wins buyers' trust, but the shop has to put up as much as it gets at the start, before anyone orders. That's no help to a shop short of cash. It can choose no bond, and buyers then see that the upfront part isn't covered.
-- We couldn't confirm a Stellar service that takes a Lagos buyer from naira to a dollar token today.
-- A preorder needs at least 20 places and 7 answers, so a shop with a handful of customers can't use it.
-- The plan to earn, a fee of around 1.5% on money released to the shop and nothing on refunds, isn't built.
-
-Every source, and more on each of these, is in [docs/market.md](docs/market.md).
-
 ## How to run
 
-Open **https://asknine.vercel.app**. It's all practice money, and there's no wallet to connect: your fingerprint opens a Stellar account of your own ([contracts/account](contracts/account/src/lib.rs)), and only you can sign with it. If you practise without signing in, or carry on without a fingerprint, the key is kept in the browser instead, and the account says so. To run it yourself, you need Node 22 or later and nothing else: the contracts are already on Stellar.
+Open **https://asknine.vercel.app**. There's no wallet app to connect: your fingerprint opens a Stellar account of your own ([contracts/account](contracts/account/src/lib.rs)), and only you can sign with it. To run it yourself you need Node 22 or later and nothing else, because the contracts are already on Stellar:
 
 ```bash
-cd app && npm install && npm run dev
+cd app && npm install && npm run dev    # then open http://localhost:3000
 ```
 
-Then open http://localhost:3000.
-
-| Do this | See this |
-|---|---|
-| **Try it with practice money** | Your own practice preorder. Order, choose how many really arrive, and watch it end. About 5 minutes |
-| **My orders > Your Stellar account** | What's in your account. Add practice money, or look the account up on Stellar |
-| **For shops > Open a preorder** | Open a real preorder, then open its link in another browser and order from it |
-| **For shops > Practise with pretend buyers** | The seller's side, with practice buyers who order and answer |
-| **Questions > Who picks the nine? > Check a draw** | Your browser picks the buyers again and opens the answers, then compares them with what's on Stellar |
-| **[/cheat](https://asknine.vercel.app/cheat)** | Set how many of 200 buyers lie for a shop that sent nothing, and see how often buyers are protected |
-
-Or play a whole preorder from the command line. It checks the draw and prints each transaction:
+Or play whole preorders from the command line. Each prints the preorder's number, so `npm run check testnet <number>` can work the result out again:
 
 ```bash
-npm run play          # they all came: the seller is paid
-npm run play none     # nothing came: buyers are refunded
+npm run crowd         # 20 separate accounts, and it came: the shop is paid
+npm run crowd none    # 20 separate accounts, and nothing came: all refunded
 npm run play split    # the first nine are split: 12 more are asked
 npm run fakes         # a shop orders from itself, and the check catches it
 ```
 
-The contract tests need Rust, the `wasm32v1-none` target and the Stellar CLI. Build first:
-
-```bash
-stellar contract build && cargo test
-```
+The contract tests need Rust, the `wasm32v1-none` target and the Stellar CLI.
 
 ## What's where
 
@@ -228,63 +176,6 @@ stellar contract build && cargo test
 | [app/lib/server](app/lib/server), [app/app/api](app/app/api) | Photos, encrypted addresses, the payment record, notifications and email. It never touches money. [.env.example](app/.env.example) lists what it needs |
 | [attacks](attacks) | 39 ways to cheat, what happens to each, and the test. `npm run attacks` |
 | [tools/pick.py](tools/pick.py) | The pick written a third time, in plain Python. The tests check the browser against it |
-
-## How the pick stays fair, and the answers secret
-
-The contract picks the nine with a [drand](https://drand.love) number that doesn't exist until after the shop says "delivered", and checks drand's signature itself. Buyers' answers are sealed to a later drand number, so nobody can open one before asking closes. The steps, and what the contract can and can't check, are in [docs/draw.md](docs/draw.md).
-
-## Chance a cheat is paid
-
-The seller delivers nothing, and some of the 200 buyers are fakes who say it came. How well the nine protect you depends on how many of the real buyers answer "no":
-
-| Fake buyers | All answer | Half answer | 3 in 10 answer | Nobody answers |
-|---|---|---|---|---|
-| 20 | under 0.1% | under 0.1% | 0.3% | 16% |
-| 40 | under 0.1% | 0.8% | 7.5% | 85% |
-| 80 | 3% | 30% | 71% | always |
-| 100 | 13% | 65% | 93% | always |
-
-Most first preorders will be small, so here's the same thing when half of the real buyers answer:
-
-| Share that are fake | 20 buyers | 50 buyers | 100 buyers | 200 buyers |
-|---|---|---|---|---|
-| 1 in 5 | under 0.1% | 0.3% | 0.6% | 0.8% |
-| 35% | 7% | 15% | 15% | 17% |
-| Half | 68% | 69% | 67% | 65% |
-
- Silence hurts honest sellers too: with 20 buyers and only 3 in 10 replying, a seller who delivered everything is paid 39% of the time. The rules are in [odds.ts](app/lib/odds.ts), and [docs/fake-buyers.md](docs/fake-buyers.md#small-preorders-and-silence) has more.
-
-## The seller's bond
-
-A shop can lock a bond for every place when it opens a preorder. If buyers are refunded after it went ahead, each gets their place's share on top of the held part. If the shop is paid, or it never went ahead, the bond goes back to the shop. It costs honest shops something too: if everything came but too few buyers answer, the bond still goes to buyers. Every case is in [docs/bond.md](docs/bond.md).
-
-## Fake buyers
-
-This is the weak point, so here it is plainly. A seller can order from themselves with other accounts, and it costs almost nothing when it works. Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
-
-- **Fakes have to be a big share.** With 200 orders, a seller needs about 40 fakes *and* most real buyers staying silent.
-- **Losing costs the seller the bond,** if they put one up. A bond doesn't stop a cheat that wins.
-- **Buyers are warned when the shop's money paid for orders.** The site follows the seller's payments three steps out, and through our own market, and shows the flagged places before anyone orders. `cd app && npm run fakes` plays it.
-- **What the warning can't see:** money through an exchange, or through four or more accounts in a row. On the test network fakes can use free practice money instead. A clean result means nothing was found, not that there are no fakes.
-
-How the check works, and what doesn't stop a cheat, is in [docs/fake-buyers.md](docs/fake-buyers.md).
-
-## What it doesn't do
-
-- **Without a bond, it doesn't cover the upfront part.** Once enough people order, that money is the seller's.
-- **It doesn't judge quality.** Buyers are asked if it came, not if it's good.
-- **It doesn't cover one lost parcel.** If yours is one of a few that never came, the seller is still paid.
-- **It can't always spot [fake buyers](#fake-buyers).**
-- **Buyers can lie.** If 10 of 25 buyers falsely say no, an honest seller is paid about 28% of the time. With 5 of 25, always.
-- **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came.
-- **The seller can stop after it goes ahead.** Buyers get the held part and any bond; the seller keeps the upfront part.
-- **Who was picked is public, by place number and Stellar account.** The app never shows the seller which number is whose, but a shop that works it out could bribe or pressure them before asking closes. Nothing on chain stops that.
-- **Somebody has to be watching.** Any browser with the preorder open does each step when it's due, and our server does morning and evening. If nobody does, the money stays held, and answers nobody opened are dropped after a second answering time. A shop could use that to leave out the real ones; one person opening the page stops it ([the test](attacks/README.md), A09).
-- **It doesn't get you dollars.** The way in from naira isn't built.
-- **An account is one fingerprint key.** Lose the key and the account is gone.
-- **Reminders about dates come twice a day.** Our server looks morning and evening, so a message like "due in two days" can be up to half a day late. The rest go out as things happen, if somebody has the preorder open.
-
-The detail on each is in [docs/limits.md](docs/limits.md). There's no admin and no way to upgrade the contract: nobody can change an offer, or move held money, outside these rules.
 
 ## Built with
 
