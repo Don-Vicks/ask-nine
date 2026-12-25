@@ -4,7 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { sign } from "./account.ts";
 import { toHex } from "./bytes.ts";
-import { setClock } from "./clock.ts";
+import { now, setClock } from "./clock.ts";
 import type { Person } from "./chain.ts";
 import { proofOf } from "./server/proof.ts";
 
@@ -77,7 +77,7 @@ export async function session(me: Person) {
 function kept(me: Person) {
   try {
     const last = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (last?.address === me.address && last.until > Date.now() / 1000 + 60) return last.token as string;
+    if (last?.address === me.address && last.until > now() + 60) return last.token as string;
   } catch {
     // Ask for a new one.
   }
@@ -85,7 +85,8 @@ function kept(me: Person) {
 }
 
 async function ask(me: Person) {
-  const at = Math.floor(Date.now() / 1000);
+  // Our server's time, which it checks this against. A slow phone would look like an old proof.
+  const at = now();
   const signed = await sign(me.key, proofOf(me.address, at));
   const proof = Object.fromEntries(Object.entries(signed).map(([k, v]) => [k, toHex(v)]));
   const made = await call<{ token: string; until: number }>("/session", {

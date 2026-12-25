@@ -9,7 +9,7 @@ import { newBrowserKey, sign } from "../account.ts";
 import { text, toBase64url, toHex } from "../bytes.ts";
 import type { Preorder } from "../market.ts";
 import { checkDelivery, checkListing, checkNews, checkSent, plainJpeg, Refused } from "./forms.ts";
-import { proofOf } from "./proof.ts";
+import { PROOF_SECS, proofOf } from "./proof.ts";
 import { Secrets } from "./secrets.ts";
 import { Shelf } from "./shelf.ts";
 import { fileStore, postgresStore, redisStore } from "./store.ts";
@@ -49,6 +49,32 @@ test("signing out ends every token given before it, and none given after", async
   assert.equal(await shelf.whose(before[1], now), null);
   now += 1;
   assert.equal(await shelf.whose(before[1], now), null);
+  await shelf.store.sweep();
+  assert.deepEqual(readdirSync(own), []);
+});
+
+test("a sign-in proof works once, and not at all if they've signed out since", async () => {
+  let now = 5000;
+  const own = mkdtempSync(join(tmpdir(), "ask-nine-"));
+  after(() => rmSync(own, { recursive: true }));
+  const shelf = new Shelf(fileStore(own, () => now), new Secrets("one"), "MARKET");
+  const other = `C${"B".repeat(55)}`;
+  // From a phone whose clock is as fast as we allow, so it's good for the longest there is.
+  const at = now + PROOF_SECS;
+  assert.equal(await shelf.useProof(ME, at), "ok");
+  assert.equal(await shelf.useProof(ME, at), "used");
+  assert.equal(await shelf.useProof(other, at), "ok");
+  assert.equal(await shelf.useProof(ME, at + 1), "ok");
+  now = at + PROOF_SECS;
+  assert.equal(await shelf.useProof(ME, at), "used");
+
+  await shelf.signOut(ME, now);
+  assert.equal(await shelf.useProof(ME, now - 1), "signed out");
+  assert.equal(await shelf.useProof(ME, now), "signed out");
+  assert.equal(await shelf.useProof(ME, now + 1), "ok");
+  assert.equal(await shelf.useProof(other, now), "ok");
+  // Nothing's kept about them for long.
+  now += 30 * 86_400;
   await shelf.store.sweep();
   assert.deepEqual(readdirSync(own), []);
 });

@@ -7,7 +7,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, beforeEach, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { StrKey } from "@stellar/stellar-sdk";
+import { newBrowserKey, sign } from "../account.ts";
+import { toHex } from "../bytes.ts";
 import type { Preorder } from "../market.ts";
+import network from "../network.json" with { type: "json" };
+import { proofOf } from "./proof.ts";
 
 // Next's own ways of finding a file, so Node can open the routes as they are.
 const APP = new URL("../../", import.meta.url);
@@ -64,7 +69,7 @@ const PLACES = [ADA, BOB, ...Array.from({ length: 18 }, (_, i) => account("FGHIJ
 const all = new Map<bigint, Preorder>();
 const make = (id: bigint, change: Partial<Preorder> = {}) => {
   const terms = {
-    seller: SHOP, token: "TOKEN", item: "Two-piece", shop: "Palmgrove", price: 500_000_000n, upfront: 0n, bond: 0n, places: 20, minimum: 20,
+    seller: SHOP, token: network.token, item: "Two-piece", shop: "Palmgrove", price: 500_000_000n, upfront: 0n, bond: 0n, places: 20, minimum: 20,
     order_by: BigInt(NOW + DAY), deliver_by: BigInt(NOW + 9 * DAY), grace: 1000n, answer_secs: 86_400n,
   };
   const p: Preorder = { id, terms, status: "Open", orders: 20, round: 0n, batches: 0, asked: [], closes: 0n, sealed: 0, yes: 0, no: 0, split: false, refund: 0n, ...change };
@@ -78,6 +83,7 @@ const stellar = {
   place: async (_id: bigint, n: number) => ({ buyer: PLACES[n - 1], refunded: false }),
   placeOf: async (_id: bigint, who: string) => PLACES.indexOf(who) + 1 || null,
   orders: async (): Promise<bigint[]> => [],
+  sales: async (): Promise<bigint[]> => [],
   batch: async () => null,
   answer: async () => null,
   moveOn: async (p: Preorder) => (moved.push(p.id), all.set(p.id, { ...p, status: "Paid" }), "counted"),
@@ -226,6 +232,36 @@ test("signing out ends a copied token, and signing in again works", async () => 
   assert.equal((await ask(delivery.GET, { token: adaToken })).status, 401);
   assert.equal((await ask(delivery.GET, { token: tokenOf(ADA, NOW + 60) })).status, 200);
   assert.equal((await ask(deliveries.GET, { token: shopToken })).status, 200);
+});
+
+test("a copied sign-in can't be used again, and a new fingerprint always can", async () => {
+  const me = { address: StrKey.encodeContract(Buffer.alloc(32, 7)), key: newBrowserKey() };
+  setup.market().chain.accountKey = async () => me.key.publicKey;
+  const proof = async (at: number, key = me.key) => {
+    const signed = await sign(key, proofOf(me.address, at));
+    return { address: me.address, at, ...Object.fromEntries(Object.entries(signed).map(([k, v]) => [k, toHex(v)])) };
+  };
+  const signIn = (body: unknown) => ask(session.POST, { body });
+  const now = Math.floor(Date.now() / 1000);
+
+  // A stranger's try doesn't use up the real one.
+  assert.equal((await signIn(await proof(now - 60, newBrowserKey()))).status, 401);
+  const first = await proof(now - 60);
+  const { status, said } = await signIn(first);
+  assert.equal(status, 200);
+  const again = await signIn(first);
+  assert.deepEqual([again.status, /Use your fingerprint again/.test(again.said.error)], [401, true]);
+  // Signing the same second again is still the same proof.
+  assert.equal((await signIn(await proof(now - 60))).status, 401);
+  // Someone who never heard back makes a new one.
+  assert.equal((await signIn(await proof(now - 59))).status, 200);
+
+  const unused = await proof(now - 30);
+  assert.equal((await ask(session.DELETE, { token: said.token, method: "DELETE" })).status, 200);
+  const late = await signIn(unused);
+  assert.deepEqual([late.status, /Use your fingerprint again/.test(late.said.error)], [401, true]);
+  assert.equal((await signIn(first)).status, 401);
+  assert.equal((await signIn(await proof(Math.floor(Date.now() / 1000) + 2))).status, 200);
 });
 
 test("only the regular check can start it, and hundreds of empty preorders don't hold it up", async () => {

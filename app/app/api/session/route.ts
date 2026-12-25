@@ -42,6 +42,12 @@ export const POST = answers(async (request) => {
   if (!key || !signedHere(key, proofOf(address, at as number), signed, origins(request))) {
     throw new Refused(401, "That fingerprint doesn’t open this account.");
   }
+  // Only once it's been checked, or a stranger could use up somebody else's.
+  const used = await shelf().useProof(address, at as number);
+  if (used === "used") throw new Refused(401, "That fingerprint has been used already. Use your fingerprint again to sign in.");
+  if (used === "signed out") {
+    throw new Refused(401, "You’ve signed out since then. Use your fingerprint again to sign in. If it keeps saying this, check your phone’s clock.");
+  }
   return say(secrets.session(address, now));
 });
 
