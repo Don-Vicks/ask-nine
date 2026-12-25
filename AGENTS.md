@@ -17,7 +17,7 @@ cd app && npm install && npm run dev    # then open http://localhost:3000
 | Claim | Command | Expect |
 |---|---|---|
 | The contracts work as described | `stellar contract build && cargo test` (repo root; needs the `wasm32v1-none` target) | 60 tests pass: 53 in `preorder`, 6 in `account`, 1 in `practice` |
-| The app logic matches the contract | `cd app && npm test && npx tsc --noEmit` | 81 tests pass (1 skipped without DATABASE_URL), no type errors |
+| The app logic matches the contract | `cd app && npm test && npx tsc --noEmit` | 85 tests pass (1 skipped without DATABASE_URL), no type errors |
 | No money is lost or made, however a preorder goes | `cargo test money_in_equals_money_out` | 80 made-up preorders with random sizes (20 to 200 places), prices, bonds, answers and endings. After every step the contract holds exactly what it owes, and nothing at the end |
 | The shop and its buyers are notified, and the app never tells the shop who was picked (their numbers and accounts are public on Stellar) | `cd app && node --test --experimental-strip-types lib/server/push.test.ts lib/server/follow.test.ts` | Each message goes once to whoever asked for it; messages are sealed as in RFC 8291's own example; the server only calls browsers' own notification services |
 | The app signs only the call it's making | `cd app && node --test --experimental-strip-types lib/chain.test.ts` | A permission for another preorder, a bigger payment, another receiver or a hidden extra payment is refused before anything is signed |
