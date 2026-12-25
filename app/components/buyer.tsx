@@ -322,6 +322,11 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       </div>
       <p className="-mt-2! break-words text-soft">{t.shop}</p>
       {flagged && <ShopMoney p={p} />}
+      {t.upfront > 0n ? (
+        <Split upfront={t.upfront} locked={locked} bond={t.bond} />
+      ) : (
+        <p>All {dollars(locked)} is held until buyers confirm it came.</p>
+      )}
       {!practice && (
         <div className="space-y-2.5">
           <MessageShop p={p} about={`Hi, I’m looking at your ${t.item} on Ask Nine.`} look={pill}>
@@ -345,11 +350,6 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       <Small>
         {practice ? "This is practice, with practice money. " : "Ask Nine is being tested, so you pay with practice money. "}Naira is a guide, at the <Rate /> rate.
       </Small>
-      {t.upfront > 0n ? (
-        <Split upfront={t.upfront} locked={locked} bond={t.bond} />
-      ) : (
-        <p>All {dollars(locked)} is held until buyers confirm it came.</p>
-      )}
       {unsafe && (
         <Oops>
           Buyers only get {left(Number(t.answer_secs), 0)} to answer here, so this isn’t safe to buy. It may be
