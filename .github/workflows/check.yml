@@ -65,3 +65,18 @@ jobs:
       # Every attack in attacks/attacks.json, each against the test that stops it.
       - run: npm run attacks
         working-directory: app
+
+  hash:
+    # The contract on Stellar is the one this code builds to.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.98.1 --profile minimal --target wasm32v1-none && rustup default 1.98.1
+      - uses: stellar/stellar-cli@v27.0.0
+      - run: stellar contract build --out-dir built
+      - run: |
+          built=$(sha256sum built/preorder.wasm | cut -d' ' -f1)
+          live=$(jq -r .marketCode app/lib/network.json)
+          echo "built $built"
+          echo "live  $live"
+          test "$built" = "$live"
