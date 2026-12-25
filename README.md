@@ -76,7 +76,7 @@ There's no admin key and no way to upgrade the contract.
 
 | What we say | How to check |
 |---|---|
-| The live contract is this code, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (about 20 seconds, reads only) |
+| The live contract has the hash saved in this repo, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (about 20 seconds, reads only) |
 | The contracts do what's described | `stellar contract build && cargo test`: 60 tests. One plays 80 made-up preorders and accounts for every dollar |
 | 39 ways to cheat are each covered by a test | `cd app && npm run attacks`. 27 are refused outright; [what happens to the other 12](attacks) |
 | It works when every buyer is a separate account that signs its own order and answer (we ran all 20) | [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 accounts each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |

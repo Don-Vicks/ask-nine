@@ -24,7 +24,7 @@ Reviewers kept pointing out that one practice contract played the buyers in our 
 
 ### One command for the claims
 
-`npm run check` used to work out the three examples. It now also checks that the live contract is the build this repo makes (`f1990586…`), and that every testnet transaction linked in these docs went through.
+`npm run check` used to work out the three examples. It now also checks that the live contract's hash is the one saved in this repo (`f1990586…`), and that every testnet transaction linked in these docs went through.
 
 ## 24 December 2026
 

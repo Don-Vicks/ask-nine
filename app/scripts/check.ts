@@ -1,6 +1,7 @@
-// Checks what the README says against what's on Stellar: that the contract running is
-// the one in this repo, that every transaction the docs link went through, and how the
-// three examples ended. It only reads, so it needs no account and pays nothing.
+// Checks what the README says against what's on Stellar: that the live contract's hash is
+// the one saved in this repo, that every transaction the docs link went through, and how
+// the three examples ended. It doesn't build the contract: AGENTS.md has the command that
+// builds it and gives the same hash. It only reads, so it needs no account and pays nothing.
 //
 //   npm run check               all of it, on testnet
 //   npm run check testnet 5     any preorder on the live site
@@ -30,7 +31,7 @@ const tell = (ok: boolean, what: string) => {
 
 const { entries } = await market.chain.server.getLedgerEntries(new Contract(network.market).getFootprint());
 const code = entries[0]?.val.contractData().val().instance().executable().wasmHash();
-tell(!!code && toHex(new Uint8Array(code)) === network.marketCode, `it's the build this repo makes: ${network.marketCode}`);
+tell(!!code && toHex(new Uint8Array(code)) === network.marketCode, `the live contract's hash is the one saved in this repo: ${network.marketCode}`);
 
 if (!asked.length && where === "testnet") {
   const docs = ["../../README.md", "../../evidence/README.md", ...readdirSync(new URL("../../docs/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => `../../docs/${f}`)];
