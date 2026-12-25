@@ -4,7 +4,7 @@ import { market, shelf } from "@/lib/server/setup";
 import network from "@/lib/network.json";
 
 export const maxDuration = 60;
-/** The page waits 30 seconds for this, so it stops asking Stellar before then and says what it has. */
+/** The page waits 30 seconds for this. Looking up who's who stops here and says what it has; reading new payments isn't limited. */
 const LOOK_MS = 20_000;
 const AT_ONCE = 10;
 

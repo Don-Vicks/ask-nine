@@ -33,6 +33,18 @@ export type Trail = {
   partial?: boolean;
 };
 
+/**
+ * A warning stays until a check that's at least as good clears it. One that couldn't look at
+ * everything, or only looked from the browser, hasn't shown the earlier one was wrong.
+ */
+export function keepWarnings(before: Trail | undefined, now: Trail): Trail {
+  if (!before?.flagged.length || (!now.partial && (now.kept || !before.kept))) return now;
+  const again = new Set(now.flagged.map((f) => f.place));
+  const kept = before.flagged.filter((f) => !again.has(f.place));
+  if (!kept.length) return now;
+  return { ...now, flagged: [...now.flagged, ...kept].sort((a, b) => a.place - b.place), partial: true };
+}
+
 /** How far the browser follows on its own. The site's record goes further, see lib/server/payments.ts. */
 export const BROWSER_DEPTH = 2;
 export const KEPT_DEPTH = 3;

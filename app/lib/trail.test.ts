@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { follow, type Payment } from "./trail.ts";
+import { follow, keepWarnings, type Payment, type Trail } from "./trail.ts";
 
 const pay = (from: string, to: string): Payment => ({ from, to, amount: 1n, ledger: 1 });
 const MARKET = "market";
@@ -51,4 +51,28 @@ test("several fakes come back in place order", () => {
     follow("seller", buyers, trail, skip).map((f) => f.place),
     [2, 4],
   );
+});
+
+test("a warning isn't cleared by a check that saw less", () => {
+  const trail = (places: number[], more: Partial<Trail> = {}): Trail => ({
+    flagged: places.map((place) => ({ place, buyer: `fake${place}`, via: null, steps: 1 })),
+    buyers: 9,
+    since: 0,
+    depth: 3,
+    kept: true,
+    ...more,
+  });
+  const places = (t: Trail) => t.flagged.map((f) => f.place);
+  const before = trail([3], { partial: true });
+  // Stellar was still busy, or only the browser looked.
+  for (const less of [trail([2], { partial: true }), trail([2], { kept: undefined })]) {
+    const now = keepWarnings(before, less);
+    assert.deepEqual(places(now), [2, 3]);
+    assert.equal(now.partial, true);
+  }
+  // A whole one decides, and one that found the same is left as it is.
+  assert.deepEqual(places(keepWarnings(before, trail([]))), []);
+  const same = trail([3], { partial: true });
+  assert.equal(keepWarnings(before, same), same);
+  assert.deepEqual(places(keepWarnings(undefined, trail([1]))), [1]);
 });

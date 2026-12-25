@@ -1,7 +1,6 @@
 "use client";
 
 // Tells buyers whether the shop's own money paid for any of its orders. A shop only hears if it did.
-import { useEffect } from "react";
 import { useTrail } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { paidByShop } from "@/lib/words";
@@ -11,10 +10,6 @@ const day = (unix: number) => new Date(unix * 1000).toLocaleDateString("en-GB", 
 
 export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean }) {
   const { data: trail, isError, isFetching, refetch } = useTrail(p);
-  // One that couldn't check everything is asked for again next time it's shown, not kept.
-  useEffect(() => {
-    if (trail?.partial) refetch();
-  }, []);
   if (!p.orders || (seller && !trail?.flagged.length)) return null;
   const these = p.orders === 1 ? "this order" : "these orders";
   if (!trail && isError) {
