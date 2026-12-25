@@ -13,7 +13,7 @@ import { Parcel } from "@/components/parcels";
 import { PhoneBar, Stage } from "@/components/stage";
 import { Button, day, Note, Oops, quietLink, Row, Screen, Small, Split, useTop } from "@/components/ui";
 import { text } from "@/lib/bytes";
-import { dates, market, openMine, openOnce, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
+import { dates, market, mustChoose, openMine, openOnce, PRACTICE_ANSWER_SECS, sorry, topUp } from "@/lib/live";
 import { DOLLAR, dollars, type Preorder, type Terms } from "@/lib/market";
 import { fromNaira, naira, RATE } from "@/lib/naira";
 import { stockPhoto } from "@/lib/photos";
@@ -188,11 +188,11 @@ function Sell({ practice, again }: { practice: boolean; again: string }) {
     const first = ASKED.find((k) => wrong[k]);
     if (!first) {
       setProblem("");
-      if (me) return setStep("check");
+      if (!mustChoose(saved(), practice)) return setStep("check");
       // Practice needs no fingerprint: a throwaway account in this browser will do.
       if (practice) {
-        setBusy("One moment…");
-        return void openMine("browser")
+        setBusy("Opening your account…");
+        return void openMine("browser", true)
           .then(() => setStep("check"), () => setStep("sign"))
           .finally(() => setBusy(""));
       }

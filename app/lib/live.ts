@@ -12,7 +12,7 @@ import { addressOf, Chain, ContractError, type Person } from "./chain";
 import { DOLLAR, Market, type Terms, type Preorder } from "./market";
 import { now as clock } from "./clock";
 import network from "./network.json";
-import { type Opening, save, saved, saveRun, sending, settled, STORIES, useSaved } from "./saved";
+import { type Opening, save, type Saved, saved, saveRun, sending, settled, STORIES, useSaved } from "./saved";
 import { nudge } from "./shop";
 import { type Trail, traceSeller } from "./trail";
 
@@ -86,7 +86,7 @@ const inDoubt = (sent: number | undefined, looked: number) => !!sent && looked /
 export function usePlace(id: bigint, person: string | undefined, orders: number) {
   const sent = useSaved().paying[String(id)];
   return useQuery({
-    queryKey: ["place", String(id), person, orders > 0],
+    queryKey: ["place", String(id), person],
     queryFn: async () => {
       const place = await market().placeOf(id, person!);
       if (place) settled(id, true);
@@ -174,13 +174,20 @@ export const useBalance = (person: string | undefined) =>
     refetchInterval: 10_000,
   });
 
-/** Opens an account for the person here. If that fails, trying again picks up where it stopped. */
-export async function openMine(how: "passkey" | "browser"): Promise<Person> {
+/**
+ * Opens an account for the person here. If that fails, trying again picks up where it stopped.
+ * `quick` is one we open without asking, to practise with. Choosing to carry on without a fingerprint keeps it.
+ */
+export async function openMine(how: "passkey" | "browser", quick = false): Promise<Person> {
   if (how === "passkey") return finish(saved().opening ?? (await begin()));
-  const me = await market().chain.openAccount(newBrowserKey());
-  save({ me });
+  const { me: practised, quick: wasQuick } = saved();
+  const me = practised && wasQuick ? practised : await market().chain.openAccount(newBrowserKey());
+  save({ me, quick });
   return me;
 }
+
+/** Whether they still have to choose how to open their account: they have none, or only one for practice. */
+export const mustChoose = ({ me, quick }: Pick<Saved, "me" | "quick">, practice: boolean) => !me || (quick && !practice);
 
 /** Makes the passkey, with the address its account is going to have inside. */
 async function begin(): Promise<Opening> {
@@ -194,7 +201,7 @@ async function begin(): Promise<Opening> {
 
 async function finish({ key, salt }: Opening) {
   const me = await market().chain.openAccount(key, fromHex(salt));
-  save({ me, opening: null });
+  save({ me, quick: false, opening: null });
   return me;
 }
 
@@ -209,12 +216,12 @@ export async function signIn(): Promise<Person> {
   const publicKey = address && (await market().chain.accountKey(address));
   if (!publicKey) {
     throw new Error(
-      "That fingerprint’s account isn’t here. It was never finished, or it was made on 22 or 23 December, when this site was on another test network. Finish it on the device you started on, or make a new one.",
+      "We can’t find an account for that fingerprint. Finish it on the device you started on, or make a new one.",
     );
   }
   if (!signedBy(publicKey, challenge, signed)) throw new Error("That fingerprint doesn’t open this account.");
   const me: Person = { address, key: { kind: "passkey", credential, publicKey } };
-  save({ me });
+  save({ me, quick: false });
   return me;
 }
 
@@ -223,7 +230,7 @@ export const onlyHere = (me: Person) => me.key.kind === "browser";
 
 /** Forgets who's here. Their passkey stays on the device, so they can come back. */
 export function signOut() {
-  save({ me: null, left: true, runs: {}, paying: {}, paid: {} });
+  save({ me: null, quick: false, left: true, runs: {}, paying: {}, paid: {} });
   try {
     // Lets this browser act for them on our server.
     localStorage.removeItem("ask-nine:session");

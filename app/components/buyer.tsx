@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, onlyHere, openMine, payFor, sorry, topUp, useBalance, usePayment, usePlace, useRefunded, useTrail } from "@/lib/live";
+import { market, mustChoose, onlyHere, openMine, payFor, sorry, topUp, useBalance, usePayment, usePlace, useRefunded, useTrail } from "@/lib/live";
 import { dollars, needed, type Preorder, secondAsk, taking } from "@/lib/market";
 import { naira, RATE } from "@/lib/naira";
 import { FEWEST_ANSWERS, SAFE_SECS } from "@/lib/rules";
@@ -73,6 +73,7 @@ type Ways = { foot: ReactNode; signIn?: () => void };
 export function BuyerScreen(props: Props) {
   const { p, me, place, looking, selling, practice } = props;
   const now = useNow();
+  const { quick } = useSaved();
   const find = usePlace(p.id, me?.address, p.orders);
   const [going, setGoing] = useState(false);
   const [signing, setSigning] = useState(false);
@@ -126,7 +127,8 @@ export function BuyerScreen(props: Props) {
     );
   }
 
-  const signIn = me || practice ? undefined : () => setSigning(true);
+  // One we opened for practice isn't how they'd have ordered for real.
+  const signIn = (me && !quick) || practice ? undefined : () => setSigning(true);
   const foot = signIn ? (
     <button type="button" className={quietLink} onClick={signIn}>
       Ordered this, or selling it? Sign in
@@ -158,7 +160,8 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   const listing = useListing(p.id);
   // Not knowing the sizes isn't the same as there being none.
   const { sizes, known: sizesKnown, ...said } = useSizes(p.id);
-  const run = useSaved().runs[String(p.id)];
+  const here = useSaved();
+  const run = here.runs[String(p.id)];
   const payment = usePayment(p.id, me?.address, p.orders);
   const flagged = !!useTrail(p).data?.flagged.length;
   const [step, setStep] = useState<"item" | "whatif" | "sign" | "size" | "details" | "pay">("item");
@@ -175,10 +178,10 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
   // Practice needs no fingerprint: a throwaway account in this browser will do.
   const [opening, setOpening] = useState(false);
   function start() {
-    if (me) return setStep(first);
+    if (!mustChoose(here, practice)) return setStep(first);
     if (!practice) return setStep("sign");
     setOpening(true);
-    openMine("browser").then(
+    openMine("browser", true).then(
       () => setStep(first),
       () => setStep("sign"),
     ).finally(() => setOpening(false));
@@ -205,7 +208,7 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
         onClick={start}
         disabled={!!stop || looking || opening || !(practice || (ready.known && sizesKnown))}
       >
-        {opening ? "One moment…" : (stop ?? `Preorder for ${dollars(t.price)}`)}
+        {opening ? "Opening your account…" : (stop ?? `Preorder for ${dollars(t.price)}`)}
       </Button>
     </>
   );
@@ -306,6 +309,11 @@ function Order({ p, me, looking, selling, practice, details, now, foot }: Props 
       actions={
         <>
           {selling && <Small>This is what buyers see.</Small>}
+          {practice && !me && !opening && (
+            <button type="button" className={quietLink} onClick={() => setStep("sign")}>
+              Or pay from an account your fingerprint opens
+            </button>
+          )}
           <button type="button" className={quietLink} onClick={() => setStep("whatif")}>
             How is it decided?
           </button>
@@ -471,7 +479,7 @@ function Pay({
       }
       details?.setGoing(false);
       if (!practice) nudge(p.id, place);
-      client.setQueryData(["place", String(p.id), me.address, true], place);
+      client.setQueryData(["place", String(p.id), me.address], place);
       if (run?.practice) saveRun(p.id, { fillTo: t.places });
     } catch (e) {
       clearTimeout(crowd);
