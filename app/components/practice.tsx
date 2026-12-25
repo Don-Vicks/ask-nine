@@ -164,7 +164,8 @@ export function PracticeControls({ p, run, place, asShop = false }: { p: Preorde
   return (
     <Practice selling={selling} title="You weren’t one of the nine. See what they see?">
       <Button onClick={() => saveRun(p.id, { playing: group.places[4] })}>
-        Answer as buyer {group.places[4]}
+        {/* We answer for them after a while. Theirs replaces it. */}
+        {p.sealed < group.places.length ? "Answer as" : "Change the answer of"} buyer {group.places[4]}
       </Button>
     </Practice>
   );
