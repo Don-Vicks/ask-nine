@@ -22,6 +22,10 @@ const cargo = spawnSync("cargo", ["test", "--locked", "--workspace", "--", "--ex
   encoding: "utf8",
   maxBuffer: 64 << 20,
 });
+if (cargo.error) {
+  console.error("The contract tests need Rust, and `cargo` isn't here. See https://rustup.rs");
+  process.exit(1);
+}
 for (const m of cargo.stdout.matchAll(/^test (\S+) \.\.\. ok$/gm)) passed.add(`contract:${m[1]}`);
 
 // The app tests, read from the TAP report.

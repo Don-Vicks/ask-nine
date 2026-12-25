@@ -50,9 +50,12 @@
   {
     "id": "A07",
     "who": "Shop",
-    "tries": "Pays a helper who orders from a preorder the fake sells, so our own market pays the fake",
-    "stopped": "An order in a preorder that went ahead counts as paying that preorder's seller, and every order is read, so the money is followed through the market. Buyers see the warning; the flagged orders still count if picked",
-    "test": "app:money sent round through the market to a fake seller is still followed",
+    "tries": "Pays its fakes through our own market: a helper orders from a preorder the fake sells, or the fakes are refunded with a bond bigger than the upfront part",
+    "stopped": "An order in a preorder that went ahead counts as paying that preorder's seller, and a refund bigger than the price counts as its seller paying the buyer. An ordinary refund doesn't. Buyers see the warning; the flagged orders still count if picked",
+    "test": [
+      "app:money sent round through the market to a fake seller is still followed",
+      "app:fakes paid through a refund bigger than their price are followed, and ordinary refunds aren't"
+    ],
     "outcome": "Flagged"
   },
   {
@@ -67,10 +70,11 @@
     "id": "A09",
     "who": "Shop",
     "tries": "Opens only its fakes' yes answers, and waits for the real ones to be dropped",
-    "stopped": "Answers nobody opens are dropped after a second answering time. Anyone can open the rest, and one person is enough: every browser on the page does it, and our server looks morning and evening at every preorder the app lets people buy from. If nobody at all looks in that time, it works",
+    "stopped": "Answers nobody opens are dropped after a second answering time. Anyone can open the rest, and one person is enough: every browser on the page does it, and our server looks morning and evening at every preorder the app lets people buy from, starting with those about to have answers dropped. If nobody at all looks in that time, or it's lost in a big enough crowd of decoys, it works",
     "test": [
       "contract:test::leaving_out_the_real_answers_fails_if_one_person_opens_them",
-      "app:every preorder is followed, not just ones with something saved here"
+      "app:every preorder is followed, not just ones with something saved here",
+      "app:a hundred decoys can't crowd out a preorder whose real answers are about to be dropped"
     ],
     "outcome": "Watched"
   },
@@ -307,9 +311,12 @@
   {
     "id": "A38",
     "who": "Anyone",
-    "tries": "Replays a fingerprint from another site or message",
-    "stopped": "Counts only on this site, for this message",
-    "test": "app:a fingerprint counts only on this site, for this message",
+    "tries": "Replays a fingerprint from another site or message, or a copied sign-in",
+    "stopped": "Counts only on this site, for this message. Each sign-in works once, and not after signing out",
+    "test": [
+      "app:a fingerprint counts only on this site, for this message",
+      "app:a copied sign-in can't be used again, and a new fingerprint always can"
+    ],
     "outcome": "Refused"
   },
   {
