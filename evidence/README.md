@@ -53,7 +53,7 @@ Six AI reviewers, given a clean copy of the repo and the live site, looked for c
 
 Our own phone, in an ordinary preorder on the live site: [#198](https://asknine.vercel.app/p/198), run by our own test shop. It's still going.
 
-- **Ordered from the phone:** [the order](https://stellar.expert/explorer/testnet/tx/16044ac80c43e198459cb44c481b23a9da6906bef9c259058eaf00392ec403b0), buyer 1, size M.
+- **Ordered from the phone:** [the order](https://stellar.expert/explorer/testnet/tx/16044ac80c43e198459cb44c481b23a9da6906bef9c259058eaf00392ec403b0), buyer 1, size M. It was signed with a real passkey: the signature in that transaction names `https://asknine.vercel.app` as its origin, and says the phone checked the person and that the passkey is backed up. Our scripts' keys say `browser-key` instead.
 - **Notifications reached it:** first the shop's update, then more as the preorder moved on. We noted that they came, not how long each took.
 - The other 19 buyers are our practice contract, which filled the places and answers for them.
 - [Nine were picked](https://stellar.expert/explorer/testnet/tx/3b3d19301aefb0c9484330a32c5a92d56529d95c2ef145291f8be038bd0d6342), and the phone's buyer wasn't one. We had the practice buyers answer 5 yes and 4 no, so that everyone left gets asked, the phone included. Answering from it isn't tested yet.

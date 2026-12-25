@@ -80,7 +80,7 @@ There's no admin key and no way to upgrade the contract.
 | Part of Stellar | What for |
 |---|---|
 | BLS12-381 functions in the contract | [drand.rs](contracts/preorder/src/drand.rs) checks drand's signature on chain, so the pick can't be made up |
-| secp256r1 signatures in an account contract | [contracts/account](contracts/account/src/lib.rs): a person's fingerprint or face is the only key to their Stellar account. We wrote a small one, so a buyer can sign for one order with nothing to install. It has no second key or recovery, so real money needs an audited one ([why](docs/limits.md)) |
+| secp256r1 signatures in an account contract | [contracts/account](contracts/account/src/lib.rs): a person's fingerprint or face is the only key to their Stellar account. We wrote a small one, with no second key or recovery. Real money needs an audited one: [what exists, and why we didn't use it](docs/our-own.md) |
 | Signed permissions, with someone else paying the fee | [chain.ts](app/lib/chain.ts): a buyer signs their own order and answer without holding XLM. The app checks each permission is for that call and that payment only, before asking for a fingerprint |
 | The Stellar asset contract | Orders, the held money, bonds and refunds work with any Stellar token. We've run a whole preorder in [Circle's test USDC](docs/proof.md#paid-in-a-dollar-we-didnt-make) |
 | Contract events and transaction history | [check.ts](app/lib/check.ts) works a finished preorder out again, and [payments.ts](app/lib/server/payments.ts) follows the shop's money |
