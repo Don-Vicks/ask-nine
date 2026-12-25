@@ -47,6 +47,8 @@ export const POST = answers(async (request) => {
 
 /** Signs this account out everywhere, so a copy of its token stops working too. */
 export const DELETE = answers(async (request) => {
-  await shelf().signOut(await whoIs(request), Date.now() / 1000);
+  // Taken first, so signing in again while this looks them up isn't undone.
+  const now = Date.now() / 1000;
+  await shelf().signOut(await whoIs(request), now);
   return say({ ok: true });
 });
