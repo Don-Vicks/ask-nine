@@ -13,6 +13,7 @@
     "play": "node --experimental-strip-types scripts/play.ts",
     "crowd": "node --experimental-strip-types scripts/crowd.ts",
     "fakes": "node --experimental-strip-types scripts/fakes.ts",
+    "dollars": "node --experimental-strip-types scripts/dollars.ts",
     "replays": "node --experimental-strip-types scripts/replays.ts",
     "check": "node --experimental-strip-types scripts/check.ts",
     "attacks": "node --experimental-strip-types scripts/attacks.ts"

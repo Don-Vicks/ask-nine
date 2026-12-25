@@ -1,10 +1,11 @@
 // Checks what the README says against what's on Stellar: that the live contract's hash is
 // the one saved in this repo, that every transaction the docs link went through, and how
-// the three examples ended. It doesn't build the contract: AGENTS.md has the command that
+// the examples ended. It doesn't build the contract: AGENTS.md has the command that
 // builds it and gives the same hash. It only reads, so it needs no account and pays nothing.
 //
 //   npm run check               all of it, on testnet
 //   npm run check testnet 5     any preorder on the live site
+//   npm run check testnet 215   one paid in Circle's test USDC, from `npm run dollars`
 //   npm run check futurenet 5   one on our spare network
 import { readdirSync, readFileSync } from "node:fs";
 import { Contract, Keypair } from "@stellar/stellar-sdk";
@@ -21,6 +22,9 @@ if (!file) throw new Error(`Say testnet or futurenet, not ${where}.`);
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const network: Network = JSON.parse(read(file));
 const market = new Market(new Chain(network, Keypair.random().secret()));
+// The site only shows preorders in its own practice dollar. The contract takes any token, and one was played in this.
+const USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
+const inUsdc = new Market(new Chain({ ...network, token: USDC }, Keypair.random().secret()));
 console.log(`Contract ${network.contractPage}${network.market}`);
 
 let wrong = 0;
@@ -50,10 +54,10 @@ if (!asked.length && where === "testnet") {
 }
 
 const examples: { id: string }[] = JSON.parse(read("../lib/examples.json"));
-for (const id of (asked.length ? asked : examples.map((e) => e.id)).map(BigInt)) {
-  const p = await market.preorder(id);
+for (const id of (asked.length ? asked : [...examples.map((e) => e.id), ...(where === "testnet" ? ["215"] : [])]).map(BigInt)) {
+  const p = (await market.preorder(id)) ?? (await inUsdc.preorder(id));
   if (!p) throw new Error(`There's no preorder ${id}.`);
-  console.log(`Preorder ${id}: ${p.terms.item}, ${p.orders} orders, ${p.yes} yes, ${p.no} no: ${p.status}`);
+  console.log(`Preorder ${id}: ${p.terms.item}, ${p.orders} orders, ${p.yes} yes, ${p.no} no: ${p.status}${p.terms.token === USDC ? ", in Circle's test USDC" : ""}`);
   const groups = await checkAll(market, p);
   for (const g of groups) {
     tell(g.randomReal, `group ${g.group} used drand's own number for round ${g.round}`);
