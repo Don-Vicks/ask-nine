@@ -189,7 +189,7 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
             buyers’ money to buy the fabric, don’t put one up. Your buyers then risk the part you take first.
           </Fact>
           <Fact ask="What if buyers lie and say it never came?">
-            A few can’t change the result, because who’s asked is random. With 20 orders and everyone answering, you’re
+            One or two rarely change the result, because who’s asked is random. With 20 orders and everyone answering, you’re
             always paid if five lie, but usually not if seven do. If half the others stay silent, five are usually enough. So
             remind everyone to answer. One person can also order from several accounts.
           </Fact>

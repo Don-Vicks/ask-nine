@@ -226,7 +226,7 @@ export default function Landing() {
             </Question>
             <Question ask="What if buyers lie?">
               <p>
-                They could say it never came, to get money back and keep the clothes. A few can’t change the result,
+                They could say it never came, to get money back and keep the clothes. One or two rarely change the result,
                 because nobody chooses who’s asked. In a preorder of 20 where everyone answers, the shop is always paid if
                 five lie, and usually isn’t if seven do. When half the others stay silent, five are usually enough. So answer if
                 you’re asked.

@@ -241,7 +241,7 @@ Entries below this one are from when the live site was on testnet, so their preo
 
 ### Attack suite
 
-- 39 ways to cheat, each with what happens and the test that checks it: [attacks](../attacks). 27 are refused outright; the fake-buyer ones are only flagged to buyers, and the table says so. `cd app && npm run attacks` runs them, and CI on every push.
+- 41 ways to cheat, each with what happens and the test that checks it: [attacks](../attacks). 30 were refused outright (it's 39 and 27 now, see 24 December); the fake-buyer ones are only flagged to buyers, and the table says so. `cd app && npm run attacks` runs them, and CI on every push.
 - Writing it found one thing worth knowing. A drand signature with one bit changed is refused by the network's own BLS12-381 check ("point not on curve") before the contract's own check gets to it. The draw still fails and nothing moves, so it's safe, but the error is the network's, not `BadRandomNumber`. The test `a_forged_random_number_is_refused` checks that the draw fails and the preorder is unchanged.
 
 ### First real phone
@@ -270,7 +270,7 @@ Each review was done by a separate AI model given only the repo and the live sit
 | Two buyer screens skipped the 4–6 yes case, and one promised all money back | fixed in the buyer screen and /try |
 | A shop could route money to a fake through our own market | the check now follows orders through the market, with a test |
 | A test cited a Python copy of the pick that wasn't in the repo | added tools/pick.py; the tests run it |
-| The market route read only an account's newest 20 orders, counted orders in refunded preorders, and a check that stopped early didn't say so | reads every order, counts only preorders that went ahead, and the page says when the record is still catching up |
+| The market route read only an account's newest 20 orders, counted orders in refunded preorders, and a check that stopped early didn't say so | reads every order (the last 400 now, and the page says if there are more), counts only preorders that went ahead, and the page says when the record is still catching up |
 | No real phone had been tried | 6b32fcf (one phone; photo and buying from a phone still untested) |
 
 Still open from the reviews: no outside shop has used it, and no email has been sent.

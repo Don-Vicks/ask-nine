@@ -201,6 +201,8 @@ The contract tests run from the top folder and need Rust, the `wasm32v1-none` ta
 
 ## Built with
 
+Built from 17 December 2026.
+
 Stellar smart contracts (soroban-sdk 26), Stellar passkey signatures, the Stellar asset contract, stellar-sdk, drand quicknet, noble-curves and Next.js. Written with Claude Code.
 
 The example photos are from [Unsplash](https://unsplash.com), under its licence, and only appear on our own examples and pages ([lib/photos.ts](app/lib/photos.ts)). A real seller's preorder shows the seller's photo or a drawing. Palmgrove Studio is a made-up shop.
