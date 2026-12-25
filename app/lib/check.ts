@@ -69,7 +69,8 @@ export async function checkGroup(
 
 /** Not hearing back isn't the same as not matching. */
 async function published(round: number) {
-  const signature = (await fetchSignature(round)) ?? (await fetchSignature(round));
+  let signature = await fetchSignature(round);
+  for (let tries = 0; !signature && tries < 4; tries++) signature = await fetchSignature(round);
   if (!signature) throw new Error("The random number’s site isn’t answering. Try again.");
   return signature;
 }
