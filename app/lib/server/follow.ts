@@ -42,7 +42,8 @@ export function isDue({ status, terms: t, orders, round, closes }: Preorder, now
 export async function worthALook({ market }: { market: Pick<Market, "preorder"> }, ids: bigint[], until: number, now = clock) {
   const AT_ONCE = 10;
   const found: { id: bigint; turn: number }[] = [];
-  for (let i = 0; i < ids.length && now() < until; i += AT_ONCE) {
+  let i = 0;
+  for (; i < ids.length && now() < until; i += AT_ONCE) {
     await Promise.all(
       ids.slice(i, i + AT_ONCE).map(async (id) => {
         const p = await market.preorder(id).catch(() => "no answer" as const);
@@ -54,7 +55,8 @@ export async function worthALook({ market }: { market: Pick<Market, "preorder"> 
       }),
     );
   }
-  return found.sort((a, b) => a.turn - b.turn).map(({ id }) => id);
+  // Any there wasn't time to read go last, instead of waiting for the next check.
+  return [...found.sort((a, b) => a.turn - b.turn).map(({ id }) => id), ...ids.slice(i)];
 }
 
 /**

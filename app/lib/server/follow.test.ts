@@ -224,6 +224,14 @@ test("buyers hear about refunds once they've all gone out, and then it's let go"
   assert.deepEqual(to(), ["buyer1@mail.example", "buyer2@mail.example", "shop@mail.example"]);
   assert.match(sent.find((s) => s.to.startsWith("buyer"))!.text, /Only 2 of the 9 buyers .* \$35/);
   assert.equal(await shelf.following(p.id), false);
+  assert.deepEqual(left, []);
+});
+
+test("a refunded preorder nobody ordered from doesn't take a turn", async () => {
+  const { shelf, server, run } = await setUp({ status: "Refunded", orders: 0 });
+  shelf.turn = () => assert.fail("there was nobody to refund");
+  server.market.refundNext = () => assert.fail("there was nobody to refund");
+  await run();
 });
 
 test("when email fails it's tried again next time, and the preorder is kept", async () => {
@@ -373,10 +381,13 @@ test("hundreds of idle preorders don't use up the one turn, and the one that's d
   assert.deepEqual([...moved].sort(), [401n, 402n, 403n, 404n]);
   assert.equal(turns, 4);
 
-  // One that couldn't be read is still tried, and looking stops when its time's up.
+  // One that couldn't be read is still tried, and so are those there wasn't time to read, last.
   server.market.preorder = async () => Promise.reject(new Error("busy"));
   assert.deepEqual(await worthALook(server, [1n], Infinity), [1n]);
-  assert.deepEqual(await worthALook(server, [1n], START, () => START), []);
+  let clock = START;
+  server.market.preorder = async (id) => ((clock += 6), all.get(id) ?? null);
+  const some = [...Array.from({ length: 10 }, (_, i) => BigInt(i + 301)), 1n, 403n];
+  assert.deepEqual(await worthALook(server, some, START + 60, () => clock), some);
 });
 
 test("someone idle is still told what they should hear, without a turn", async () => {
