@@ -1,9 +1,10 @@
 // Reads finished preorders back from Stellar and writes lib/replays.json, for the
 // "watch one" page: who was picked, what they said, and the transaction for each step.
 //
-//   npm run replays 196 195 20
+//   npm run replays 231
 //
-// The network only keeps these records for about 7 days, so run it soon after playing one.
+// It adds to the ones already there. The network only keeps these records for about 7 days,
+// so run it soon after playing one.
 import { readFileSync, writeFileSync } from "node:fs";
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import type { Network } from "../lib/chain.ts";
@@ -40,7 +41,7 @@ const filters = [
   },
 ];
 
-type Group = { places: number[]; set: string; draw: string; sealed: string; opened: string; yes: number[] };
+type Group = { places: number[]; set: string; draw: string; sealed: string; opened: string; yes: number[]; /** Who never answered. */ silent: number[] };
 type Replay = { id: string; created: string; orders: number; paid: boolean; goesAhead: string; delivered: string; groups: Group[]; settled: string; refunded?: string };
 const buyers = new Map<string, string>();
 const found = new Map<string, Replay>(
@@ -78,8 +79,9 @@ for (let latest = Infinity; !cursor || ledgerOf(cursor) < latest; ) {
       r.delivered ||= txHash;
       sets.set(r.id, txHash);
     }
-    if (name === "drawn") r.groups.push({ places: v.places.map(Number), set: sets.get(r.id)!, draw: txHash, sealed: "", opened: "", yes: [] });
+    if (name === "drawn") r.groups.push({ places: v.places.map(Number), set: sets.get(r.id)!, draw: txHash, sealed: "", opened: "", yes: [], silent: v.places.map(Number) });
     if (name === "answered") group.sealed ||= txHash;
+    if (name === "answer_opened") group.silent = group.silent.filter((place) => place !== Number(v.place));
     if (name === "answer_opened") {
       group.opened ||= txHash;
       if (v.came) group.yes.push(Number(v.place));
@@ -92,6 +94,9 @@ for (let latest = Infinity; !cursor || ledgerOf(cursor) < latest; ) {
 }
 for (const r of found.values()) {
   if (!r.settled || !r.groups.length || (!r.paid && !r.refunded)) throw new Error(`Preorder ${r.id} isn't finished, or the network has forgotten it.`);
-  console.log(`${r.id}: ${r.orders} orders, ${r.groups.map((g) => `${g.yes.length} of ${g.places.length} yes`).join(", then ")}, ${r.paid ? "paid" : "refunded"}`);
+  console.log(`${r.id}: ${r.orders} orders, ${r.groups.map((g) => `${g.yes.length} of ${g.places.length} yes${g.silent.length ? `, ${g.silent.length} silent` : ""}`).join(", then ")}, ${r.paid ? "paid" : "refunded"}`);
 }
-writeFileSync(new URL("../lib/replays.json", import.meta.url), `${JSON.stringify([...found.values()], null, 1)}\n`);
+const at = new URL("../lib/replays.json", import.meta.url);
+const before: Replay[] = JSON.parse(readFileSync(at, "utf8"));
+const all = [...before.filter(({ id }) => !found.has(id)), ...found.values()];
+writeFileSync(at, `${JSON.stringify(all, null, 1)}\n`);

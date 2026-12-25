@@ -33,8 +33,7 @@ const UPFRONT = 15;
 const BOND = 15;
 const HELD = PRICE - UPFRONT;
 const ITEM = "Ankara two-piece";
-const NUMBERS: Record<number, string> = { 9: "Nine", 12: "Twelve" };
-const NAMES = ["It came", "Nothing came", "It’s close"];
+const NAMES: Record<string, string> = { "196": "It came", "195": "Nothing came", "20": "It’s close", "231": "Few reply" };
 /** How long each scene stays, in milliseconds. */
 const STAY = 4000;
 
@@ -64,16 +63,33 @@ function scenes(r: Replay): Scene[] {
   ];
   let yes = 0;
   let all = 0;
+  let asked = 0;
+  // When most don't reply it asks round after round. The first is shown in full, then one scene each.
+  const quiet = r.groups[0].silent.length > 0;
   r.groups.forEach((g, i) => {
     const places = [...g.places].sort((a, b) => a - b);
+    const answered = places.length - g.silent.length;
     const state = (of: (n: number) => Tile["state"]) => places.map((n) => ({ n, state: of(n) }));
+    const opened = (n: number): Tile["state"] => (g.silent.includes(n) ? "shut" : g.yes.includes(n) ? "came" : "missing");
     yes += g.yes.length;
-    all += places.length;
+    all += answered;
+    asked += places.length;
     const picked = everyone(places);
-    for (const n of places) said.set(n, g.yes.includes(n) ? "came" : "missing");
+    for (const n of places) said.set(n, opened(n));
+    if (quiet && i) {
+      list.push({
+        title: `${places.length} more ${places.length === 1 ? "is" : "are"} asked, and ${answered} ${answered === 1 ? "answers" : "answer"}`,
+        what: `That’s ${all} ${all === 1 ? "answer" : "answers"} from ${asked} people asked. ${all < 9 ? "It keeps going until it has nine." : `${yes} of them say it came, and seven is enough.`}`,
+        tiles: picked,
+        ...held,
+        phones: { shop: shows("Remind all your buyers"), buyers: rings(`Did your ${ITEM} come?`) },
+        tx: g.draw,
+      });
+      return;
+    }
     list.push(
       {
-        title: i ? `Too close, so ${places.length} more are asked` : `${NUMBERS[places.length]} are picked at random`,
+        title: i ? `Too close, so ${places.length} more are asked` : "Nine are picked at random",
         what: i ? "A new random number picks them, from everyone who hasn’t been asked." : "Each gets one question: did yours come?",
         tiles: picked,
         ...held,
@@ -84,28 +100,29 @@ function scenes(r: Replay): Scene[] {
         tx: g.draw,
       },
       {
-        title: "They answer, sealed",
+        title: quiet ? `Only ${answered} of them answer` : "They answer, sealed",
         what: "Nobody can read an answer until time’s up, so nobody sees how the others in their group did.",
-        tiles: state(() => "sealed"),
+        tiles: state((n) => (g.silent.includes(n) ? "shut" : "sealed")),
         ...held,
         phones: { shop: shows("Remind all your buyers"), buyers: shows("Yes, it came, or No, it didn’t") },
         tx: g.sealed,
         first: "answer",
       },
-      {
-        title: `${g.yes.length} of ${places.length} say it came`,
-        what: i ? `With the first nine, that’s ${yes} of ${all}. Two in three is enough.` : g.yes.length >= 7 ? "Seven is enough." : g.yes.length <= 3 ? "Three or fewer means buyers get their money back." : "Four, five or six is too close to call.",
-        tiles: state((n) => (g.yes.includes(n) ? "came" : "missing")),
-        ...held,
-        phones: { shop: shows(`${yes} of ${all} said it came`), buyers: shows(`${yes} of ${all} said it came`) },
-        tx: g.opened,
-      },
     );
+    if (quiet) return;
+    list.push({
+      title: `${g.yes.length} of ${places.length} say it came`,
+      what: i ? `With the first nine, that’s ${yes} of ${all}. Two in three is enough.` : g.yes.length >= 7 ? "Seven is enough." : g.yes.length <= 3 ? "Three or fewer means buyers get their money back." : "Four, five or six is too close to call.",
+      tiles: state(opened),
+      ...held,
+      phones: { shop: shows(`${yes} of ${all} said it came`), buyers: shows(`${yes} of ${all} said it came`) },
+      tx: g.opened,
+    });
   });
-  const last = list[list.length - 1].tiles;
+  const last = quiet ? everyone() : list[list.length - 1].tiles;
   list.push(
     r.paid
-      ? { title: "The shop gets the rest", what: `$${HELD} from each buyer, and its own bond back.`, tiles: last, at: "shop", amount: `$${HELD} each`, shop: `And $${UPFRONT} before`, tx: r.settled, tone: "yes", phones: { shop: rings(`You’ve been paid $${HELD * r.orders}`), buyers: rings(`${yes} of ${all} said it came`) } }
+      ? { title: "The shop gets the rest", what: `$${HELD} from each buyer, and its own bond back.`, tiles: last, at: "shop", amount: `$${HELD} each`, shop: `And $${UPFRONT} before`, tx: r.settled, tone: "yes", phones: { shop: rings(`You’ve been paid $${(HELD * r.orders).toLocaleString("en-US")}`), buyers: rings(`${yes} of ${all} said it came`) } }
       : { title: "Every buyer gets $50 back", what: `The $${HELD} that was held, and $${BOND} from the bond the shop put up.`, tiles: last, at: "buyers", amount: `$${HELD + BOND} each`, tx: r.refunded, first: "refund", tone: "tom", phones: { shop: rings(`Buyers of your ${ITEM} were refunded`), buyers: rings(`You’ve got $${HELD + BOND} back`) } },
   );
   return list;
@@ -142,16 +159,16 @@ export function ReplayPlayer({ first = 0 }: { first?: number }) {
 
   return (
     <div>
-      <div role="group" aria-label="Choose how it ends" className="grid max-w-[560px] grid-cols-3 gap-1 rounded-full bg-wall p-1">
+      <div role="group" aria-label="Choose how it ends" className="grid max-w-[640px] grid-cols-4 gap-1 rounded-full bg-wall p-1">
         {replays.map((r, i) => (
           <button
             key={r.id}
             type="button"
             aria-pressed={i === which}
             onClick={() => start(i)}
-            className={`min-h-11 rounded-full px-2 text-[15px] font-semibold leading-tight ${i === which ? "bg-ink text-white" : "text-ink"}`}
+            className={`min-h-11 rounded-full px-1 text-[14px] sm:px-2 sm:text-[15px] font-semibold leading-tight ${i === which ? "bg-ink text-white" : "text-ink"}`}
           >
-            {NAMES[i]}
+            {NAMES[r.id]}
           </button>
         ))}
       </div>

@@ -1,8 +1,10 @@
-// Plays a whole preorder on testnet with 20 separate accounts. Each buyer has
+// Plays a whole preorder on testnet with separate accounts. Each buyer has
 // its own key, places its own order and seals its own answer.
 //
-//   npm run crowd          eight of the nine asked say it came, so the shop is paid
-//   npm run crowd none     nobody's came, so all 20 buyers are refunded
+//   npm run crowd          20 buyers. Eight of the nine asked say it came, so the shop is paid
+//   npm run crowd none     20 buyers. Nobody's came, so they're all refunded
+//   npm run crowd quiet    40 buyers, the size we'd tell a shop to start with. It delivered to
+//                          everyone, but only 3 in 10 ever reply, and one of those lies
 import { readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { newBrowserKey } from "../lib/account.ts";
@@ -11,6 +13,8 @@ import { EXAMPLE } from "../lib/example.ts";
 import { DOLLAR, dollars, Market, type Preorder } from "../lib/market.ts";
 
 const none = process.argv[2] === "none";
+const quiet = process.argv[2] === "quiet";
+const size = quiet ? 40 : 20;
 const network: Network = JSON.parse(readFileSync(new URL("../lib/network.json", import.meta.url), "utf8"));
 const connect = () => new Market(new Chain(network, Keypair.random().secret()));
 const now = () => Math.floor(Date.now() / 1000);
@@ -29,14 +33,14 @@ async function each<T>(items: T[], job: (item: T) => Promise<void>) {
 const market = connect();
 const seller = await market.chain.openAccount(newBrowserKey());
 const bond = 15n * DOLLAR;
-await market.money(seller.address, bond * 20n);
+await market.money(seller.address, bond * BigInt(size));
 
 const { id, hash } = await market.create(seller, {
   ...EXAMPLE,
   price: 50n * DOLLAR,
   upfront: 15n * DOLLAR,
   bond,
-  places: 20,
+  places: size,
   minimum: 20,
   order_by: BigInt(now() + 3600),
   deliver_by: BigInt(now() + 7200),
@@ -46,7 +50,7 @@ const { id, hash } = await market.create(seller, {
 say(`preorder ${id} is open  ${tx(hash)}`);
 
 const buyers = new Map<number, { at: Market; account: typeof seller }>();
-await each(Array.from({ length: 20 }, (_, i) => i), async () => {
+await each(Array.from({ length: size }, (_, i) => i), async () => {
   const at = connect();
   const account = await at.chain.openAccount(newBrowserKey());
   await at.money(account.address, 50n * DOLLAR);
@@ -54,6 +58,12 @@ await each(Array.from({ length: 20 }, (_, i) => i), async () => {
   buyers.set(place, { at, account });
   say(`buyer ${place} is ${account.address}  ${tx(hash)}`);
 });
+
+// Who'd answer if they were asked. It's settled before anyone is picked, so the script can't help the shop.
+const shuffled = [...buyers.keys()].map((n) => ({ n, at: Math.random() })).sort((a, b) => a.at - b.at).map(({ n }) => n);
+const replies = new Set(quiet ? shuffled.slice(0, (size * 3) / 10) : shuffled);
+const liar = quiet ? shuffled[0] : 0;
+if (quiet) say(`${replies.size} of the ${size} will reply if asked: ${[...replies].sort((a, b) => a - b).join(", ")}. Buyer ${liar} will lie`);
 
 const look = async () => (await market.preorder(id)) as Preorder;
 say(`delivered  ${tx((await market.delivered(id, seller)).hash)}`);
@@ -66,9 +76,9 @@ for (; p.status !== "Paid" && p.status !== "Refunded"; p = await look()) {
     p = await look();
     const asked = (await market.batch(id, p.batches))!.places;
     say(`asked ${asked.join(", ")}`);
-    await each([...asked], async (place) => {
+    await each(asked.filter((n) => replies.has(n)), async (place) => {
       const { at, account } = buyers.get(place)!;
-      await at.reply(p, account, place, !none && place !== asked[0]);
+      await at.reply(p, account, place, !none && place !== (quiet ? liar : asked[0]));
       say(`buyer ${place} sealed an answer`);
     });
   }
