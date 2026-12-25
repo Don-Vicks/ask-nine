@@ -4,7 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, sorry } from "@/lib/live";
+import { market, onlyHere, sorry } from "@/lib/live";
 import { dollars, type Preorder } from "@/lib/market";
 import { nudge } from "@/lib/shop";
 import { Button, Note, Oops, Screen } from "../ui";
@@ -36,7 +36,7 @@ export function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => 
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button icon="finger" onClick={cancel} disabled={busy}>
+          <Button icon={onlyHere(me) ? undefined : "finger"} onClick={cancel} disabled={busy}>
             {busy ? "One moment…" : "Yes, call it off"}
           </Button>
           <Button look="line" onClick={back} disabled={busy}>

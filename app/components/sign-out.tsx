@@ -13,6 +13,7 @@ export function SignOut({ me }: { me: Person }) {
     signOut();
     // Addresses and orders shouldn't stay behind for the next person.
     queries.clear();
+    window.scrollTo(0, 0);
   };
   if (!sure) {
     const go = () => (onlyHere(me) ? setSure(true) : leave());
@@ -29,7 +30,7 @@ export function SignOut({ me }: { me: Person }) {
       </h3>
       <p>
         This account has no fingerprint, so only this browser can open it. Sign out, and its orders, sales and
-        practice money are gone for good.
+        test money are gone for good.
       </p>
       <Button look="ink" autoFocus onClick={() => setSure(false)}>
         Stay signed in

@@ -13,6 +13,7 @@ export function CheckScreen({
   terms,
   listing,
   practice,
+  noFinger,
   details,
   busy,
   problem,
@@ -23,6 +24,8 @@ export function CheckScreen({
   terms: NewTerms;
   listing: NewListing;
   practice: boolean;
+  /** Nothing will ask for a fingerprint, so don't show one. */
+  noFinger: boolean;
   /** Whether a photo and the rest go with it. */
   details: boolean;
   busy: string;
@@ -39,7 +42,7 @@ export function CheckScreen({
       actions={
         <>
           {problem && <Oops>{problem}</Oops>}
-          <Button icon={practice ? undefined : "finger"} onClick={open} disabled={!!busy}>
+          <Button icon={noFinger ? undefined : "finger"} onClick={open} disabled={!!busy}>
             {busy || "Open for orders"}
           </Button>
           <Small>

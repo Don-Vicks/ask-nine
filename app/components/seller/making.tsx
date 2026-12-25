@@ -4,7 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
-import { market, sorry } from "@/lib/live";
+import { market, onlyHere, sorry } from "@/lib/live";
 import { dollars, type Preorder, secondAsk } from "@/lib/market";
 import { PRETEND_SIZES } from "@/lib/pretend";
 import { nudge, saidWho, useReady, useSizes } from "@/lib/shop";
@@ -75,7 +75,7 @@ export function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; 
         actions={
           <>
             {problem && <Oops>{problem}</Oops>}
-            <Button icon={practice ? undefined : "finger"} onClick={ask} disabled={busy}>
+            <Button icon={practice || onlyHere(me) ? undefined : "finger"} onClick={ask} disabled={busy}>
               {busy ? "One moment…" : "Yes, ask nine buyers"}
             </Button>
             <Button look="line" onClick={() => setView("making")} disabled={busy}>

@@ -9,7 +9,7 @@ import { Fingerprint } from "@/components/fingerprint";
 import { PhoneBar, Stage } from "@/components/stage";
 import { Screen, useTop } from "@/components/ui";
 import { readContact } from "@/lib/contact";
-import { market, mustChoose, openMine, openOnce, sorry, topUp } from "@/lib/live";
+import { market, mustChoose, onlyHere, openMine, openOnce, sorry, topUp } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { stockPhoto } from "@/lib/photos";
 import { saved, saveRun, useSaved } from "@/lib/saved";
@@ -228,7 +228,7 @@ export function Sell({ practice, again }: { practice: boolean; again: string }) 
     return (
       <Stage picture={preview}>
         <Fingerprint back={() => setStep("form")} done={() => setStep("check")}>
-          There’s no password. You’ll use it to open a preorder, and to say when it’s delivered.
+          There’s no password. You’ll use your fingerprint or face to open a preorder, and to say when it’s delivered.
         </Fingerprint>
       </Stage>
     );
@@ -237,7 +237,7 @@ export function Sell({ practice, again }: { practice: boolean; again: string }) 
   if (step === "check") {
     return (
       <Stage picture={preview}>
-        <CheckScreen {...{ form, terms, listing, practice, details, busy, problem, open }} back={() => setStep("form")} />
+        <CheckScreen {...{ form, terms, listing, practice, details, busy, problem, open }} noFinger={practice || !me || onlyHere(me)} back={() => setStep("form")} />
       </Stage>
     );
   }

@@ -91,7 +91,7 @@ export function Selling({ p, me, practice }: { p: Preorder; me: Person; practice
           steps={[
             `${more} more order${more === 1 ? "" : "s"} and it goes ahead.`,
             t.upfront > 0n
-              ? `Then you get ${dollars(t.upfront * BigInt(t.minimum))} or more to make them.`
+              ? `Then you get ${dollars(t.upfront * BigInt(t.minimum))}${t.places > t.minimum ? " or more" : ""} to make them.`
               : "Then you make them.",
             "Deliver them, and nine buyers confirm. Then the rest is yours.",
           ]}
