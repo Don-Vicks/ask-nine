@@ -104,7 +104,7 @@ ok("the listing and its photo are there for everyone");
 
 // Addresses
 await refused("an address before ordering", 403, shop.saveDelivery(buyer, id, ADDRESS));
-await market.order(id, buyer);
+await market.order(id, buyer, 50n * DOLLAR);
 await refused("an order with no size", 400, shop.saveDelivery(buyer, id, { ...ADDRESS, size: undefined }));
 await refused("a size the shop doesn’t make", 400, shop.saveDelivery(buyer, id, { ...ADDRESS, size: "XXL" }));
 await shop.saveDelivery(buyer, id, { ...ADDRESS, size: "S" });
@@ -136,7 +136,7 @@ ok("the shop and a buyer can each ask to be notified");
 await refused("a stranger asking to be notified", 403, bell(stranger, reach));
 await refused("notifications to a server we don’t know", 400, bell(buyer, { ...reach, endpoint: "https://example.com/hook" }));
 await refused("the shop asking for addresses too early", 409, shop.getDeliveries(seller, id));
-await market.order(id, second);
+await market.order(id, second, 50n * DOLLAR);
 await shop.saveDelivery(second, id, { ...ADDRESS, name: "Ann Sample" });
 
 for (let p = (await market.preorder(id))!; p.orders < 20; p = (await market.preorder(id))!) await market.fill(p);

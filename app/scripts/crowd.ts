@@ -50,7 +50,7 @@ await each(Array.from({ length: 20 }, (_, i) => i), async () => {
   const at = connect();
   const account = await at.chain.openAccount(newBrowserKey());
   await at.money(account.address, 50n * DOLLAR);
-  const { place, hash } = await at.order(id, account);
+  const { place, hash } = await at.order(id, account, 50n * DOLLAR);
   buyers.set(place, { at, account });
   say(`buyer ${place} is ${account.address}  ${tx(hash)}`);
 });

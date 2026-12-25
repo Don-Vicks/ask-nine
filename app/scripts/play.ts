@@ -43,7 +43,7 @@ const { id, hash } = await market.create(seller, {
   answer_secs: 60n,
 });
 say(`preorder ${id} is open, with a ${dollars(bond)} bond for each place  ${tx(hash)}`);
-const paid = await market.order(id, buyer);
+const paid = await market.order(id, buyer, 50n * DOLLAR);
 say(`the buyer is number ${paid.place}  ${tx(paid.hash)}`);
 const [bought] = await market.orders(buyer.address);
 const [selling] = await market.sales(seller.address);

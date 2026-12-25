@@ -49,7 +49,7 @@ await market.pay(seller, fake2.address, price);
 await market.pay(seller, middle.address, price);
 say(`and a third through an account in between  ${tx((await market.pay(middle, fake3.address, price)).hash)}`);
 const places: number[] = [];
-for (const fake of [fake1, fake2, fake3]) places.push((await market.order(id, fake)).place);
+for (const fake of [fake1, fake2, fake3]) places.push((await market.order(id, fake, price)).place);
 say(`the three fakes ordered: places ${places.join(", ")}`);
 await market.fill(await look(), 9);
 say("3 more test buyers ordered with money of their own");

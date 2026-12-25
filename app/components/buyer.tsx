@@ -463,7 +463,7 @@ function Pay({
       // closed tab, and a payment that went through after we lost touch.
       if (!practice) keepTold(p.id, me.address, "nothing");
       details?.setGoing(true);
-      const place = await payFor(p.id, me);
+      const place = await payFor(p, me);
       clearTimeout(crowd);
       if (details) {
         setBusy("Paid. Sending the shop your address…");

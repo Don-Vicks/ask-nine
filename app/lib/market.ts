@@ -154,6 +154,7 @@ export class Market {
       "create",
       [nativeToScVal(all, { type: TERMS })],
       seller,
+      terms.bond * BigInt(terms.places),
     );
     return { id: result as bigint, hash };
   }
@@ -166,12 +167,14 @@ export class Market {
 
   // What a buyer does
 
-  async order(id: bigint, buyer: Person) {
+  /** `price` is what the buyer was shown. They won't sign for any other amount. */
+  async order(id: bigint, buyer: Person, price: bigint) {
     const { result, hash } = await this.chain.send(
       this.#at,
       "order",
       [u64(id), who(buyer.address)],
       buyer,
+      price,
     );
     return { place: result as number, hash };
   }

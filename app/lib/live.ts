@@ -110,13 +110,13 @@ export function usePayment(id: bigint, person: string | undefined, orders: numbe
 }
 
 /** Pays for a place, and keeps a note of it until it's known how that went. */
-export async function payFor(id: bigint, me: Person) {
+export async function payFor({ id, terms }: Preorder, me: Person) {
   const stillGoing = () => saved().paying[String(id)] && sending(id);
   sending(id);
   // In a crowd it can be sent again and again for minutes.
   const timer = setInterval(stillGoing, 10_000);
   try {
-    const { place } = await market().order(id, me);
+    const { place } = await market().order(id, me, terms.price);
     settled(id, true);
     return place;
   } catch (e) {

@@ -35,6 +35,8 @@ export type Network = {
 };
 
 export type Person = { address: string; key: SavedKey };
+/** Who agrees to a call, and the money they expect it to take from them. */
+export type Signer = { person: Person; pays: bigint };
 
 export class ContractError extends Error {
   code: number;
@@ -65,6 +67,35 @@ export function accountId(passphrase: string, payer: string, salt: Uint8Array) {
     contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(from),
   });
   return new Uint8Array(hash(xdr.HashIdPreimage.envelopeTypeContractId(preimage).toXDR()));
+}
+
+const callIn = (op: xdr.Operation) => op.body().invokeHostFunctionOp().hostFunction().invokeContract();
+
+/**
+ * Whether a permission Stellar's server asks for is only for the call we're making, plus the one
+ * payment into that contract the person expects. A passkey prompt doesn't show what's being signed,
+ * so a server that asked for anything more would never be noticed.
+ */
+export function onlyThis(asked: xdr.SorobanAuthorizationEntry, op: xdr.Operation, token: string, { person, pays }: Signer) {
+  if (inspectAuthEntry(asked).address !== person.address) return false;
+  const call = callIn(op);
+  const same = (node: xdr.SorobanAuthorizedInvocation, wanted: xdr.InvokeContractArgs) => {
+    const what = node.function();
+    return (
+      what.switch() === xdr.SorobanAuthorizedFunctionType.sorobanAuthorizedFunctionTypeContractFn() &&
+      what.contractFn().toXDR("base64") === wanted.toXDR("base64")
+    );
+  };
+  const root = asked.rootInvocation();
+  const inside = root.subInvocations();
+  if (!same(root, call) || inside.length !== (pays > 0n ? 1 : 0)) return false;
+  const payment = new Contract(token).call(
+    "transfer",
+    nativeToScVal(person.address, { type: "address" }),
+    xdr.ScVal.scvAddress(call.contractAddress()),
+    nativeToScVal(pays, { type: "i128" }),
+  );
+  return inside.every((node) => same(node, callIn(payment)) && !node.subInvocations().length);
 }
 
 export const addressOf = (id: Uint8Array) =>
@@ -135,9 +166,9 @@ export class Chain {
     return scValToNative(sim.result!.retval) as T;
   }
 
-  /** Calls a contract, signed by `people` if it needs them. */
-  send(contract: string, method: string, args: xdr.ScVal[], ...people: Person[]) {
-    return this.run(new Contract(contract).call(method, ...args), people);
+  /** Calls a contract, signed by `person` if it needs them. `pays` is what the call takes from them. */
+  send(contract: string, method: string, args: xdr.ScVal[], person?: Person, pays = 0n) {
+    return this.run(new Contract(contract).call(method, ...args), person && { person, pays });
   }
 
   /** The id an account opened from here with this salt will have. */
@@ -187,8 +218,8 @@ export class Chain {
   }
 
   /** One at a time: each transaction takes the payer's next number. */
-  run(op: xdr.Operation, people: Person[] = []): Promise<{ hash: string; result: unknown }> {
-    const next = this.#queue.then(() => this.#run(op, people));
+  run(op: xdr.Operation, signer?: Signer): Promise<{ hash: string; result: unknown }> {
+    const next = this.#queue.then(() => this.#run(op, signer));
     this.#queue = next.catch(() => {});
     return next;
   }
@@ -200,11 +231,11 @@ export class Chain {
     }));
   }
 
-  async #run(op: xdr.Operation, people: Person[]) {
+  async #run(op: xdr.Operation, signer?: Signer) {
     await this.#ready();
     const draft = this.#build(await this.#next(), op);
     const sim = await this.#simulate(draft);
-    const auth = await this.#authorize(sim, people);
+    const auth = await this.#authorize(sim, op, signer);
     const ready = auth
       ? Operation.invokeHostFunction({ func: op.body().invokeHostFunctionOp().hostFunction(), auth })
       : op;
@@ -273,18 +304,19 @@ export class Chain {
     return found ? found.val.account().seqNum().toString() : null;
   }
 
-  /** Gets each person it needs to agree. */
-  async #authorize(sim: rpc.Api.SimulateTransactionSuccessResponse, people: Person[]) {
+  /** Gets the person to agree, to this call and nothing else. */
+  async #authorize(sim: rpc.Api.SimulateTransactionSuccessResponse, op: xdr.Operation, signer?: Signer) {
     const entries = sim.result?.auth ?? [];
-    if (!people.length || !entries.length) return null;
+    if (!signer || !entries.length) return null;
+    const { address, key } = signer.person;
     const until = sim.latestLedger + MINUTES_VALID * 12;
     const signed = [];
     for (const entry of entries) {
-      const address = inspectAuthEntry(entry).address;
+      if (!onlyThis(entry, op, this.network.token, signer)) {
+        throw new Error("Stellar’s server asked for more than this, so nothing was signed.");
+      }
       const agree = async (_: unknown, payload: Uint8Array) => {
-        const person = people.find((p) => p.address === address);
-        if (!address || !person) throw new Error(`Nobody here can sign for ${address}`);
-        const passkey = await sign(person.key, new Uint8Array(payload));
+        const passkey = await sign(key, new Uint8Array(payload));
         return { signatureScVal: nativeToScVal(passkey, passkeyType), address };
       };
       signed.push(await authorizeEntry(entry, agree, until, this.network.passphrase));
