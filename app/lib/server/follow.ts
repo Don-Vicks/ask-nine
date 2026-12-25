@@ -26,6 +26,37 @@ const MISSES = 5;
 const clock = () => Date.now() / 1000;
 const pause = (secs: number) => new Promise((r) => setTimeout(r, secs * 1000));
 
+/** Whether there's a step to take on Stellar now. The same times `moveOn` goes by. */
+export function isDue({ status, terms: t, orders, round, closes }: Preorder, now: number) {
+  const secs = Math.floor(now);
+  if (status === "Drawing") return secs > timeOf(Number(round));
+  if (status === "Asking") return secs > Number(closes);
+  return status === "Open" && secs > Number(orders >= t.minimum ? t.deliver_by + t.grace : t.order_by);
+}
+
+/**
+ * Which of these the regular check should look at, the ones that can't wait first: being asked or
+ * drawn, then ones with somebody's money in, then empty ones to close. An empty one that's still
+ * taking orders has nothing to do and nobody to tell, so it's left out. Anyone can open those.
+ */
+export async function worthALook({ market }: { market: Pick<Market, "preorder"> }, ids: bigint[], until: number, now = clock) {
+  const AT_ONCE = 10;
+  const found: { id: bigint; turn: number }[] = [];
+  for (let i = 0; i < ids.length && now() < until; i += AT_ONCE) {
+    await Promise.all(
+      ids.slice(i, i + AT_ONCE).map(async (id) => {
+        const p = await market.preorder(id).catch(() => "no answer" as const);
+        if (!p) return;
+        if (p === "no answer") found.push({ id, turn: 1 });
+        else if (p.status === "Asking" || p.status === "Drawing") found.push({ id, turn: 0 });
+        else if (p.orders) found.push({ id, turn: 1 });
+        else if (p.status !== "Open" || isDue(p, now())) found.push({ id, turn: 2 });
+      }),
+    );
+  }
+  return found.sort((a, b) => a.turn - b.turn).map(({ id }) => id);
+}
+
 /**
  * Follows one preorder until nothing's due soon, or `until` comes. `orders` is how many
  * there should be by now: parts of Stellar can be a few seconds behind what someone's just done.
@@ -48,7 +79,7 @@ export async function follow(
     let moved: string | number | null = null;
     try {
       if (p.status === "Paid" || p.status === "Refunded") {
-        const left = p.status === "Refunded" ? await shelf.turn(() => market.refundNext(p)) : 0;
+        const left = p.status === "Refunded" && p.orders ? await shelf.turn(() => market.refundNext(p)) : 0;
         if (left === null) return;
         if (!left) {
           await ringAll(server, p, now());
@@ -58,8 +89,9 @@ export async function follow(
         moved = left;
       } else {
         await Promise.all([tell(server, p, now()), ringAll(server, p, now())]);
-        // Someone's browser may have moved it on while this waited for a turn.
-        moved = await shelf.turn(async () => market.moveOn((await market.preorder(id)) ?? p, Math.floor(now())));
+        // There's one turn for the whole site, so it's only taken when there's something to do.
+        // Someone's browser may have moved it on while this waited for it.
+        if (isDue(p, now())) moved = await shelf.turn(async () => market.moveOn((await market.preorder(id)) ?? p, Math.floor(now())));
       }
     } catch (e) {
       // Usually somebody's browser got there first. Look again.

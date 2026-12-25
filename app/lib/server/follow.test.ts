@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { DOLLAR, type Preorder } from "../market.ts";
 import { forBuyers, forShop } from "../notices.ts";
-import { alreadyKnows, findNew, follow, type Server } from "./follow.ts";
+import { alreadyKnows, findNew, follow, type Server, worthALook } from "./follow.ts";
 import type { Letter } from "./mail.ts";
 import { Secrets } from "./secrets.ts";
 import type { Notice } from "../notices.ts";
@@ -331,4 +331,59 @@ test("buyers hear when it's late, and a quiet shop is asked to say something", a
   assert.equal(forShop(p, at(11), at(5))!.once, "shop:closed");
   assert.equal(forShop(p, at(16), at(5))!.once, `shop:quiet:${at(5)}`);
   assert.equal(forShop(p, at(39))!.once, "shop:soon");
+});
+
+test("hundreds of idle preorders don't use up the one turn, and the one that's due gets it", async () => {
+  const { p: one } = await setUp();
+  const store = fileStore(mkdtempSync(join(folder, "many-")), () => START);
+  let turns = 0;
+  const counted = { ...store, claim: (key: string, value: string, secs?: number) => ((turns += +key.endsWith(":turn")), store.claim(key, value, secs)) };
+  const shelf = new Shelf(counted, new Secrets("one"), "MARKET");
+  const all = new Map<bigint, Preorder>();
+  const add = (id: bigint, change: Partial<Preorder>) => all.set(id, { ...one, id, ...change });
+  for (let id = 1n; id <= 300n; id++) add(id, { orders: 0 });
+  for (let id = 301n; id <= 400n; id++) add(id, { orders: 5 });
+  add(401n, { orders: 0, terms: { ...one.terms, order_by: BigInt(START - 1) } });
+  add(402n, { orders: 20, terms: { ...one.terms, deliver_by: BigInt(START - 2000) } });
+  add(403n, { status: "Asking", batches: 1, asked: [1], closes: BigInt(START - 1) });
+  add(404n, { status: "Drawing", round: 1n });
+  add(405n, { status: "Asking", batches: 1, asked: [1], closes: BigInt(START + 9000) });
+
+  const moved: bigint[] = [];
+  const server: Server = {
+    shelf,
+    site: "https://shop.example",
+    send: null,
+    ring: async () => "rang",
+    market: {
+      preorder: async (id) => all.get(id) ?? null,
+      batch: async () => null,
+      place: async () => null,
+      answer: async () => null,
+      moveOn: async (p) => (moved.push(p.id), all.set(p.id, { ...p, status: "Paid" }), "counted"),
+      refundNext: async () => 0,
+    },
+  };
+  const ids = await worthALook(server, [...all.keys()], Infinity, () => START);
+  // The empty ones still taking orders are left out. The ones being asked or drawn come first, and an empty one last.
+  assert.equal(ids.length, 105);
+  assert.deepEqual(ids.slice(0, 3).sort(), [403n, 404n, 405n]);
+  assert.equal(ids.at(-1), 401n);
+  for (const id of ids) await follow(server, id, START + 180, { now: () => START, wait: async () => {} });
+  assert.deepEqual([...moved].sort(), [401n, 402n, 403n, 404n]);
+  assert.equal(turns, 4);
+
+  // One that couldn't be read is still tried, and looking stops when its time's up.
+  server.market.preorder = async () => Promise.reject(new Error("busy"));
+  assert.deepEqual(await worthALook(server, [1n], Infinity), [1n]);
+  assert.deepEqual(await worthALook(server, [1n], START, () => START), []);
+});
+
+test("someone idle is still told what they should hear, without a turn", async () => {
+  const { p, shelf, rung, run, server } = await setUp({ orders: 5 });
+  await shelf.saveBell(p, SELLER, { endpoint: "the shop" });
+  shelf.turn = () => assert.fail("nothing was due");
+  server.market.moveOn = () => assert.fail("nothing was due");
+  await run();
+  assert.deepEqual(rung.map((r) => r.title), ["5 people have ordered your Rain jacket"]);
 });
