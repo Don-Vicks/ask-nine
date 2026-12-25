@@ -1,5 +1,4 @@
-// Plays out the contract's rules with made-up buyers, to see how often a shop
-// that delivered nothing is paid.
+// Plays out the contract's rules with made-up buyers, to see how often lying works.
 import { FEWEST_ANSWERS, pick } from "./rules.ts";
 
 const FIRST_ASK = 9;
@@ -10,10 +9,11 @@ export type Said = "yes" | "no" | "nothing";
 export type Round = { asked: Map<number, Said>; paid: boolean; yes: number; no: number };
 
 /**
- * `fakes` always say it came. Everyone else says it didn't, if they answer:
- * `replies` is the share who do.
+ * `liars` all answer, and say `lie`: "yes" for a shop that sent nothing, "no" against one that
+ * sent everything. Everyone else tells the truth, if they answer: `replies` is the share who do.
  */
-export function play(places: number, fakes: Set<number>, replies: number): Round {
+export function play(places: number, liars: Set<number>, replies: number, lie: "yes" | "no" = "yes"): Round {
+  const truth = lie === "yes" ? "no" : "yes";
   const asked = new Map<number, Said>();
   let yes = 0;
   let no = 0;
@@ -21,7 +21,7 @@ export function play(places: number, fakes: Set<number>, replies: number): Round
   for (let group = 1; ; group++) {
     const missing = (split ? FULL_ASK : FIRST_ASK) - yes - no;
     for (const n of pick(crypto.getRandomValues(new Uint8Array(32)), places, [...asked.keys()], missing)) {
-      const said = fakes.has(n) ? "yes" : Math.random() < replies ? "no" : "nothing";
+      const said = liars.has(n) ? lie : Math.random() < replies ? truth : "nothing";
       asked.set(n, said);
       if (said === "yes") yes++;
       if (said === "no") no++;

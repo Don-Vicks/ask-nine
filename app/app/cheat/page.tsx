@@ -5,53 +5,97 @@ import { Nav } from "@/components/ui";
 import { play, type Round } from "@/lib/odds";
 import { pick } from "@/lib/rules";
 
-const PLACES = 200;
-const CHOICES = [10, 40, 80, 120, 160];
-const REPLIES: [string, number][] = [
-  ["All", 1],
-  ["Half", 0.5],
-  ["None", 0],
+/** For each size of preorder, how many can lie, and how wide it's drawn. */
+const SIZES: Record<number, { liars: number[]; grid: string }> = {
+  20: { liars: [2, 5, 7, 10, 14], grid: "grid-cols-5 gap-2.5 sm:gap-3 [&>span]:rounded-[12px]" },
+  50: { liars: [5, 10, 18, 25, 35], grid: "grid-cols-10 gap-1.5 sm:gap-2.5 [&>span]:rounded-[8px]" },
+  200: { liars: [20, 40, 70, 100, 140], grid: "grid-cols-[repeat(20,minmax(0,1fr))] gap-x-1 gap-y-1.5 sm:gap-x-1.5 sm:gap-y-2 [&>span]:rounded-[4px]" },
+};
+const REPLIES: [number, string][] = [
+  [1, "All"],
+  [0.5, "Half"],
+  [0, "None"],
 ];
+/** Each place is $50, with $15 up front. */
+const dollars = (each: number, places: number) => `$${(each * places).toLocaleString("en-GB")}`;
+
 const random = () => crypto.getRandomValues(new Uint8Array(32));
-// The same code that picks buyers for real.
-const mix = () => pick(random(), PLACES, [], PLACES);
+
+type Who = "shop" | "buyers";
 
 export default function Cheat() {
-  const [bribed, setBribed] = useState(80);
-  // Anyone could be in your pocket, so it doesn't matter who: the draw is what's random.
-  const [line, setLine] = useState(() => pick(new Uint8Array(32), PLACES, [], PLACES));
-  const [replies, setReplies] = useState(1);
+  const [who, setWho] = useState<Who>("shop");
+  const [places, setPlaces] = useState(20);
+  const [liars, setLiars] = useState(7);
+  const [replies, setReplies] = useState(0.5);
+  // Anyone could be lying, so it doesn't matter who: the draw is what's random.
+  // The same code that picks buyers for real.
+  const [line, setLine] = useState(() => pick(new Uint8Array(32), 20, [], 20));
   const [round, setRound] = useState<Round | null>(null);
   const [tries, setTries] = useState(0);
-  const [wins, setWins] = useState(0);
+  const [paid, setPaid] = useState(0);
   const result = useRef<HTMLDivElement>(null);
 
-  const pocket = new Set(line.slice(0, bribed));
+  const lying = new Set(line.slice(0, liars));
+  const cheating = who === "shop";
+  const [upfront, held] = [dollars(15, places), dollars(35, places)];
 
   function run(times: number) {
     let got = 0;
     let last: Round | null = null;
     for (let i = 0; i < times; i++) {
-      last = play(PLACES, pocket, replies);
+      last = play(places, lying, replies, cheating ? "yes" : "no");
       if (last.paid) got++;
     }
     setRound(last);
     setTries(tries + times);
-    setWins(wins + got);
+    setPaid(paid + got);
   }
 
-  function startOver() {
-    setLine(mix());
+  /** Any change starts the count again. */
+  function change(to: { who?: Who; places?: number; liars?: number; replies?: number }) {
+    const size = to.places ?? places;
+    setWho(to.who ?? who);
+    setPlaces(size);
+    // Keeps the same share of them lying.
+    setLiars(to.liars ?? SIZES[size].liars[SIZES[places].liars.indexOf(liars)]);
+    setReplies(to.replies ?? replies);
+    setLine(pick(random(), size, [], size));
     setRound(null);
     setTries(0);
-    setWins(0);
+    setPaid(0);
   }
 
+  // Right is what should have happened: a shop that sent nothing isn't paid, and one that sent everything is.
+  const right = round && round.paid !== cheating;
   const head = !round
-    ? `${bribed} of 200 buyers would lie for the shop`
-    : round.paid
-      ? "This time the lie got through"
-      : "Buyers protected. The $7,000 went back.";
+    ? cheating
+      ? `${liars} of ${places} buyers would lie for the shop`
+      : `${liars} of ${places} buyers would lie to get refunded`
+    : cheating
+      ? round.paid
+        ? "This time the lie got through"
+        : `Buyers protected. The ${held} went back.`
+      : round.paid
+        ? `The shop was paid its ${held}`
+        : "This time the lie got through";
+  const why = !round
+    ? "Nobody knows which nine will be asked."
+    : `${round.asked.size > 9 ? `${round.asked.size} were asked in the end. ` : ""}${round.yes} of the ${round.yes + round.no} who answered said it came. ${
+        cheating
+          ? round.paid
+            ? round.no * 3 < round.yes
+              ? "Hardly anyone was there to say no."
+              : "Enough of them were in on it."
+            : `The shop keeps only the ${upfront} from the start.`
+          : round.paid
+            ? "There weren’t enough liars among them."
+            : round.yes + round.no < 7
+              ? "Under seven answers always means a refund."
+              : "The shop did nothing wrong, and buyers got the held money back."
+      }`;
+  const good = tries - paid;
+  const count = cheating ? good : paid;
 
   return (
     <div className="min-h-dvh text-[17px] leading-[1.45]">
@@ -59,48 +103,17 @@ export default function Cheat() {
         <Nav />
         <main className="grid gap-x-12 gap-y-5 pb-16 pt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[auto_1fr]">
           <div>
-            <h1 className="text-[34px] sm:text-[56px]">Try to cheat it</h1>
-            <p className="mb-5 mt-3 text-[17px] sm:mb-7 sm:mt-4 sm:text-[19px]">
-              A shop takes 200 orders and sends none. It has $3,000 from the start, and $7,000
-              is held. Say how many buyers it gets to lie for it, and watch the random pick at work.
-            </p>
-            <p id="bribe" className="mb-2.5 text-[17px] font-semibold">
-              How many buyers lie for the shop?
-            </p>
-            <div role="group" aria-labelledby="bribe" className="grid grid-cols-5 gap-2">
-              {CHOICES.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={n === bribed}
-                  onClick={() => {
-                    setBribed(n);
-                    startOver();
-                  }}
-                  className={`min-h-[54px] rounded-box border-[1.5px] border-ink text-[19px] font-semibold ${n === bribed ? "bg-ink text-white" : ""}`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-            <p id="replies" className="mb-2.5 mt-5 text-[17px] font-semibold">
-              How many of the others answer?
-            </p>
-            <div role="group" aria-labelledby="replies" className="grid grid-cols-3 gap-2">
-              {REPLIES.map(([name, share]) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={share === replies}
-                  onClick={() => {
-                    setReplies(share);
-                    startOver();
-                  }}
-                  className={`min-h-[54px] rounded-box border-[1.5px] border-ink text-[19px] font-semibold ${share === replies ? "bg-ink text-white" : ""}`}
-                >
-                  {name}
-                </button>
-              ))}
+            <h1 className="text-[34px] sm:text-[52px]">Try to cheat it</h1>
+            <div className="mt-4 space-y-4">
+              <Options label="Who lies?" value={who} options={[["shop", "Friends of the shop"], ["buyers", "Real buyers"]]} set={(v) => change({ who: v })} />
+              <p className="min-h-[74px]">
+                {cheating
+                  ? `A shop takes ${places} orders at $50 and sends none. It has ${upfront} from the start, and wants the ${held} that’s held. Some buyers are its friends, and say theirs came.`
+                  : `A shop sends all ${places} orders. Some buyers say theirs never came, to get their money back and keep the clothes. The shop is owed the ${held} that’s held.`}
+              </p>
+              <Options label="How many orders?" value={places} options={[20, 50, 200].map((n) => [n, String(n)])} set={(v) => change({ places: v })} />
+              <Options label="How many lie?" value={liars} options={SIZES[places].liars.map((n) => [n, String(n)])} set={(v) => change({ liars: v })} />
+              <Options label="How many of the others answer?" value={replies} options={REPLIES} set={(v) => change({ replies: v })} />
             </div>
             <button
               type="button"
@@ -111,49 +124,29 @@ export default function Cheat() {
                   requestAnimationFrame(() => result.current?.scrollIntoView({ block: "nearest" }));
                 }
               }}
-              className="mt-3.5 min-h-14 w-full rounded-full bg-ink text-[17px] font-semibold text-white"
+              className="mt-5 min-h-14 w-full rounded-full bg-ink text-[17px] font-semibold text-white"
             >
               Ask nine buyers at random
             </button>
             <div
               ref={result}
               aria-live="polite"
-              className={`mt-6 min-h-[132px] scroll-my-3 rounded-box px-6 py-5 ${!round ? "bg-ink text-white" : round.paid ? "bg-tom text-white" : "bg-yes text-white"}`}
+              className={`mt-5 min-h-[132px] scroll-my-3 rounded-box px-6 py-5 ${!round ? "bg-wall" : right ? "bg-yes text-white" : "bg-tom text-white"}`}
             >
-              <p className="text-3xl font-semibold leading-[1.05] tracking-[-0.04em]">{head}</p>
-              <p className="mt-2 text-[19px] font-semibold">
-                {!round ? (
-                  "Nobody knows which nine will be asked."
-                ) : (
-                  <>
-                    {round.asked.size > 9 && `${round.asked.size} were asked in the end. `}
-                    {round.yes} of the {round.yes + round.no} who answered said it came.{" "}
-                    {round.paid
-                      ? round.no * 3 < round.yes
-                        ? "Hardly anyone was there to say no."
-                        : "Enough of the nine were in on it."
-                      : "The shop keeps only the $3,000 from the start."}
-                  </>
-                )}
-              </p>
+              <p className="text-[26px] font-semibold leading-[1.05] tracking-[-0.035em]">{head}</p>
+              <p className="mt-2">{why}</p>
             </div>
           </div>
-          <div className="md:row-span-2">
-            <div aria-hidden className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-x-1 gap-y-1.5 sm:gap-x-1.5 sm:gap-y-2">
-              {Array.from({ length: PLACES }, (_, i) => {
+          <div className="md:row-span-2 md:pt-3">
+            <div aria-hidden className={`grid ${SIZES[places].grid}`}>
+              {line.map((_, i) => {
                 const said = round?.asked.get(i + 1);
-                const isBribed = pocket.has(i + 1);
                 const fill =
-                  said === "yes" ? "bg-yes" : said === "no" ? "bg-tom" : isBribed ? "bg-[#e8b48c]" : "bg-dim";
-                return (
-                  <span
-                    key={i}
-                    className={`block aspect-square rounded-[4px] ${fill} ${said ? "ring-2 ring-ink ring-offset-1" : ""}`}
-                  />
-                );
+                  said === "yes" ? "bg-yes" : said === "no" ? "bg-tom" : lying.has(i + 1) ? "bg-[#e8b48c]" : "bg-dim";
+                return <span key={i} className={`block aspect-square ${fill} ${said ? "ring-2 ring-ink ring-offset-1" : ""}`} />;
               })}
             </div>
-            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-base font-semibold">
+            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-[15px] font-medium">
               {[
                 ["bg-[#e8b48c]", "Would lie"],
                 ["bg-dim", "Honest"],
@@ -168,10 +161,12 @@ export default function Cheat() {
               ))}
             </ul>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 text-[17px] font-semibold md:self-start">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 font-semibold md:self-start">
             <p>
-              {tries ? `Buyers protected ${(tries - wins).toLocaleString("en-GB")} of ${tries.toLocaleString("en-GB")} times` : "Not tried yet"}
-              {tries >= 1000 && ` (${(((tries - wins) / tries) * 100).toFixed(1)}%)`}
+              {tries
+                ? `${cheating ? "Buyers protected" : "Shop paid"} ${count.toLocaleString("en-GB")} of ${tries.toLocaleString("en-GB")} times`
+                : "Not tried yet"}
+              {tries >= 1000 && ` (${((count / tries) * 100).toFixed(1)}%)`}
             </p>
             <button type="button" onClick={() => run(1000)} className="min-h-11 underline underline-offset-4">
               Try 1,000 times
@@ -180,5 +175,26 @@ export default function Cheat() {
         </main>
       </div>
     </div>
+  );
+}
+
+function Options<T extends string | number>({ label, value, options, set }: { label: string; value: T; options: [T, string][]; set: (value: T) => void }) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-[15px] font-semibold">{label}</legend>
+      <div className="flex gap-2">
+        {options.map(([option, name]) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={option === value}
+            onClick={() => set(option)}
+            className={`min-h-11 flex-1 rounded-[14px] border-[1.5px] border-ink px-2 text-[16px] font-semibold ${option === value ? "bg-ink text-white" : ""}`}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
