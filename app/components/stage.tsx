@@ -132,7 +132,7 @@ export function Practice({
   over?: boolean;
 }) {
   return (
-    <aside className={`${over ? "" : "sticky bottom-0 z-10"} space-y-3 bg-wall px-6 pb-5 pt-4 text-base font-medium leading-snug sm:static sm:mx-6 sm:mt-6 sm:rounded-[22px] sm:py-6`}>
+    <aside className={`${over ? "mt-6" : "sticky bottom-0 z-10"} space-y-3 bg-wall px-6 pb-5 pt-4 text-base font-medium leading-snug sm:static sm:mx-6 sm:mt-6 sm:rounded-[22px] sm:py-6`}>
       <p className="text-[13px] font-semibold text-soft">{selling ? "Practice: we play the buyers" : "Practice: we play the shop and the other buyers"}</p>
       <h2 className="text-[20px]">{title}</h2>
       {children}

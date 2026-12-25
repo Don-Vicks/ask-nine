@@ -89,9 +89,7 @@ export function PracticeControls({ p, run, place, asShop = false }: { p: Preorde
         <p className="text-[14px] text-soft">This decides how the pretend buyers answer. Then nine are picked.</p>
         {problem && <Oops>{problem}</Oops>}
         {busy ? (
-          <Button disabled>
-            One moment…
-          </Button>
+          <Button disabled>Telling Stellar…</Button>
         ) : (
           <>
             <div className="grid grid-cols-3 gap-2">
@@ -123,9 +121,9 @@ export function PracticeControls({ p, run, place, asShop = false }: { p: Preorde
 
   if (p.status === "Paid" || p.status === "Refunded") {
     return (
-      <Practice selling={selling} over title="That’s it. Try another ending?">
+      <Practice selling={selling} over title="That’s it. It ran on Stellar, start to finish">
         <ButtonLink href={mine ? "/sell?practice" : `/try?item=${Math.max(0, GOODS.findIndex((g) => g.item === p.terms.item))}`}>
-          Start again
+          Try another ending
         </ButtonLink>
         <Link href={mine ? "/try" : "/sell?practice"} className={quietLink}>
           {mine ? "Try buying" : "Open one as the shop"}
@@ -143,7 +141,26 @@ export function PracticeControls({ p, run, place, asShop = false }: { p: Preorde
     group.sure &&
     !group.places.includes(place ?? 0) &&
     !group.places.includes(run.playing ?? 0);
-  if (!canStandIn) return null;
+  if (!canStandIn) {
+    // Nothing to press while the clock runs, or once they've answered.
+    if (p.status === "Asking" && group.places.includes(run.playing ?? place ?? 0) && run.said[p.batches] === undefined) return null;
+    return (
+      <Practice selling={selling} over title="While you wait">
+        <p className="text-[15px] font-normal text-soft">
+          Buyers get 90 seconds here, and days in real life. A clear result takes about 3 minutes. A close one asks more
+          buyers, so about 8.
+        </p>
+        <div className="flex flex-wrap gap-x-5">
+          <a href="/watch" target="_blank" className={quietLink}>
+            Watch one that’s finished
+          </a>
+          <a href="/cheat" target="_blank" className={quietLink}>
+            Try to cheat it
+          </a>
+        </div>
+      </Practice>
+    );
+  }
   return (
     <Practice selling={selling} title="You weren’t one of the nine. See what they see?">
       <Button onClick={() => saveRun(p.id, { playing: group.places[4] })}>
@@ -175,8 +192,9 @@ export function Sides({ shop, change }: { shop: boolean; change: (shop: boolean)
 /** What this side would just have been sent. The same words our server sends for a real one. */
 export function Buzz({ p, run, shop, place }: { p: Preorder; run: Run; shop: boolean; place: number | null }) {
   const now = clock();
-  if (!shop && !place) return null;
-  const asked = p.status === "Asking" && !!place && p.asked.includes(place) && now < Number(p.closes);
+  const group = useGroup(p);
+  const asked =
+    p.status === "Asking" && !!place && group.sure && group.places.includes(place) && run.said[p.batches] === undefined && now < Number(p.closes);
   const due = shop
     ? forShop(p, now)
     : asked
@@ -184,7 +202,7 @@ export function Buzz({ p, run, shop, place }: { p: Preorder; run: Run; shop: boo
       : p.status === "Open" && run.sent?.[YOU]
         ? onItsWay(p, now)
         : forBuyers(p, now);
-  if (!due) return null;
+  if ((!shop && !place) || !due) return null;
   const { title } = due.write();
   return (
     <p className="mx-6 mt-2.5 flex items-center gap-2.5 rounded-[14px] bg-sun px-3.5 py-2.5 text-[15px] leading-tight">

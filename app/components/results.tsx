@@ -114,7 +114,7 @@ export function Counting({
       <h1 className="text-[32px]">Opening the answers</h1>
       <Rule p={p} />
       <p>
-        {stuck ? `This usually takes seconds. Any that won’t open are left out after ${when(last)}. ${LATE}` : late < 20 ? "A few seconds." : `This is taking longer than usual. ${LATE}`}
+        {stuck ? `This usually takes seconds. Any that won’t open are left out after ${when(last)}. ${LATE}` : late < 20 ? "About 15 seconds." : `This is taking longer than usual. ${LATE}`}
       </p>
       <Board p={p} you={you} />
     </Screen>
