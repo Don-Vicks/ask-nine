@@ -11,10 +11,17 @@ import { fromHex, toHex } from "./bytes";
 import { addressOf, Chain, ContractError, type Person } from "./chain";
 import { DOLLAR, Market, type Terms, type Preorder } from "./market";
 import { now as clock } from "./clock";
+import { dates, forReal, PRACTICE_ANSWER_SECS } from "./dates";
+import { beforeOpening, inDoubt, type LastTry, openedSince, paymentIs, tookNothing, unnoticed } from "./landed";
 import network from "./network.json";
-import { type Opening, save, type Saved, saved, saveRun, sending, settled, STORIES, useSaved } from "./saved";
+import { nextStep } from "./next";
+import { type Opening, save, saved, saveRun, sending, settled, STORIES, useSaved } from "./saved";
 import { nudge } from "./shop";
 import { keepWarnings, type Trail, traceSeller } from "./trail";
+
+export { dates, PRACTICE_ANSWER_SECS } from "./dates";
+export { mustChoose } from "./next";
+export { sorry } from "./sorry";
 
 let one: Market | null = null;
 export const market = () => (one ??= new Market(new Chain(network, saved().payer)));
@@ -65,7 +72,7 @@ export function useRecord(p: Preorder) {
     queryFn: async () => {
       const ids = await market().sales(seller);
       const all = await Promise.all(ids.filter((id) => id !== p.id).map((id) => market().preorder(id)));
-      const others = all.filter((o) => !!o && o.terms.answer_secs > PRACTICE_ANSWER_SECS) as Preorder[];
+      const others = all.filter((o) => !!o && forReal(o.terms)) as Preorder[];
       return { others, more: ids.length === PAGE };
     },
     staleTime: 60_000,
@@ -77,11 +84,6 @@ export function useRecord(p: Preorder) {
 export const useOrders = () => useMine("orders");
 /** What the person here is selling, newest first. */
 export const useSales = () => useMine("sales");
-
-/** Stellar won't take a payment after a minute, so by now one either landed or never will. */
-const LANDS_WITHIN = 90;
-/** Whether a payment sent then could still land. `looked` is when we last looked for their place. */
-const inDoubt = (sent: number | undefined, looked: number) => !!sent && looked / 1000 < sent + LANDS_WITHIN;
 
 export function usePlace(id: bigint, person: string | undefined, orders: number) {
   const sent = useSaved().paying[String(id)];
@@ -104,9 +106,7 @@ export function usePlace(id: bigint, person: string | undefined, orders: number)
 export function usePayment(id: bigint, person: string | undefined, orders: number) {
   const { data: place, dataUpdatedAt } = usePlace(id, person, orders);
   const sent = useSaved().paying[String(id)];
-  if (!sent || place) return null;
-  if (inDoubt(sent, dataUpdatedAt)) return "looking";
-  return Date.now() / 1000 - sent < 3600 ? "lost" : null;
+  return paymentIs(sent, place, dataUpdatedAt, Date.now());
 }
 
 /** Pays for a place, and keeps a note of it until it's known how that went. */
@@ -127,10 +127,6 @@ export async function payFor({ id, terms }: Preorder, me: Person) {
     clearInterval(timer);
   }
 }
-
-/** Whether it's certain no money moved. Error 7 means they already have a place. */
-const tookNothing = (e: unknown) =>
-  e instanceof ContractError ? e.code !== 7 : e instanceof DOMException || (e instanceof Error && /^(HostError|Stellar didn’t take it)/.test(e.message));
 
 /** Whether a place's refund has actually landed, not just been decided. */
 export const useRefunded = (p: Preorder, place: number | null) =>
@@ -185,9 +181,6 @@ export async function openMine(how: "passkey" | "browser", quick = false): Promi
   save({ me, quick });
   return me;
 }
-
-/** Whether they still have to choose how to open their account: they have none, or only one for practice. */
-export const mustChoose = ({ me, quick }: Pick<Saved, "me" | "quick">, practice: boolean) => !me || (quick && !practice);
 
 /** Makes the passkey, with the address its account is going to have inside. */
 async function begin(): Promise<Opening> {
@@ -272,18 +265,15 @@ const OPENING = `ask-nine:${network.market}:opening-preorder`;
  */
 export async function openOnce(me: Person, terms: Terms): Promise<{ id: bigint; before: Preorder | null }> {
   const recent = await market().sales(me.address);
-  const last = JSON.parse(localStorage.getItem(OPENING) ?? "null") as { me: string; after: string } | null;
-  if (last?.me === me.address) {
-    for (const id of recent.filter((id) => id > BigInt(last.after))) {
-      const p = await market().preorder(id);
-      if (p?.status === "Open" && !p.orders && p.terms.answer_secs > BigInt(PRACTICE_ANSWER_SECS)) {
-        localStorage.removeItem(OPENING);
-        return { id, before: p };
-      }
+  const last = JSON.parse(localStorage.getItem(OPENING) ?? "null") as LastTry | null;
+  for (const id of openedSince(last, me.address, recent)) {
+    const p = await market().preorder(id);
+    if (unnoticed(p)) {
+      localStorage.removeItem(OPENING);
+      return { id, before: p };
     }
   }
-  const newest = recent.reduce((a, b) => (a > b ? a : b), 0n);
-  localStorage.setItem(OPENING, JSON.stringify({ me: me.address, after: String(newest) }));
+  localStorage.setItem(OPENING, JSON.stringify(beforeOpening(me.address, recent)));
   const { id } = await market()
     .create(me, terms)
     .catch((e) => {
@@ -292,20 +282,6 @@ export async function openOnce(me: Person, terms: Terms): Promise<{ id: bigint; 
     });
   localStorage.removeItem(OPENING);
   return { id, before: null };
-}
-
-const DAY = 86_400;
-/** Practice buyers get this long to answer. Real ones get days. */
-export const PRACTICE_ANSWER_SECS = 90;
-
-export function dates(orderDays: number, deliverDays: number, answerSecs: number) {
-  const now = clock();
-  return {
-    order_by: BigInt(now + orderDays * DAY),
-    deliver_by: BigInt(now + deliverDays * DAY),
-    grace: BigInt(14 * DAY),
-    answer_secs: BigInt(answerSecs),
-  };
 }
 
 /** What has to happen before someone can practise, in order. */
@@ -354,17 +330,18 @@ export function useAutopilot(p: Preorder | null | undefined, mine: number | null
       const { p, mine } = latest.current;
       if (!p) return false;
       const { me, runs } = saved();
-      const run = runs[String(p.id)]?.practice ? runs[String(p.id)] : null;
-      if (p.status === "Refunded") {
-        if (refunded || !(run || mine || p.terms.seller === me?.address)) return false;
+      const run = runs[String(p.id)];
+      const due = nextStep(p, { run, me: me?.address, mine, refunded });
+      if (!due) return false;
+      if (due === "refund") {
         refunded = (await market().refundNext(p, mine)) === 0;
         return !refunded;
       }
-      if (p.status === "Open" && run && p.orders < Math.min(run.fillTo, p.terms.places)) {
+      if (due === "fill") {
         await market().fill(p, run.fillTo);
         return true;
       }
-      if (p.status === "Asking" && run && !run.answered.includes(p.batches)) {
+      if (due === "answer") {
         await market().practiceReplies(p, STORIES[run.story].share, me ? [me.address] : []);
         saveRun(p.id, { answered: [...run.answered, p.batches] });
         return true;
@@ -392,22 +369,6 @@ export function useAutopilot(p: Preorder | null | undefined, mine: number | null
       stop = true;
     };
   }, [id, client]);
-}
-
-const SAID: Record<number, string> = {
-  5: "It’s not taking orders any more.",
-  6: "The last place just went.",
-  7: "You’ve already got a place.",
-  9: "It’s still taking orders.",
-  16: "Time’s up for answers.",
-};
-
-export function sorry(e: unknown) {
-  if (e instanceof ContractError) return SAID[e.code] ?? "That can’t be done right now. Try again.";
-  if (e instanceof DOMException) return "Your phone didn’t finish that. Try again.";
-  if (e instanceof Error && e.message.startsWith("HostError")) return "That can’t be done right now. Try again.";
-  if (e instanceof Error && !("isAxiosError" in e)) return e.message;
-  return "The connection dropped. Try again.";
 }
 
 /** Who bought each place, read straight from the contract. */
