@@ -66,7 +66,7 @@ Someone who doesn't answer is replaced by another buyer picked at random, for up
 
 **The jury is the buyers.** Escrow services hold money too, but with most of them a company decides who's right, one dispute at a time. Random juries on other blockchains draw outsiders, who stake a token and weigh evidence. Here the people asked are the ones who paid. Each knows if their own parcel came, so there's no evidence, no arbiter and no dispute to open: whenever a shop says it delivered, the question is asked.
 
-**The catch:** a buyer can gain by saying no, because a refund is worth more to them than the shop being paid. What limits it is that one lie changes nothing. It pays only if enough strangers tell the same lie, nobody knows beforehand who'll be asked, and nobody can see how the others answered. More orders make it harder. [How many liars it takes](docs/fake-buyers.md#when-buyers-lie).
+**The catch:** a buyer can gain by saying no, because a refund is worth more to them than the shop being paid. One lie alone changes nothing. It takes several, from people who agree beforehand or one person with several accounts, and nobody knows who'll be asked. More orders make it harder. [How many liars it takes](docs/fake-buyers.md#when-buyers-lie).
 
 Two things on Stellar make that hold up:
 
@@ -91,7 +91,7 @@ There's no admin key and no way to upgrade the contract.
 |---|---|
 | The live contract has the hash saved in this repo, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (under a minute, reads only) |
 | The contracts do what's described | `stellar contract build && cargo test`: 60 tests. One plays 80 made-up preorders and accounts for every dollar |
-| 39 ways to cheat are each covered by a test | `cd app && npm run attacks`. 27 are refused, 6 flagged to buyers, 6 limited some other way. [Each one, and the cheats nothing stops](attacks) |
+| 39 ways to cheat are each covered by a test | `cd app && npm run attacks` (needs Rust). 27 are refused, 6 flagged to buyers, 6 limited some other way. [Each one, and the cheats nothing stops](attacks) |
 | It works when every buyer is a separate account that signs its own order and answer (we ran all 20) | [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 accounts each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |
 | It works in a dollar we didn't make | [#215](https://asknine.vercel.app/p/215): 20 accounts of ours paid $50 each in Circle's test USDC, and the shop was paid. `npm run check testnet 215` works it out again, and `npm run dollars` plays another |
 

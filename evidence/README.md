@@ -1,6 +1,6 @@
 # Evidence
 
-What was checked, when, and what it found. Newest first. Every entry links to something you can open or run.
+What was checked, when, and what it found. Newest first. Most entries link to something you can open or run.
 
 ## 25 December 2026
 
@@ -186,7 +186,7 @@ The live site has moved back to testnet since, so these numbers open different p
 
 - The examples on the live site were a rain jacket. They're now an Ankara two-piece from Palmgrove Studio, a made-up Lagos label, to match who Ask Nine is for first. Same contract, same prices.
 - Preorders #34 (9 of 9 yes, paid), #32 (0 of 9, every buyer refunded $50), #33 (split, so 12 more were asked) and #31 (a shop ordering from itself: places 4, 5 and 6 of 9 flagged, the third through an account in between).
-- Testnet's three proof preorders weren't replayed. They still say rain jacket, and `npm run check` still works them out.
+- Testnet's three proof preorders weren't replayed. They said rain jacket, and `npm run check` still worked them out. It checks newer ones now.
 
 ### One of drand's sites was down
 
@@ -232,7 +232,7 @@ Entries below this one are from when the live site was on testnet, so their preo
 
 ### First real phone
 
-- A seller signed up with a fingerprint on a real phone and listed preorder #12 ("Wool Scarf") on the live site. No photo was added, so photo upload from a phone is still untested.
+- A seller signed up with a fingerprint on a real phone and listed preorder [#12](https://asknine.vercel.app/p/12) ("Wool Scarf") on the live site. No photo was added, so photo upload from a phone is still untested.
 
 ### The live site's database
 
