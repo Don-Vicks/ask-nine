@@ -2,7 +2,7 @@
 
 Each link is one transaction on testnet. All the accounts are ours: these show that the rules work, not that anybody has bought anything. The shop, Palmgrove Studio, is made up.
 
-`cd app && npm run check` looks up every transaction linked in these docs, then works the first two and the split one out again from what's on Stellar: the drand numbers, the picks and the sealed answers. It takes about 20 seconds and changes nothing.
+`cd app && npm run check` looks up every transaction linked in these docs, then works the first two and the split one out again from what's on Stellar: the drand numbers, the picks and the sealed answers. It takes under a minute and changes nothing.
 
 ## 20 buyers, 20 accounts
 
@@ -18,6 +18,10 @@ Played on 25 December 2026 with `npm run crowd` and `npm run crowd none`. Every 
 | Answers opened once asking closed, each matched to its hash | [tx](https://stellar.expert/explorer/testnet/tx/caed4540a42ad862c9295f8ed27a91f2a492f75b68979cfe7b2f0de5673971ac) | [tx](https://stellar.expert/explorer/testnet/tx/73410027a7d9e15ea3914caec3d66000943535f3ff9c3f4649c4cf49c36680c8) |
 | Counted | [8 yes, 1 no: paid $700, bond back](https://stellar.expert/explorer/testnet/tx/65bafba039ddfb2f1145310c73b5ba1747a705a8df70cac493bd716af9c38527) | [0 yes, 9 no: refund set at $50 each](https://stellar.expert/explorer/testnet/tx/93ff24bc4ab9419f00f55756afb0e2c509557da0e542a970a8f9e271ae01d167) |
 | All 20 refunds sent, $35 held + $15 bond each | — | [tx](https://stellar.expert/explorer/testnet/tx/dab24735a6fb5fd63d1b88f89e48e203bb2c661315b0bf3880483a34887b5341) |
+
+## An order from a real phone
+
+On 25 December 2026 we ordered from [#198](https://asknine.vercel.app/p/198) on a real phone. [This is the payment](https://stellar.expert/explorer/testnet/tx/16044ac80c43e198459cb44c481b23a9da6906bef9c259058eaf00392ec403b0). To make an account like that, open [asknine.vercel.app/me](https://asknine.vercel.app/me) and use your fingerprint or face, then tap **See it on Stellar**: the account is a contract, and its only key is your passkey.
 
 ## One practice contract plays the buyers
 
@@ -38,4 +42,4 @@ These three came first, on 23 December, with `npm run play`. One contract acts f
 | Counted | [paid, bond back](https://stellar.expert/explorer/testnet/tx/60f9a01b19d6f44ecf41a2a884ccde9d4949d67b03aa12c0a6275d0245e1730f) | [refund set: $50 each](https://stellar.expert/explorer/testnet/tx/4d9fce37838570d28cb93783b774aa320907e80f716c7b244d80c3e79f303829) | [paid, bond back](https://stellar.expert/explorer/testnet/tx/be609b38c1e15a94b7e55829398d37d77de71acb48dd3e16fb5a283cf062f420) |
 | Refunds sent, $50 a buyer: $35 held + $15 bond | — | [tx](https://stellar.expert/explorer/testnet/tx/a6fd7dd88271626b49c22b45e02c2e42dfc37927631ed89119f968c3de9616c5) | — |
 
-Network fees for a whole 20-order preorder, from opening to the last payment, came to about 5 XLM on testnet when one contract plays the buyers, and about 7 XLM, around $0.80, with 20 separate accounts. That doesn't count opening the accounts. The app's throwaway accounts pay them now. With real money the site would pay them out of its fee.
+Network fees for a whole 20-order preorder, from opening to the last payment, came to about 5 XLM on testnet, around $0.60, whether one contract plays the buyers or 20 separate accounts do. Opening the 21 accounts and handing out practice money took it to about 6. The app's throwaway accounts pay them now. With real money the site would pay them out of its fee.

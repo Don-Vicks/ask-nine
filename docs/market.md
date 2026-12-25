@@ -16,7 +16,7 @@ Who it doesn't suit: one-off tailoring and furniture, which never reach 20 order
 
 Over half of Nigerian small businesses surveyed by the GSMA sell only through Facebook, Instagram and WhatsApp ([GSMA, October 2023](https://www.gsma.com/mobilefordevelopment/resources/webinar-e-commerce-in-nigeria-unleashing-the-opportunity-for-msmes/)). Both ways of paying fail them today:
 
-- **Pay first, and buyers get burned.** Fact-checkers at Dubawa found vendors who take full payment, then block the buyer. Nigeria had the most posts on X about such marketplace scams, and Instagram was the main channel ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)). In November 2026 Lagos's consumer agency told residents they can report tailors who collect clothes to sew and don't deliver them as agreed. That was about customers' own cloth, not prepaid orders ([MSME Africa, November 2026](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)).
+- **Pay first, and buyers get burned.** Fact-checkers at Dubawa found vendors who take full payment, then block the buyer. Nigeria had the most posts on X about such marketplace scams, and Instagram was the platform those Nigerian posts named most ([Dubawa, August 2025](https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/)). In November 2026 Lagos's consumer agency told residents they can report tailors who collect clothes to sew and don't deliver them as agreed. That was about customers' own cloth, not prepaid orders ([MSME Africa, November 2026](https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/)).
 - **Pay on delivery, and sellers get burned.** At a Lagos Business School forum, Konga's COO said pay-on-delivery doesn't work in Nigeria, because buyers may not have the money on the day ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)). Yet that is what a zonal official of the federal consumer regulator, the FCCPC, advised buyers to prefer ([Guardian Nigeria](https://guardian.ng/?p=2952171)): a made-to-order shop can't afford to work that way.
 
 Ask Nine is the middle: every order is paid for before the seller makes anything, and the buyers as a group decide whether the seller gets the rest. Buyers can't back out while the shop sews. We haven't run it with a real shop yet.
@@ -31,7 +31,7 @@ Buyers pay in a dollar token on Stellar. On the test network the app gives out p
 
 ## How it would make money
 
-Not built yet. The plan is a small fee on the money released to the shop, around 1.5%, and nothing on refunds, so Ask Nine only earns when buyers say their orders came. On 20 pieces at $50, $700 is released and the fee is $10.50. Stellar's own fees come out of that: running the whole preorder took about 5 to 7 XLM on the test network.
+Not built yet. The plan is a small fee on the money released to the shop, around 1.5%, and nothing on refunds, so Ask Nine only earns when buyers say their orders came. On 20 pieces at $50, $700 is released and the fee is $10.50. Stellar's own fees come out of that: running the whole preorder took about 5 XLM, around $0.60, on the test network.
 
 ## What makes it hard for small shops
 
