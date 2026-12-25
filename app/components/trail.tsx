@@ -37,12 +37,13 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
         {trail.behind ? (
           <span aria-hidden className="mx-1 mt-1.5 size-2 shrink-0 animate-pulse rounded-full bg-line" />
         ) : (
-          <Icon name="tick" size={17} weight={3} className="mt-0.5 text-yes" />
+          <Icon name="look" size={17} className="mt-0.5" />
         )}
         <span>
           We looked for the shop’s own money behind {these} and found none. We can follow it up to {trail.depth} payments
           away, and back {trail.kept ? `to ${day(trail.since)}` : "7 days"}.
-          {trail.behind && " We’re still reading the newest ones."}
+          {trail.behind && " We’re still reading the newest ones."} It could still have paid for some another way, such
+          as from a second wallet.
         </span>
       </p>
     );
