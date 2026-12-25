@@ -220,6 +220,17 @@ export default function Landing() {
                 Try to cheat it yourself
               </Link>
             </Question>
+            <Question ask="What if buyers lie?">
+              <p>
+                They could say it never came, to get money back and keep the clothes. A few can’t change the result,
+                because nobody chooses who’s asked. In a preorder of 20 where everyone answers, the shop is always paid if
+                five lie, and usually isn’t if seven do. When half the others stay silent, five are enough. So answer if
+                you’re asked.
+              </p>
+              <Link href="/cheat" className={more}>
+                See how many it takes
+              </Link>
+            </Question>
             <Question ask="Who picks the nine?">
               <p>Nobody does. A public random number picks them, and anyone can check it.</p>
               <Link href="/draw" className={more}>

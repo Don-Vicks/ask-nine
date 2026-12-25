@@ -184,6 +184,15 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
             Money of your own that you can put up, as much as you take up front. You get it back when you’re paid. If
             buyers are refunded, it goes to them. It’s your choice, and buyers see which you chose.
           </Fact>
+          <Fact ask="Does the bond leave me money for fabric?">
+            Not extra. On 20 pieces at $50 you put up $300, then get $300 when the 20th person orders. If you need your
+            buyers’ money to buy the fabric, don’t put one up. Your buyers then risk the part you take first.
+          </Fact>
+          <Fact ask="What if buyers lie and say it never came?">
+            A few can’t change the result, because who’s asked is random. With 20 orders and everyone answering, you’re
+            always paid if five lie, but usually not if seven do. If half the others stay silent, five are enough. So
+            remind everyone to answer. One person can also order from several accounts.
+          </Fact>
           <Fact ask="What if a buyer has a problem?">
             Add your WhatsApp or Instagram, and every buyer gets a button to message you. If one parcel goes missing,
             it’s for you and that buyer to sort out.
@@ -194,7 +203,7 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
           </Fact>
           <Fact ask="Why seven answers?">
             It takes at least 7 of the buyers who are asked to answer, or they’re all refunded. So there’s a button to remind
-            everyone who ordered, because you won’t know who was picked.
+            everyone who ordered, because we don’t show you who was picked.
           </Fact>
           <Fact ask="What does it cost?">
             Nothing while we’re testing. Later we plan to take 1.5% of what’s released to the shop, and nothing when
