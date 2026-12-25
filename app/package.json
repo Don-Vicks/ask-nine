@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test --experimental-strip-types \"lib/**/*.test.ts\"",
+    "test": "node --test --experimental-strip-types \"lib/**/*.test.ts\" \"app/**/*.test.ts\"",
     "types": "tsc --noEmit",
     "deploy": "node --experimental-strip-types scripts/deploy.ts",
     "play": "node --experimental-strip-types scripts/play.ts",

@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { PRACTICE_ANSWER_SECS } from "../../lib/dates.ts";
+import { DOLLAR, type Preorder, type Terms } from "../../lib/market.ts";
+import { fromNaira } from "../../lib/naira.ts";
+import type { Listing } from "../../lib/shop.ts";
+import { ASKED, check, copyOf, EMPTY, type Form, PRACTICE, priceOf, sameDeal, termsOf } from "./form.ts";
+
+/** One with nothing wrong, for a real shop. */
+const good: Form = {
+  ...EMPTY, item: "Ankara two-piece", shop: "Palmgrove", photo: "data:image/jpeg;base64,AA", price: "45,000",
+  delivers: { included: true, note: "" }, contact: "@palmgrove", bonded: "no",
+};
+/** The things that are wrong once that's changed. */
+const wrongs = (change: Partial<Form>, details = true) => {
+  const wrong = check({ ...good, ...change }, details);
+  return ASKED.filter((k) => wrong[k]);
+};
+const price = (typed: string, currency: Form["currency"] = "$") => priceOf({ ...EMPTY, price: typed, currency });
+
+test("a price is only read when there's one way to read it", () => {
+  assert.equal(price("49.99"), 499_900_000n);
+  assert.equal(price("$1,250"), 1250n * DOLLAR);
+  assert.equal(price("45,000", "₦"), fromNaira(45_000));
+  assert.equal(price("NGN 45 000", "₦"), fromNaira(45_000));
+  // The sign of the other money, commas in odd places, and part of a cent.
+  for (const typed of ["₦45,000", "45,00", "4,5000", "1.999", "-5", "fifty", ""]) assert.equal(price(typed), 0n, typed);
+  assert.equal(price("$45,000", "₦"), 0n);
+});
+
+test("a real shop starts at 40 places and needs 20 to sell. Practice stays at 20", () => {
+  assert.deepEqual([EMPTY.places, EMPTY.minimum], ["40", "20"]);
+  assert.deepEqual([PRACTICE.places, PRACTICE.minimum], ["20", "20"]);
+  assert.deepEqual(wrongs({}), []);
+  // Practice is filled in already, so there's nothing to fix before trying it.
+  assert.deepEqual(check(PRACTICE, false), {});
+});
+
+test("an empty form asks for everything a shop has to say, and only that", () => {
+  const asked = (details: boolean) => ASKED.filter((k) => check(EMPTY, details)[k]);
+  assert.deepEqual(asked(true), ["item", "shop", "photo", "price", "delivers", "contact", "bonded"]);
+  // With nowhere to keep them, a shop can still open one.
+  assert.deepEqual(asked(false), ["item", "shop", "price", "bonded"]);
+});
+
+test("the numbers stay inside what the contract takes", () => {
+  assert.deepEqual(wrongs({ places: "19" }), ["places"]);
+  assert.deepEqual(wrongs({ places: "201" }), ["places"]);
+  assert.deepEqual(wrongs({ places: "30", minimum: "31" }), ["minimum"]);
+  assert.deepEqual(wrongs({ share: "50" }), ["share"]);
+  assert.deepEqual(wrongs({ orderDays: "90" }), ["orderDays"]);
+  // Counted from today, so it has to be after orders close.
+  assert.deepEqual(wrongs({ orderDays: "14", deliverDays: "14" }), ["deliverDays"]);
+  assert.deepEqual(wrongs({ answerDays: "0" }), ["answerDays"]);
+  assert.deepEqual(wrongs({ currency: "$", price: "0.99" }), ["price"]);
+  assert.deepEqual(wrongs({ currency: "$", price: "10,000.01" }), ["price"]);
+  // Only 17 characters, but too many bytes for the contract.
+  assert.deepEqual(wrongs({ item: "👗".repeat(17) }), ["item"]);
+});
+
+test("a bond is chosen, never assumed, and has a limit", () => {
+  assert.deepEqual(wrongs({ bonded: "" }), ["bonded"]);
+  // Nothing is paid up front, so there's nothing for a bond to cover.
+  assert.deepEqual(wrongs({ bonded: "", share: "0" }), []);
+  const dear: Partial<Form> = { currency: "$", price: "1,000", share: "30", places: "40" };
+  assert.deepEqual(wrongs({ ...dear, bonded: "yes" }), ["share"]);
+  assert.deepEqual(wrongs({ ...dear, bonded: "no" }), []);
+});
+
+test("what's wrong with the delivery note counts only when there's somewhere to keep it", () => {
+  assert.equal(check(good, true, "Say roughly how much.").deliversNote, "Say roughly how much.");
+  assert.equal(check(good, false, "Say roughly how much.").deliversNote, undefined);
+});
+
+test("nothing typed into a number stops the page", () => {
+  for (const typed of ["30.5", "1e999", "-1", "abc", "", "0"]) {
+    const form = { ...EMPTY, price: "49.99", bonded: "yes" as const, share: typed, places: typed, minimum: typed, orderDays: typed, deliverDays: typed, answerDays: typed };
+    assert.ok(check(form, false).places, typed);
+    assert.equal(termsOf(form, false).upfront, 0n, typed);
+  }
+  // Zero is a number, so the range is more use.
+  assert.match(check({ ...EMPTY, price: "0" }, false).price!, /^From /);
+});
+
+test("the terms it opens with", () => {
+  const terms = termsOf({ ...good, item: " Print shirt ", currency: "$", price: "49.99", bonded: "yes" }, false);
+  assert.equal(terms.item, "Print shirt");
+  assert.equal(terms.price, 499_900_000n);
+  // 30% is $14.997. It's rounded down to a whole cent, and the bond matches it.
+  assert.equal(terms.upfront, 149_900_000n);
+  assert.equal(terms.bond, terms.upfront);
+  assert.equal(terms.deliver_by - terms.order_by, 28n * 86_400n);
+  assert.equal(terms.answer_secs, 3n * 86_400n);
+  assert.equal(termsOf(good, false).bond, 0n);
+  assert.equal(termsOf(PRACTICE, true).answer_secs, BigInt(PRACTICE_ANSWER_SECS));
+});
+
+test("opening again a minute later is the same deal, and a new price or date isn't", () => {
+  const first = { ...termsOf(good, false), seller: "shop", token: "dollar" } as Terms;
+  const later = { ...first, order_by: first.order_by + 60n, deliver_by: first.deliver_by + 60n };
+  assert.equal(sameDeal(first, later), true);
+  assert.equal(sameDeal(first, { ...later, price: first.price + 1n }), false);
+  assert.equal(sameDeal(first, { ...later, places: 20 }), false);
+  assert.equal(sameDeal(first, { ...later, deliver_by: first.deliver_by + 86_400n }), false);
+});
+
+test("a copy of an old preorder has its terms, but not its photo or dates", () => {
+  const terms = { ...termsOf({ ...good, currency: "$", price: "50", places: "60", minimum: "25", bonded: "yes" }, false), seller: "shop", token: "dollar" };
+  const old = { id: 7n, terms } as Preorder;
+  const said: Listing = { description: "Lined", photo: true, sizes: ["S", "M"], contact: "@palmgrove", guide: "", delivery: { included: false, note: "₦3,000" } };
+  const copy = copyOf(old, said);
+  assert.deepEqual(
+    [copy.again, copy.price, copy.places, copy.minimum, copy.deliverDays, copy.share, copy.bonded, copy.sizes],
+    ["7", "50", "60", "25", "42", "30", "yes", "S, M"],
+  );
+  assert.equal("photo" in copy, false);
+  assert.deepEqual(wrongs({ ...copy, photo: good.photo }), []);
+  // When its details can't be read, what's in the form already stays.
+  assert.equal("sizes" in copyOf(old, null), false);
+});
