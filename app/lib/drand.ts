@@ -4,7 +4,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { fromHex, text, toHex, uint } from "./bytes.ts";
 
 const CHAIN = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971";
-const HOSTS = ["https://api.drand.sh", "https://api2.drand.sh", "https://drand.cloudflare.com"];
+const HOSTS = ["https://api.drand.sh", "https://api3.drand.sh", "https://drand.cloudflare.com"];
 const GENESIS = 1692803367;
 const PERIOD = 3;
 const DST = "BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_NUL_";
