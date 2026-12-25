@@ -105,7 +105,10 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
       </div>
       <div>
         <p className="text-soft">
-          {t.item}, by {t.shop}
+          {t.item}, by {t.shop} ·{" "}
+          <Link href="/draw" className="whitespace-nowrap font-semibold text-ink underline">
+            Check another
+          </Link>
         </p>
         <h1 className="mb-6 mt-2 text-[40px] sm:text-[50px]">{headline}</h1>
         {work.isFetching && <p className="pb-4 text-xl font-semibold">Your browser is checking it now…</p>}
@@ -121,7 +124,7 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
         <ul>
           {!over && p.orders > 0 && (
             <Check ok={held.data === undefined ? null : held.data >= all} title="The money is held">
-              {locked} from {p.orders} buyers, held on Stellar by the rules and nobody else.{" "}
+              {locked} in practice money from {p.orders} {p.orders === 1 ? "buyer" : "buyers"}, held on Stellar by the rules and nobody else.{" "}
               {held.data !== undefined && `The contract is holding ${dollars(held.data)} for every preorder together. `}
               <Out href={explorer}>See the contract</Out>
             </Check>
@@ -153,7 +156,7 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
           )}
           {p.status === "Paid" && (
             <Check ok={null} title="The shop is paid">
-              The contract says {locked} went to the shop. Your browser didn’t check that payment.{" "}
+              The contract says {locked} in practice money went to the shop. Your browser didn’t check that payment.{" "}
               <Out href={explorer}>Look on Stellar</Out>
             </Check>
           )}

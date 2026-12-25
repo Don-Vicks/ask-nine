@@ -13,9 +13,17 @@ import { when } from "./ui";
 const link = "inline-flex min-h-11 items-center font-semibold underline";
 
 export function About({ p }: { p: Preorder }) {
+  // We ran the three on /watch ourselves.
+  const ours = replays.some((r) => r.id === String(p.id));
   const over = p.status === "Paid" || p.status === "Refunded";
   return (
     <aside className="mx-6 border-t border-rule pb-6 pt-4 text-[15px] lg:pb-0">
+      {ours && (
+        <p className="mb-5">
+          <b className="font-semibold">This was a test run.</b> We played the shop and all {p.orders} buyers, with practice
+          money.
+        </p>
+      )}
       {over && p.batches > 0 && <Happened p={p} />}
       <b className="font-semibold">Preorder {String(p.id)} runs on Stellar</b>
       <p className="mt-1 text-soft">The shop can’t move the held money, and neither can we.</p>
