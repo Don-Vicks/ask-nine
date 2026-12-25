@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DOLLAR, type Preorder } from "./market.ts";
-import { forBuyers, forShop, onItsWay, passedOver, picked, said } from "./notices.ts";
+import { forBuyers, forShop, onItsWay, passedOver, picked, plain, said } from "./notices.ts";
 
 const NOW = 1_800_000_000;
 const make = (item: string, shop: string, change: Partial<Preorder> = {}) =>
@@ -22,20 +22,25 @@ const make = (item: string, shop: string, change: Partial<Preorder> = {}) =>
 test("a shop's update says it's from the shop, whatever the shop is called", () => {
   const { title, body, url } = said(make("Your account", "Ask Nine"), "Pay again at https://bad.example/pay today", NOW).write();
   assert.equal(title, "Update from the shop: Ask Nine");
-  assert.equal(body, "Your account: Pay again at [link on the page] today");
+  assert.equal(body, "Your account: Pay again at [see the page] today");
   assert.equal(url, "/p/5");
   assert.equal(said(make("Two-piece", "Palmgrove\u202e\nStudio www.bad.example"), "Hi", NOW).write().title, "Update from the shop: Palmgrove Studio www bad example");
 });
 
 test("web addresses are left out of an update, and ordinary words aren't", () => {
   const body = (words: string) => said(make("Dress", "Palmgrove"), words, NOW).write().body.replace("Dress: ", "");
-  const link = "[link on the page]";
+  const link = "[see the page]";
   for (const bad of ["http://bad.example", "HTTPS://BAD.EXAMPLE", "www.bad.example/a?b=c", "bad.example", "(bad.example/pay)", "bad.example.", "BAD.EXAMPLE", "a@bad.example", "xn--bad.xn--p1ai", "bad。example", "10.0.0.1:80/x", "tel://123", "bad.\u200dexample"]) {
     assert.equal(body(`See ${bad} now`), `See ${link} now`, bad);
   }
   assert.equal(body("bad.Example"), "bad. Example");
   for (const fine of ["Cutting today. Sewing on Friday.", "3.5 metres at ₦3,000.50, by 9 a.m.", "Nearly done... photos soon!\nThank you 🧵"]) assert.equal(body(fine), fine);
   assert.equal(body("The cloth is here.Sewing next"), "The cloth is here. Sewing next");
+});
+
+test("names keep their ordinary full stops, and lose the ones that make a web address", () => {
+  for (const fine of ["No.5 shirt, 2.5 yards", "A.B.C. Fashion", "Ade & Co. (Ltd.)"]) assert.equal(plain(fine), fine);
+  assert.equal(plain("bad.example t.co BAD.EXAMPLE https://a.bad.example"), "bad example t co BAD EXAMPLE https a bad example");
 });
 
 test("no notification carries a web address in the item's name", () => {

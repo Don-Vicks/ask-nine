@@ -8,15 +8,16 @@ export type Notice = { title: string; body: string; url: string; /** A newer one
 /** `once` is what it's remembered by, so nobody hears the same thing twice. */
 export type Due = { once: string; write: (zone?: string) => Notice };
 
-/** Sellers choose these names, so they can't be allowed to turn into links. */
-export const plain = (name: string) => name.replace(/[\p{C}\s]+/gu, " ").replace(/:\/\/|\.(?=\S)/g, " ").trim();
+/** Sellers choose these names, so they can't be allowed to turn into links. "No.5" and "A.B.C." can't. */
+export const plain = (name: string) =>
+  name.replace(/[\p{C}\s]+/gu, " ").replace(/:\/\/|\.(?=[\p{L}-])(?!\p{L}(?![\p{L}\p{N}-]))/gu, " ").trim();
 
 /** Anything with "://", "www." at the start, or that ends like a site's name, with or without a page after it. */
 const ADDRESS = /:\/\/|^\W*www[.。．｡]|[\p{L}\d-][.。．｡](xn--[\w-]+|\p{Ll}{2,}|\p{Lu}{2,})(?!\p{L})|\d+(\.\d+){3}/u;
 /** A shop's own words with the web addresses left out. They're still there to read on the page. */
 const withoutLinks = (words: string) =>
   words
-    .replace(/\S+/g, (part) => (ADDRESS.test(part.replace(/\p{C}/gu, "")) ? "[link on the page]" : part))
+    .replace(/\S+/g, (part) => (ADDRESS.test(part.replace(/\p{C}/gu, "")) ? "[see the page]" : part))
     // Whatever's left is a sentence with no space after it, or an address in disguise.
     .replace(/([.。．｡])(?=\p{C}|\p{L}[\p{L}\p{C}])/gu, "$1 ");
 
