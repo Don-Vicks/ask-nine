@@ -34,29 +34,102 @@ export function isDue({ status, terms: t, orders, round, closes }: Preorder, now
   return status === "Open" && secs > Number(orders >= t.minimum ? t.deliver_by + t.grace : t.order_by);
 }
 
+/** What buyers have in it that hasn't been paid out. */
+function held({ status, terms: t, orders, refund }: Preorder) {
+  if (status === "Paid") return 0n;
+  if (status === "Refunded") return refund * BigInt(orders);
+  return (orders >= t.minimum ? t.price - t.upfront : t.price) * BigInt(orders);
+}
+
+/** The regular check comes every 12 hours, and can be up to an hour late. */
+const NEXT_CHECK = 13 * 3600;
+
 /**
- * Which of these the regular check should look at, the ones that can't wait first: being asked or
- * drawn, then ones with somebody's money in, then empty ones to close. An empty one that's still
- * taking orders has nothing to do and nobody to tell, so it's left out. Anyone can open those.
+ * Which of these the regular check should look at, and in what order, so that a shop can't hide one
+ * behind a crowd of others:
+ *
+ * 1. Ones with sealed answers to open, before they're dropped. The fewest checks left comes first. Of
+ *    those that won't see another check, it takes the most money and the next in `ids` in turn: a crowd
+ *    can be made to end a little sooner or to hold more, but not to win every shuffle too.
+ * 2. Others with a step due, the most money first.
+ * 3. Ones that couldn't be read, or there wasn't time to. They may have a step due.
+ * 4. Ones with nothing to do but tell people things.
+ * 5. Empty ones to close. Nobody's waiting for those.
+ *
+ * An empty one that's still taking orders has nothing to do and nobody to tell, so it's left out.
+ * Anyone can open those.
  */
 export async function worthALook({ market }: { market: Pick<Market, "preorder"> }, ids: bigint[], until: number, now = clock) {
   const AT_ONCE = 10;
-  const found: { id: bigint; turn: number }[] = [];
+  type Found = { id: bigint; turn: number; checks?: number; money?: bigint };
+  const found: Found[] = [];
   let i = 0;
   for (; i < ids.length && now() < until; i += AT_ONCE) {
     await Promise.all(
       ids.slice(i, i + AT_ONCE).map(async (id) => {
         const p = await market.preorder(id).catch(() => "no answer" as const);
         if (!p) return;
-        if (p === "no answer") found.push({ id, turn: 1 });
-        else if (p.status === "Asking" || p.status === "Drawing") found.push({ id, turn: 0 });
-        else if (p.orders) found.push({ id, turn: 1 });
-        else if (p.status !== "Open" || isDue(p, now())) found.push({ id, turn: 2 });
+        if (p === "no answer") return found.push({ id, turn: 3 });
+        const due = isDue(p, now());
+        if (!p.orders) return (due || p.status !== "Open") && found.push({ id, turn: 5 });
+        const money = held(p);
+        if (due && p.status === "Asking" && p.sealed) {
+          const left = Number(p.closes + p.terms.answer_secs) - now();
+          return found.push({ id, turn: 1, checks: Math.max(0, Math.floor(left / NEXT_CHECK)), money });
+        }
+        // Refunds still have to be sent.
+        found.push({ id, turn: due || p.status === "Refunded" ? 2 : 4, money });
       }),
     );
   }
-  // Any there wasn't time to read go last, instead of waiting for the next check.
-  return [...found.sort((a, b) => a.turn - b.turn).map(({ id }) => id), ...ids.slice(i)];
+  found.push(...ids.slice(i).map((id) => ({ id, turn: 3 })));
+  const most = (a = 0n, b = 0n) => (a === b ? 0 : a > b ? -1 : 1);
+  found.sort((a, b) => a.turn - b.turn || (a.checks ?? 0) - (b.checks ?? 0) || most(a.money, b.money));
+  const last = found.filter((f) => f.turn === 1 && !f.checks);
+  const place = new Map(ids.map((id, i) => [id, i]));
+  const shuffled = last.toSorted((a, b) => place.get(a.id)! - place.get(b.id)!);
+  // A Set keeps the first of each, so this is one from each list in turn.
+  return [...new Set([...last.flatMap((f, n) => [f, shuffled[n]]), ...found])].map(({ id }) => id);
+}
+
+/**
+ * Follows all of these, a few at a time, in the order they're given. One that has to wait, for its
+ * draw or because Stellar said no, lets others have a go. It keeps its place, so it's next once it's
+ * done waiting: it may not get another check. Says how many it got to.
+ */
+export async function followAll(server: Server, ids: bigint[], until: number, { now = clock, wait = pause, atOnce = 5 } = {}) {
+  const line = new Map<number, () => void>();
+  let [busy, looked] = [0, 0];
+  const start = async (place: number) => {
+    if (busy < atOnce) busy += 1;
+    else await new Promise<void>((go) => line.set(place, go));
+  };
+  const stop = () => {
+    if (!line.size) return (busy -= 1);
+    const first = Math.min(...line.keys());
+    line.get(first)!();
+    line.delete(first);
+  };
+  await Promise.all(
+    ids.map(async (id, place) => {
+      const step = async (secs: number) => {
+        stop();
+        await wait(secs);
+        await start(place);
+      };
+      await start(place);
+      try {
+        if (now() >= until) return;
+        looked += 1;
+        await follow(server, id, until, { now, wait: step });
+      } catch (e) {
+        console.error(`Following ${id} stopped: ${(e as Error).name}`);
+      } finally {
+        stop();
+      }
+    }),
+  );
+  return looked;
 }
 
 /**

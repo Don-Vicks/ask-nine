@@ -3,9 +3,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { timeOf } from "../drand.ts";
 import { DOLLAR, type Preorder } from "../market.ts";
 import { forBuyers, forShop } from "../notices.ts";
-import { alreadyKnows, findNew, follow, type Server, worthALook } from "./follow.ts";
+import { alreadyKnows, findNew, follow, followAll, type Server, worthALook } from "./follow.ts";
 import type { Letter } from "./mail.ts";
 import { Secrets } from "./secrets.ts";
 import type { Notice } from "../notices.ts";
@@ -356,6 +357,8 @@ test("hundreds of idle preorders don't use up the one turn, and the one that's d
   add(403n, { status: "Asking", batches: 1, asked: [1], closes: BigInt(START - 1) });
   add(404n, { status: "Drawing", round: 1n });
   add(405n, { status: "Asking", batches: 1, asked: [1], closes: BigInt(START + 9000) });
+  // Its refunds are still to send.
+  add(406n, { status: "Refunded", orders: 20, refund: 35n * DOLLAR });
 
   const moved: bigint[] = [];
   const server: Server = {
@@ -373,21 +376,21 @@ test("hundreds of idle preorders don't use up the one turn, and the one that's d
     },
   };
   const ids = await worthALook(server, [...all.keys()], Infinity, () => START);
-  // The empty ones still taking orders are left out. The ones being asked or drawn come first, and an empty one last.
-  assert.equal(ids.length, 105);
-  assert.deepEqual(ids.slice(0, 3).sort(), [403n, 404n, 405n]);
+  // The empty ones still taking orders are left out. The ones with a step due come first, and an empty one last.
+  assert.equal(ids.length, 106);
+  assert.deepEqual(ids.slice(0, 4).sort(), [402n, 403n, 404n, 406n]);
   assert.equal(ids.at(-1), 401n);
   for (const id of ids) await follow(server, id, START + 180, { now: () => START, wait: async () => {} });
   assert.deepEqual([...moved].sort(), [401n, 402n, 403n, 404n]);
-  assert.equal(turns, 4);
+  assert.equal(turns, 5);
 
-  // One that couldn't be read is still tried, and so are those there wasn't time to read, last.
+  // One that couldn't be read is still tried, and so are those there wasn't time to read, before ones with nothing due.
   server.market.preorder = async () => Promise.reject(new Error("busy"));
   assert.deepEqual(await worthALook(server, [1n], Infinity), [1n]);
   let clock = START;
   server.market.preorder = async (id) => ((clock += 6), all.get(id) ?? null);
   const some = [...Array.from({ length: 10 }, (_, i) => BigInt(i + 301)), 1n, 403n];
-  assert.deepEqual(await worthALook(server, some, START + 60, () => clock), some);
+  assert.deepEqual(await worthALook(server, some, START + 60, () => clock), [1n, 403n, ...some.slice(0, 10)]);
 });
 
 test("someone idle is still told what they should hear, without a turn", async () => {
@@ -397,4 +400,108 @@ test("someone idle is still told what they should hear, without a turn", async (
   server.market.moveOn = () => assert.fail("nothing was due");
   await run();
   assert.deepEqual(rung.map((r) => r.title), ["5 people have ordered your Rain jacket"]);
+});
+
+/** A site with nothing saved, and these on Stellar. `wait` moves the clock on, once everyone else has stopped. */
+function crowd(all: Map<bigint, Preorder>) {
+  const time = { now: START };
+  const market: Server["market"] = {
+    preorder: async (id) => all.get(id) ?? null,
+    batch: async () => null,
+    place: async () => null,
+    answer: async () => null,
+    moveOn: async () => null,
+    refundNext: async () => 0,
+  };
+  const shelf = new Shelf(fileStore(mkdtempSync(join(folder, "crowd-")), () => time.now), new Secrets("one"), "MARKET");
+  shelf.turn = (act) => act();
+  const server: Server = { shelf, site: "https://shop.example", send: null, ring: async () => "rang", market };
+  const wait = async (secs: number) => {
+    const end = time.now + secs;
+    await new Promise((r) => setTimeout(r, 20 + secs));
+    time.now = Math.max(time.now, end);
+  };
+  return { time, server, wait, now: () => time.now };
+}
+
+test("a hundred decoys can't crowd out a preorder whose real answers are about to be dropped", async () => {
+  const { p: one } = await setUp();
+  const all = new Map<bigint, Preorder>();
+  const asking = (id: bigint, closes: number, change: Partial<Preorder> = {}, price = 50n * DOLLAR) =>
+    all.set(id, { ...one, id, status: "Asking", batches: 1, asked: [1], sealed: 1, closes: BigInt(closes), terms: { ...one.terms, price, upfront: 0n }, ...change });
+  const HOUR = 3600;
+  // Still being asked, and closed with nothing left to open.
+  for (let id = 1n; id <= 100n; id++) asking(id, START + 9000);
+  for (let id = 101n; id <= 200n; id++) asking(id, START - 1, { sealed: 0 }, 900n * DOLLAR);
+  // Sealed ones made to end a little sooner than the real one, for next to nothing.
+  for (let id = 201n; id <= 300n; id++) asking(id, START - 23 * HOUR, {}, 1n);
+  // More money, but there's another check before its answers are dropped.
+  asking(301n, START - 60, {}, 900n * DOLLAR);
+  asking(302n, START - 20 * HOUR);
+  asking(303n, START - 20 * HOUR, { orders: 40 });
+
+  const { server, now } = crowd(all);
+  const ids = await worthALook(server, [...all.keys()], Infinity, now);
+  assert.equal(ids.length, 303);
+  // The most money and the next in the list, in turn.
+  assert.deepEqual(ids.slice(0, 4), [303n, 201n, 302n, 202n]);
+  assert.deepEqual(new Set(ids.slice(4, 102)), new Set(Array.from({ length: 98 }, (_, i) => BigInt(i + 203))));
+  assert.equal(ids[102], 301n);
+  assert.ok(ids.slice(103, 203).every((id) => id > 100n && id <= 200n));
+  assert.ok(ids.slice(203).every((id) => id <= 100n));
+
+  // Decoys that hold more money don't take every turn: this one came third in the shuffle.
+  for (let id = 201n; id <= 300n; id++) asking(id, START - 23 * HOUR, {}, 1_000_000n * DOLLAR);
+  const rich = await worthALook(server, [201n, 202n, 303n, ...Array.from({ length: 98 }, (_, i) => BigInt(i + 203))], Infinity, now);
+  assert.ok(rich.indexOf(303n) < 6);
+});
+
+test("one miss doesn't send the most urgent one behind everything else", async () => {
+  const { p: one } = await setUp();
+  const all = new Map<bigint, Preorder>();
+  for (let id = 1n; id <= 101n; id++) {
+    all.set(id, { ...one, id, status: "Asking", batches: 1, asked: [1], closes: BigInt(START - 60) });
+  }
+  const { server, time, wait, now } = crowd(all);
+  let missed = false;
+  const done: bigint[] = [];
+  server.market.moveOn = async (p) => {
+    if (p.id === 1n && !missed) return (missed = true), null;
+    // Each takes a while, so there isn't time for them all.
+    await new Promise((r) => setTimeout(r, 5));
+    time.now += 2;
+    done.push(p.id);
+    all.set(p.id, { ...p, status: "Paid" });
+    return "counted";
+  };
+  await followAll(server, [...all.keys()], START + 60, { now, wait });
+  assert.ok(done.length < 101);
+  assert.ok(done.includes(1n));
+});
+
+test("the regular check doesn't sit waiting for draws while others are due, and comes back to them", async () => {
+  const { p: one } = await setUp();
+  // Round 1's time is fixed. Take the first that comes out at least 50 seconds from now.
+  let round = 35_000_000;
+  while (timeOf(round) < START + 50) round += Math.max(1, Math.floor((START + 50 - timeOf(round)) / 3));
+  const all = new Map<bigint, Preorder>();
+  for (let id = 1n; id <= 11n; id++) {
+    all.set(id, { ...one, id, status: "Asking", batches: 1, asked: [1], closes: BigInt(START - 60) });
+  }
+  const { server, wait, now } = crowd(all);
+  const moves: { id: bigint; at: number }[] = [];
+  server.market.moveOn = async (p) => {
+    moves.push({ id: p.id, at: now() });
+    // Every one but the last asks a second group, which is drawn a minute later.
+    const next = p.status === "Asking" && p.id !== 11n ? { status: "Drawing" as const, round: BigInt(round) } : { status: "Paid" as const };
+    all.set(p.id, { ...p, ...next });
+    return "counted";
+  };
+  assert.equal(await followAll(server, [...all.keys()], START + 180, { now, wait }), 11);
+  assert.deepEqual(moves.slice(0, 11).map((m) => m.id), Array.from({ length: 11 }, (_, i) => BigInt(i + 1)));
+  assert.ok(moves.slice(0, 11).every((m) => m.at === START));
+  // All ten draws were still done, once they were due.
+  assert.equal(moves.length, 21);
+  assert.ok(moves.slice(11).every((m) => m.at > timeOf(round)));
+  assert.ok([...all.values()].every((p) => p.status === "Paid"));
 });
