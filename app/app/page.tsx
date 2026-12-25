@@ -29,7 +29,7 @@ export default function Landing() {
               <div className="mt-6 flex gap-4">
                 <p className="max-w-[500px] flex-1 text-[18px] leading-[1.4] sm:text-[22px]">
                   Pay a shop you don’t know, and your clothes might never come. Here, nine buyers picked at random say
-                  if theirs came. Only then does the shop get the rest.
+                  if theirs came. If seven or more say yes, the shop gets the rest.
                 </p>
                 {/* On a phone the nine are further down, so the clothes come up here. */}
                 <img src={closeUp("suit", 500)} alt="A man in an Ankara two-piece, an example" className="h-[210px] w-[128px] rounded-[24px] bg-wall object-cover sm:hidden" />
@@ -94,17 +94,17 @@ export default function Landing() {
           <h2 className={`${heading} max-w-[860px]`}>Today, one side has to take the risk</h2>
           <div className="mt-8 grid gap-4 sm:mt-12 md:grid-cols-2 md:gap-5">
             <Risk
-              when="Buyers hand over first"
-              big="“…collected clothes for sewing but failed to deliver them as agreed”"
-              sources={[["MSME Africa, November 2026", "https://msmeafricaonline.com/lagos-residents-can-now-report-tailors-plumbers-mechanics-over-poor-services-see-complaint-channels/"], ["Dubawa, August 2025", "https://dubawa.org/fake-sellers-real-losses-how-marketplace-sellers-scam-nigerians-through-declutter-groups/"]]}
+              when="Buyers pay first"
+              big="“After a couple of days I contacted her but my message did not deliver.”"
+              sources={[["Daily Trust, November 2025", "https://dailytrust.com/how-nigerians-lose-fortunes-to-online-scams/"]]}
             >
               <p>
-                In November 2026 Lagos’s consumer agency told people they can report tailors who do this. It also hears
-                about artisans who take payment and leave the work.
+                A mother who says she paid about ₦2 million online for fabrics for her daughter’s wedding. They never
+                came, and the seller had blocked her.
               </p>
               <p className="mt-3 text-[15px] text-white/75">
-                It happens online too. Three Lagos buyers told fact-checkers they lost ₦850,000 between them, for a
-                laptop and two sofas.
+                Another buyer in the same report paid a seller in Lagos ₦40,000 over WhatsApp, for bags, a gown and more.
+                When she asked for her money back, she was blocked too.
               </p>
             </Risk>
             <Risk
@@ -147,7 +147,7 @@ export default function Landing() {
               }
             >
               The other $35 is held. Nobody can move it early: not the shop, and not us. The shop never gets more than
-              half at the start.
+              half at the start. It can put up $15 of its own to cover yours, and you see if it did.
             </Step>
             <Step
               n={2}
@@ -175,7 +175,8 @@ export default function Landing() {
                 <Ending tone="bg-tom" yes={1} at="buyers" title="3 or fewer say yes" what="Every buyer gets $35 back, and the $15 too if the shop put up a bond." />
               </div>
               <p className="mt-5 text-soft">
-                In between, it’s too close. Up to 12 more buyers are asked, and two in three have to say yes.
+                In between, it’s too close. Up to 12 more buyers are asked, and two in three have to say yes. If only
+                yours is missing, the shop is still paid, so message them.
               </p>
             </li>
           </ol>
@@ -249,7 +250,7 @@ export default function Landing() {
             <Question ask="Can I pay in naira?">
               <p>
                 Not yet. Prices are fixed in dollars, and the naira beside them is only a guide. For now it’s all
-                practice money anyway.
+                practice money anyway. When it’s real, the first buyers will be people who already have digital dollars.
               </p>
             </Question>
             <Question ask="Can I cancel?">
