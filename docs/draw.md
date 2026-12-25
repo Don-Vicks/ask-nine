@@ -1,6 +1,6 @@
 # The draw and the sealed answers
 
-The short version is in the [README](../README.md#how-the-pick-stays-fair-and-the-answers-secret).
+The short version is in the [README](../README.md#how-it-works).
 
 ## How the pick works
 

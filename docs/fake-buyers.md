@@ -1,11 +1,11 @@
 # Fake buyers
 
-The short version is in the [README](../README.md#fake-buyers).
+The short version is in the [README](../README.md#the-weak-point-fake-buyers).
 
 This is the weak point, so here it is plainly. A seller can order from themselves with other accounts. It costs almost nothing, because if the cheat works the held money comes back to them, and the fakes can also fill the minimum.
 
 What limits it:
-- **Fakes have to be a big share.** The nine are drawn from every buyer, so a few fakes rarely land on the jury. To be paid for nothing, a seller with 200 real buyers needs about 40 fakes *and* most real buyers staying silent ([the odds table](../README.md#chance-a-cheat-is-paid)).
+- **Fakes have to be a big share.** The nine are drawn from every buyer, so a few fakes rarely land on the jury. To be paid for nothing, a seller with 200 orders needs about 40 of them to be fakes *and* most real buyers staying silent ([the odds table](#chance-a-cheat-is-paid)).
 - **One "no" round isn't the end.** Four to six yes votes brings in 12 more jurors, and seven answers is the least that can ever pay a seller.
 - **Losing costs the seller.** With a bond, a seller who tries fakes and is refunded anyway pays every real buyer their share of it.
 - **Silence is the real risk, so the app fights it.** Real preorders give buyers 1 to 7 days, the app puts the question in front of each picked buyer, and the seller gets a reminder to send to all buyers.
@@ -21,6 +21,25 @@ What it can't see: money passed through an exchange, or through four or more acc
 What doesn't stop it:
 - Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
 - A bond doesn't stop a cheat that wins. Fakes still cost almost nothing when it works.
+
+## Chance a cheat is paid
+
+The seller delivers nothing, and some of the 200 buyers are fakes who say it came. How well the nine protect you depends on how many of the real buyers answer "no":
+
+| Fake buyers | All answer | Half answer | 3 in 10 answer | Nobody answers |
+|---|---|---|---|---|
+| 20 | under 0.1% | under 0.1% | 0.3% | 16% |
+| 40 | under 0.1% | 0.8% | 7.5% | 85% |
+| 80 | 3% | 30% | 71% | always |
+| 100 | 13% | 65% | 93% | always |
+
+Most first preorders will be small, so here's the same thing when half of the real buyers answer:
+
+| Share that are fake | 20 buyers | 50 buyers | 100 buyers | 200 buyers |
+|---|---|---|---|---|
+| 1 in 5 | under 0.1% | 0.3% | 0.6% | 0.8% |
+| 35% | 7% | 15% | 15% | 17% |
+| Half | 68% | 69% | 67% | 65% |
 
 ## Small preorders and silence
 

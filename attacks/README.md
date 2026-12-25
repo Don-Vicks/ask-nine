@@ -14,7 +14,7 @@ What happens is one of:
 - **Refunded**: it fails, and buyers take back the held part. The upfront part comes back only if the shop put up a bond.
 - **Bond only**: costs the shop its bond, if it put one up. Without a bond, nothing stops it.
 - **Flagged**: buyers see a warning before they order. The flagged orders still count if picked: nothing on chain can tell a fake buyer from a real one.
-- **Unlikely**: it can work, and the odds of it working are in the README's table.
+- **Unlikely**: it can work, and the odds are in [docs/fake-buyers.md](../docs/fake-buyers.md#chance-a-cheat-is-paid).
 - **Watched**: it works only if nobody else opens the page, and our server doesn't look, for a whole extra answering time.
 - **Settles anyway**: it can't hold the result up for ever.
 
@@ -36,7 +36,7 @@ Not on this list because nothing stops them, see the README under [What it doesn
 | A05 | Shop | Funds fakes a week early, so the network has forgotten the payment | **Flagged** | The site keeps every payment from the day its record started (live: 14 Dec), not just the network's 7 days. Buyers see the warning before they order; the flagged orders still count if picked | `the record keeps payments the network has forgotten` |
 | A06 | Shop | Routes money in a loop back through itself to confuse the check | **Flagged** | Loops are followed once and the fake is still found. Buyers see the warning before they order; the flagged orders still count if picked | `a loop back through the seller doesn't hide anyone or run forever` |
 | A07 | Shop | Pays a helper who orders from a preorder the fake sells, so our own market pays the fake | **Flagged** | An order in a preorder that went ahead counts as paying that preorder's seller, and every order is read, so the money is followed through the market. Buyers see the warning; the flagged orders still count if picked | `money sent round through the market to a fake seller is still followed` |
-| A08 | Shop | Fills 80 of 200 places with fakes and hopes they're picked | **Unlikely** | With everyone answering, 80 fakes of 200 are paid about 1.5 to 4% of the time. With half answering it is about 30%: see the odds table in the README | `80 fake buyers of 200 rarely win when everyone answers` |
+| A08 | Shop | Fills 80 of 200 places with fakes and hopes they're picked | **Unlikely** | With everyone answering, 80 fakes of 200 are paid about 1.5 to 4% of the time. With half answering it is about 30%: see the odds table in docs/fake-buyers.md | `80 fake buyers of 200 rarely win when everyone answers` |
 | A09 | Shop | Opens only its fakes' yes answers, and waits for the real ones to be dropped | **Watched** | Answers nobody opens are dropped after a second answering time. Anyone can open the rest, and one person is enough: every browser on the page does it, and our server looks morning and evening at every preorder the app lets people buy from. If nobody at all looks in that time, it works | `leaving_out_the_real_answers_fails_if_one_person_opens_them`<br>`every preorder is followed, not just ones with something saved here` |
 | A10 | Shop | Gets paid before enough people have ordered | **Refused** | Nothing goes to the shop until the preorder reaches its minimum; the held part waits for 7 yes | `the_seller_gets_nothing_until_enough_people_order` |
 | A11 | Shop | Says delivered while orders are still open, or after the deadline | **Refused** | The contract refuses both | `delivered_needs_orders_closed_and_enough_of_them` |

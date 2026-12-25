@@ -1,6 +1,6 @@
 # Testnet, and the spare
 
-The live app, the examples and the proof are all on testnet. The addresses are in the [README](../README.md#where-it-runs). From 22 to 23 December the app ran on futurenet instead. This is why it moved, and why it moved back.
+The live app, the examples and the proof are all on testnet. The addresses are in the [README](../README.md#where-it-stands). From 22 to 23 December the app ran on futurenet instead. This is why it moved, and why it moved back.
 
 | Futurenet, the spare | |
 |---|---|

@@ -59,7 +59,7 @@
     "id": "A08",
     "who": "Shop",
     "tries": "Fills 80 of 200 places with fakes and hopes they're picked",
-    "stopped": "With everyone answering, 80 fakes of 200 are paid about 1.5 to 4% of the time. With half answering it is about 30%: see the odds table in the README",
+    "stopped": "With everyone answering, 80 fakes of 200 are paid about 1.5 to 4% of the time. With half answering it is about 30%: see the odds table in docs/fake-buyers.md",
     "test": "app:80 fake buyers of 200 rarely win when everyone answers",
     "outcome": "Unlikely"
   },

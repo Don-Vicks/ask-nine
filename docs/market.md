@@ -35,7 +35,7 @@ Not built yet. The plan is a small fee on the money released to the shop, around
 
 ## What makes it hard for small shops
 
-A preorder needs at least 20 places, and at least 7 of the picked buyers must answer. A shop with a handful of customers can't use it yet, and a shop whose buyers don't reply is paid less often (see [Chance a cheat is paid](../README.md#chance-a-cheat-is-paid)). Both numbers are fixed in the contract.
+A preorder needs at least 20 places, and at least 7 of the picked buyers must answer. A shop with a handful of customers can't use it yet, and a shop whose buyers don't reply is paid less often (see [Chance a cheat is paid](fake-buyers.md#chance-a-cheat-is-paid)). Both numbers are fixed in the contract.
 
 The bond asks a lot of a small label too. It's locked when the preorder opens, for every place, and in the app it's as much as the upfront part: a shop selling 20 at $50 puts up $300, then gets $300 when the 20th person orders. It's back where it started until buyers confirm. So the app doesn't pick for them: the shop chooses a bond or no bond, and sees what cash it has either way. With no bond, buyers see that the upfront part isn't covered.
 
