@@ -27,6 +27,8 @@ export const PUT = answers(async (request, context: Route) => {
   const promised = (l: Omit<Listing, "photo" | "contact">) => JSON.stringify([l.description, l.sizes, l.guide, l.delivery?.included, l.delivery?.note]);
   const same = before && promised(before) === promised({ description, sizes, guide, delivery });
   if ((photo || !same) && p.orders && before) throw new Refused(409, "People have already ordered, so this can’t change now.");
+  // If it said nothing before, it can still say what it's making, but not add a cost.
+  if (p.orders && !before && delivery && !delivery.included) throw new Refused(409, "People have already ordered, so you can’t ask them to pay for delivery now.");
   if (photo || !same || contact !== before.contact) await shelf().saveListing(p, { description, sizes, contact, guide, delivery }, photo);
   if (email !== undefined) await shelf().saveSellerEmail(p, email);
   return say({ ok: true });
