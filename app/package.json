@@ -11,6 +11,7 @@
     "types": "tsc --noEmit",
     "deploy": "node --experimental-strip-types scripts/deploy.ts",
     "play": "node --experimental-strip-types scripts/play.ts",
+    "crowd": "node --experimental-strip-types scripts/crowd.ts",
     "fakes": "node --experimental-strip-types scripts/fakes.ts",
     "replays": "node --experimental-strip-types scripts/replays.ts",
     "check": "node --experimental-strip-types scripts/check.ts",
