@@ -23,15 +23,15 @@ Ask Nine is the middle: every order is paid for before the seller makes anything
 
 ## Beyond Lagos
 
-Anywhere people pay for something that doesn't exist yet has the same problem. Kickstarter's own commissioned study found about 9% of funded projects never delivered ([Mollick, Wharton, 2015](https://repository.upenn.edu/mgmt_papers/210); [Fast Company](https://www.fastcompany.com/3055140/how-often-do-kickstarter-projects-fail-to-deliver)). With Ask Nine, the held part never leaves the contract unless buyers say it came.
+Anywhere people pay for something that doesn't exist yet has the same problem. Kickstarter's own commissioned study found about 9% of funded projects never delivered ([Mollick, Wharton, 2015](https://repository.upenn.edu/mgmt_papers/210); [Fast Company](https://www.fastcompany.com/3055140/how-often-do-kickstarter-projects-fail-to-deliver)). With Ask Nine, the held part never goes to the shop unless enough of the buyers asked say it came. Otherwise it goes back to buyers.
 
 ## How buyers would pay for real
 
-Buyers pay in a dollar token on Stellar. On the test network the app gives out practice money. For real use, a Lagos buyer needs a way from naira to that token, and **we couldn't confirm a Stellar service that does this for Nigeria today**. Onafriq announced a Stellar USDC link for African payouts in December 2026, with first transactions planned for early 2027 ([BrandSpur, 16 Dec 2026](https://brandspurng.com/2026/12/16/onafriq-stellar-usdc-cash-out-nigeria/)). The demand is there: Nigeria ranks 3rd in Chainalysis's 2026 crypto adoption index ([Chainalysis](https://www.chainalysis.com/blog/2026-global-crypto-adoption-index/)), and the IMF puts it at about 60% of sub-Saharan Africa's stablecoin inflows since 2019 ([IMF, June 2026](https://www.imf.org/en/news/articles/2026/06/16/stablecoins-in-nigeria)). Ask Nine works with any Stellar token, so it can take whichever dollar or naira token gets a working on-ramp first.
+Buyers pay in a dollar token on Stellar. On the test network the app gives out practice money. For real use, a Lagos buyer needs a way from naira to that token, and **we couldn't confirm a Stellar service that does this for Nigeria today**. Onafriq announced a Stellar USDC link for African payouts in December 2026, with first transactions planned for around March or April 2027. It's for cashing out, so it wouldn't help a buyer pay in ([BrandSpur, 16 Dec 2026](https://brandspurng.com/2026/12/16/onafriq-stellar-usdc-cash-out-nigeria/)). The demand is there: Nigeria ranks 3rd in Chainalysis's 2026 crypto adoption index ([Chainalysis](https://www.chainalysis.com/blog/2026-global-crypto-adoption-index/)), and the IMF puts it at about 60% of sub-Saharan Africa's stablecoin inflows since 2019 ([IMF, June 2026](https://www.imf.org/en/news/articles/2026/06/16/stablecoins-in-nigeria)). Ask Nine works with any Stellar token, so it can take whichever dollar or naira token gets a working on-ramp first.
 
 ## How it would make money
 
-Not built yet. The plan is a small fee on the money released to the shop, around 1.5%, and nothing on refunds, so Ask Nine only earns when a buyer says their order came.
+Not built yet. The plan is a small fee on the money released to the shop, around 1.5%, and nothing on refunds, so Ask Nine only earns when buyers say their orders came. On 20 pieces at $50, $700 is released and the fee is $10.50. Stellar's own fees come out of that: running the whole preorder took about 5 to 7 XLM on the test network.
 
 ## What makes it hard for small shops
 
