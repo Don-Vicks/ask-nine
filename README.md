@@ -14,7 +14,7 @@ The shop gets part of the price to start sewing, never more than half. The rest 
 [![Live app on testnet](https://img.shields.io/badge/live%20app-testnet-111110)](https://asknine.vercel.app)
 [![Stellar Soroban](https://img.shields.io/badge/Stellar-Soroban-111110?logo=stellar&logoColor=white)](https://stellar.org/soroban)
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
-[![Attacks checked](https://img.shields.io/badge/attacks%20checked-39-B93C12)](attacks)
+[![Attacks refused outright: 27 of 39](https://img.shields.io/badge/attacks%20refused-27%20of%2039-B93C12)](attacks)
 
 **[Live app (test network)](https://asknine.vercel.app)** · **[Watch a preorder in 30 seconds](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [39 attacks, and what happens to each](attacks) · [Every transaction](docs/proof.md) · [AGENTS.md](AGENTS.md)
 
@@ -35,7 +35,7 @@ A small shop posts a design on Instagram. It can't sew 20 of them without money,
 
 ## Try it in 60 seconds
 
-No wallet, no account, no install. These are finished or open preorders on the live site. We played every buyer: no real shop has used it yet.
+No wallet app and no install. The first four are preorders on the live site. We played every buyer: no real shop has used it yet.
 
 | Open this | See this |
 |---|---|
@@ -43,6 +43,7 @@ No wallet, no account, no install. These are finished or open preorders on the l
 | **[A shop that sent nothing](https://asknine.vercel.app/p/195)** | 20 accounts paid $50 each and nine were asked. All nine said no, so everyone got $50 back: the $35 still held, and $15 from a deposit the shop had put down (its bond) |
 | **[The check on who was picked](https://asknine.vercel.app/p/196/draw)** | Your browser fetches the public random number, picks the nine again, opens their answers, which were locked until asking closed, and gets the same result as the contract |
 | **[A shop ordering from itself](https://asknine.vercel.app/p/24)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
+| **[Your own Stellar account](https://asknine.vercel.app/me)** | Tap **Use my fingerprint**. About 20 seconds later you have an account that only your fingerprint or face can sign for. **See it on Stellar** shows the contract |
 
 Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. The switch at the top shows the same preorder on **the shop's phone**.
 
@@ -63,7 +64,7 @@ Someone who doesn't answer is replaced by another buyer picked at random, for up
 
 ## What's new here
 
-**The jury is the buyers.** Escrow services hold money too, but a company decides who's right, one buyer at a time. Random juries on other blockchains draw outsiders, who stake a token and weigh evidence. Here the people asked are the ones who paid. Each knows if their own parcel came, so there's no evidence, no arbiter and no dispute to open: whenever a shop says it delivered, the question is asked.
+**The jury is the buyers.** Escrow services hold money too, but with most of them a company decides who's right, one dispute at a time. Random juries on other blockchains draw outsiders, who stake a token and weigh evidence. Here the people asked are the ones who paid. Each knows if their own parcel came, so there's no evidence, no arbiter and no dispute to open: whenever a shop says it delivered, the question is asked.
 
 Two things on Stellar make that hold up:
 
@@ -86,7 +87,7 @@ There's no admin key and no way to upgrade the contract.
 
 | What we say | How to check |
 |---|---|
-| The live contract has the hash saved in this repo, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (about 20 seconds, reads only) |
+| The live contract has the hash saved in this repo, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (under a minute, reads only) |
 | The contracts do what's described | `stellar contract build && cargo test`: 60 tests. One plays 80 made-up preorders and accounts for every dollar |
 | 39 ways to cheat are each covered by a test | `cd app && npm run attacks`. 27 are refused outright; [what happens to the other 12](attacks) |
 | It works when every buyer is a separate account that signs its own order and answer (we ran all 20) | [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 accounts each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |
@@ -128,7 +129,7 @@ Everything runs on Stellar's testnet with practice money. It isn't audited.
 - We couldn't confirm a Stellar service that takes a Lagos buyer from naira to a dollar token today.
 - A real phone has signed up, listed a preorder, ordered and got notifications. Answering "did yours come?" and adding a photo from one aren't tested yet.
 - Email is built but not switched on.
-- A throwaway test account in each browser pays Stellar's fees, about 5 to 7 XLM for a 20-order preorder. With real money the site would pay them out of its own fee. That isn't built.
+- A throwaway test account in each browser pays Stellar's fees, about 5 XLM (around $0.60) for a 20-order preorder. With real money the site would pay them out of its own fee. That isn't built.
 
 ## What it doesn't do
 
@@ -137,6 +138,8 @@ Everything runs on Stellar's testnet with practice money. It isn't audited.
 - **Buyers can lie.** A false "no" can get them money back, all of it if there's a bond, and they keep the clothes. In a 20-order preorder where everyone answers, an honest shop is still always paid if 5 lie, but only 27% of the time if 7 do. If half the others stay silent, 5 liars are enough most of the time. One person can order from several accounts, too: it's one place per account, not per person. [The odds](docs/fake-buyers.md#when-buyers-lie).
 - **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came.
 - **Somebody has to be watching.** Any browser with the preorder open does each step when it's due, and our server does morning and evening. If nobody looks, the money stays held. If only the shop looks, it could open just its fakes' answers and wait for the rest to be dropped; one other person opening the page stops that ([A09](attacks/README.md)).
+- **Your fingerprint is the only key to your account.** If your phone doesn't sync its passkeys and you lose it, the account is gone, with any refund in it. Real money needs a second key.
+- **Buyers who pay at the same moment queue.** With 12 at once, the last got in after 65 seconds.
 - **Who was picked is public,** by buyer number and account. The app never shows the shop whose number is whose, but nothing on chain stops a shop that works it out from leaning on them.
 
 The rest, with the detail on each, is in [docs/limits.md](docs/limits.md).
@@ -159,10 +162,11 @@ The rest, with the detail on each, is in [docs/limits.md](docs/limits.md).
 Open **https://asknine.vercel.app**. There's no wallet app to connect: your fingerprint opens a Stellar account of your own ([contracts/account](contracts/account/src/lib.rs)), and only you can sign with it. To run it yourself you need Node 22 or later and nothing else, because the contracts are already on Stellar:
 
 ```bash
+git clone https://github.com/Don-Vicks/ask-nine && cd ask-nine
 cd app && npm install && npm run dev    # then open http://localhost:3000
 ```
 
-Or play whole preorders from the command line. Each prints the preorder's number, so `npm run check testnet <number>` can work the result out again:
+Or play whole preorders from the command line, in `app`. Each prints the preorder's number, so `npm run check testnet <number>` can work the result out again:
 
 ```bash
 npm run crowd         # 20 separate accounts, and it came: the shop is paid
@@ -171,7 +175,7 @@ npm run play split    # the first nine are split: 12 more are asked
 npm run fakes         # a shop orders from itself, and the check catches it
 ```
 
-The contract tests need Rust, the `wasm32v1-none` target and the Stellar CLI.
+The contract tests run from the top folder and need Rust, the `wasm32v1-none` target and the Stellar CLI.
 
 ## What's where
 

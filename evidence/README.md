@@ -133,7 +133,7 @@ Not tested: Face ID, a real Android phone, or notifications on a real phone.
 
 - The live app moved back to testnet, so the app, the examples and the proof are in one place. Why: [docs/networks.md](../docs/networks.md).
 - Preorders [#22](https://asknine.vercel.app/p/22) (9 of 9 yes, paid), [#21](https://asknine.vercel.app/p/21) (0 of 9, every buyer refunded $50), [#20](https://asknine.vercel.app/p/20) (5 of 9, then 15 of 21, paid) and [#24](https://asknine.vercel.app/p/24) (a shop ordering from itself: three fakes, all flagged). Every transaction of the first three is in [docs/proof.md](../docs/proof.md), including the one that sends the refunds.
-- `/watch` plays the first three back. `npm run replays 22 21 20` reads them from Stellar into `app/lib/replays.json`; nothing in it is typed by hand.
+- `/watch` played the first three back. Since 25 December it plays #196, #195 and #20. `npm run replays 196 195 20` reads them from Stellar into `app/lib/replays.json`; nothing in it is typed by hand.
 - **Found while playing them:** one run stopped because Stellar's testnet server answered "queue full; retry later". The app now waits and asks again (`lib/chain.test.ts`).
 - Preorder numbers in the entries below, up to 22 December, belong to futurenet.
 
@@ -194,7 +194,7 @@ It has moved back since, so the preorder numbers here open different ones on the
 - **What we did:** put the same built files on futurenet and pointed the live site there. The contracts didn't change: `preorder` is `f1990586…8956` and `practice` is `cb413a4a…ce66` on both networks. Addresses are in [Where it runs](../README.md#where-it-stands).
 - **Testnet still checks out:** `cd app && npm run check` reads the README's three examples from testnet and works them out again. Every random number, pick, sealed answer and count matched.
 - **On futurenet:** the three endings and the fakes demo were played again. Preorders #1 (paid), #2 (refunded), #3 (split, then paid) and #4 (three fakes, flagged).
-- **The fakes check, live:** `curl https://asknine.vercel.app/api/preorders/4/trail` returns places 4, 5 and 6, the third through an account in between. Preorder #1, with honest practice buyers, flags none.
+- **The fakes check, live:** the check returned places 4, 5 and 6, the third through an account in between. Preorder #1, with honest practice buyers, flagged none. The same demo on testnet, where the live site is now: `curl https://asknine.vercel.app/api/preorders/24/trail`.
 - **On the live site, in a browser:** opened a preorder as a seller (#6), and ordered from a practice one as a buyer (#5).
 
 Entries below this one are from when the live site was on testnet, so their preorder numbers belong to the testnet contract.
@@ -204,7 +204,7 @@ Entries below this one are from when the live site was on testnet, so their preo
 ### The fake-buyer check, on the live site, from its own record of payments
 
 - The site now keeps every payment in the preorders' money in its database, read from Stellar as it happens. On the live site the record starts on 14 Dec 2026.
-- Preorder #6 was the fakes demo (`npm run fakes`; #4 on the live site now): the seller paid two accounts directly and a third through an account in between, and all three ordered beside six other test buyers it hadn't paid. The live check flagged exactly places #4, #5 and #6, the third "through 1 other account".
+- Preorder #6 was the fakes demo (`npm run fakes`; [#24](https://asknine.vercel.app/p/24) on the live site now): the seller paid two accounts directly and a third through an account in between, and all three ordered beside six other test buyers it hadn't paid. The live check flagged exactly places #4, #5 and #6, the third "through 1 other account".
 - Preorder #1, with 20 honest practice buyers, flagged none.
 
 ### Attack suite
