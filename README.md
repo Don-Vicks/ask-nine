@@ -51,7 +51,7 @@ Got five minutes? Tap **Try it with practice money** on the [home page](https://
 
 1. **The shop gets part of the price up front, to make it,** never more than half. It can put up a bond the same size (a deposit of its own), so a buyer who's refunded loses nothing. The shop chooses, and buyers see which it chose.
 2. **The rest is held in a Stellar contract.** Not the shop, not us: no one can move it outside the rules.
-3. **When the shop says it's delivered, nine buyers are picked at random** with a public random number that doesn't exist until then, and asked one question: did yours come? Answers stay sealed until asking closes, so nobody can follow the crowd.
+3. **When the shop says it's delivered, nine buyers are picked at random** with a public random number that doesn't exist until then, and asked one question: did yours come? Answers stay sealed until asking closes, so nobody in a group can see how the others answered.
 4. **Their answers decide who gets the money:**
 
 | Of the nine | What happens |
@@ -71,7 +71,7 @@ Someone who doesn't answer is replaced by another buyer picked at random, for up
 Two things on Stellar make that hold up:
 
 - **Nobody can steer the pick.** The contract checks [drand](https://drand.love)'s signature itself (BLS12-381, on chain), on a number that doesn't exist when the shop says "delivered".
-- **Nobody can read a vote early.** Answers are encrypted to a later drand number, so a buyer answers once and nobody can follow the crowd. Not even us.
+- **Nobody can read a vote early.** Answers are encrypted to a later drand number, so a buyer answers once, without seeing how the others in their group did. Not even we can. If more buyers are asked, they can see how the first nine answered.
 
 There's no admin key and no way to upgrade the contract.
 

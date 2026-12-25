@@ -85,7 +85,7 @@ function scenes(r: Replay): Scene[] {
       },
       {
         title: "They answer, sealed",
-        what: "Nobody can read an answer until time’s up, so nobody can follow the crowd.",
+        what: "Nobody can read an answer until time’s up, so nobody sees how the others in their group did.",
         tiles: state(() => "sealed"),
         ...held,
         phones: { shop: shows("Remind all your buyers"), buyers: shows("Yes, it came, or No, it didn’t") },
