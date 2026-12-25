@@ -60,13 +60,13 @@ Got five minutes? Tap **Try it with practice money** on the [home page](https://
 | 3 or fewer say yes | Every buyer gets their held money back |
 | 4 to 6 say yes | Up to 12 more are asked, and two in three decide: 14 of 21, or 14 of 20 in a 20-order preorder |
 
-Someone who doesn't answer is replaced by another buyer picked at random, for up to eight rounds in all. If there still aren't enough answers, the ones that came decide: two in three must be yes. With fewer than seven answers, buyers are always refunded. The odds, the draw and the bond are each explained in full: [fake-buyers.md](docs/fake-buyers.md#chance-a-cheat-is-paid), [draw.md](docs/draw.md), [bond.md](docs/bond.md).
+Someone who doesn't answer is replaced by another random buyer, for up to eight rounds in all. After that, two in three of the answers that came must be yes. With fewer than seven, buyers are always refunded. More on each part: [fake-buyers.md](docs/fake-buyers.md#chance-a-cheat-is-paid), [draw.md](docs/draw.md), [bond.md](docs/bond.md).
 
 ## What's new here
 
 **The jury is the buyers.** Escrow services hold money too, but with most of them a company decides who's right, one dispute at a time. Random juries on other blockchains draw outsiders, who stake a token and weigh evidence. Here the people asked are the ones who paid. Each knows if their own parcel came, so there's no evidence, no arbiter and no dispute to open: whenever a shop says it delivered, the question is asked.
 
-**The catch:** a buyer can gain by saying no, because a refund is worth more to them than the shop being paid. One lie rarely changes the result. It usually takes several, from people who agree beforehand or one person with several accounts, and nobody knows who'll be asked. More orders make it harder. [How many liars it takes](docs/fake-buyers.md#when-buyers-lie).
+**The catch:** a buyer can gain by saying no, because a refund is worth more to them than the shop being paid. So start with 40 orders or more. An honest shop with 50 is still paid 99% of the time if ten buyers lie and everyone answers. With 20, seven liars are usually enough to stop it. [How many liars it takes](docs/fake-buyers.md#when-buyers-lie).
 
 Two things on Stellar make that hold up:
 
@@ -201,9 +201,7 @@ The contract tests run from the top folder and need Rust, the `wasm32v1-none` ta
 
 ## Built with
 
-Built from 17 December 2026.
-
-Stellar smart contracts (soroban-sdk 26), Stellar passkey signatures, the Stellar asset contract, stellar-sdk, drand quicknet, noble-curves and Next.js. Written with Claude Code.
+Built from 17 December 2026 with Stellar smart contracts (soroban-sdk 26), Stellar passkey signatures, the Stellar asset contract, stellar-sdk, drand quicknet, noble-curves and Next.js. Written with Claude Code.
 
 The example photos are from [Unsplash](https://unsplash.com), under its licence, and only appear on our own examples and pages ([lib/photos.ts](app/lib/photos.ts)). A real seller's preorder shows the seller's photo or a drawing. Palmgrove Studio is a made-up shop.
 

@@ -182,7 +182,8 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
           </Fact>
           <Fact ask="What’s the bond?">
             Money of your own that you can put up, as much as you take up front. You get it back when you’re paid. If
-            buyers are refunded, it goes to them. It’s your choice, and buyers see which you chose.
+            buyers are refunded, it goes to them. It’s your choice. What you get for it is an easier yes: buyers who don’t
+            know you can see they’d get everything back, not just the part that waits.
           </Fact>
           <Fact ask="Does the bond leave me money for fabric?">
             Not extra. On 20 pieces at $50 you put up $300, then get $300 when the 20th person orders. If you need your
