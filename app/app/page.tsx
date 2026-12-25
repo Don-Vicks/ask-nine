@@ -32,7 +32,10 @@ export default function Landing() {
                   if theirs came. If seven or more say yes, the shop gets the rest.
                 </p>
                 {/* On a phone the nine are further down, so the clothes come up here. */}
-                <img src={closeUp("suit", 500)} alt="A man in an Ankara two-piece, an example" className="h-[210px] w-[128px] rounded-[24px] bg-wall object-cover sm:hidden" />
+                {/* In a <picture>, React doesn't preload it on every page that links here. */}
+                <picture>
+                  <img src={closeUp("suit", 500)} alt="A man in an Ankara two-piece, an example" className="h-[210px] w-[128px] rounded-[24px] bg-wall object-cover sm:hidden" />
+                </picture>
               </div>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/try" className="sm:w-auto sm:px-8">
