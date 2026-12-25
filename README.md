@@ -159,7 +159,7 @@ The rest, with the detail on each, is in [docs/limits.md](docs/limits.md).
 
 ## How to run
 
-Open **https://asknine.vercel.app**. There's no wallet app to connect: your fingerprint opens a Stellar account of your own ([contracts/account](contracts/account/src/lib.rs)), and only you can sign with it. To run it yourself you need Node 22 or later and nothing else, because the contracts are already on Stellar:
+Open **https://asknine.vercel.app**. There's no wallet app to connect: your fingerprint opens a Stellar account of your own ([contracts/account](contracts/account/src/lib.rs)), and only you can sign with it. To run it yourself you need Node 22.15 or later and nothing else, because the contracts are already on Stellar:
 
 ```bash
 git clone https://github.com/Don-Vicks/ask-nine && cd ask-nine

@@ -6,7 +6,7 @@ Ask Nine is a preorder app on Stellar. A random jury of nine buyers decides whet
 
 The live site is https://asknine.vercel.app. It runs on Stellar's testnet with practice money, and needs no wallet app: a passkey opens a Stellar account of the person's own (`contracts/account`), shown under My orders. Practising without signing in, or carrying on without a fingerprint, keeps the key in the browser instead. The fastest look is https://asknine.vercel.app/watch: three finished preorders played back from Stellar in about 30 seconds each.
 
-To run it locally (Node 22+, no environment variables needed):
+To run it locally (Node 22.15+, no environment variables needed):
 
 ```bash
 cd app && npm install && npm run dev    # then open http://localhost:3000
