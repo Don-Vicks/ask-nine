@@ -32,6 +32,7 @@ if (name !== "futurenet" && name !== "testnet") throw new Error(`No network call
 const network = {
   ...NETWORKS[name],
   market: "",
+  marketCode: "",
   practice: "",
   token: "",
   accountCode: "",
@@ -60,7 +61,9 @@ async function deploy(name: string, code: Uint8Array, args: xdr.ScVal[] = []) {
   return result as string;
 }
 
-network.market = await deploy("preorder", await upload("preorder"));
+const preorder = await upload("preorder");
+network.marketCode = toHex(preorder);
+network.market = await deploy("preorder", preorder);
 network.accountCode = toHex(await upload("account"));
 const bot = await upload("bot");
 

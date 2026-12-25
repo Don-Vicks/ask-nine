@@ -27,6 +27,8 @@ export type Network = {
   rpc: string;
   passphrase: string;
   market: string;
+  /** The hash of the preorder contract's build, so anyone can check it's the one running. */
+  marketCode: string;
   practice: string;
   token: string;
   accountCode: string;

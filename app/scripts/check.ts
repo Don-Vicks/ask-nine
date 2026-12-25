@@ -1,19 +1,24 @@
-// Works the README's three testnet examples out again from what's on Stellar.
-// It only reads, so it needs no account and pays nothing.
+// Checks what the README says against what's on Stellar: that the contract running is
+// the one in this repo, that every transaction the docs link went through, and how the
+// three examples ended. It only reads, so it needs no account and pays nothing.
 //
-//   npm run check               the README's examples, on testnet
+//   npm run check               all of it, on testnet
 //   npm run check testnet 5     any preorder on the live site
 //   npm run check futurenet 5   one on our spare network
-import { readFileSync } from "node:fs";
-import { Keypair } from "@stellar/stellar-sdk";
+import { readdirSync, readFileSync } from "node:fs";
+import { Contract, Keypair } from "@stellar/stellar-sdk";
+import { toHex } from "../lib/bytes.ts";
 import { Chain, type Network } from "../lib/chain.ts";
 import { checkAll } from "../lib/check.ts";
 import { Market } from "../lib/market.ts";
 
+const HORIZON = "https://horizon-testnet.stellar.org/transactions/";
+
 const [where = "testnet", ...asked] = process.argv.slice(2);
 const file = { testnet: "../lib/network.json", futurenet: "../lib/network.futurenet.json" }[where];
 if (!file) throw new Error(`Say testnet or futurenet, not ${where}.`);
-const network: Network = JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const network: Network = JSON.parse(read(file));
 const market = new Market(new Chain(network, Keypair.random().secret()));
 console.log(`Contract ${network.contractPage}${network.market}`);
 
@@ -23,7 +28,28 @@ const tell = (ok: boolean, what: string) => {
   console.log(`  ${ok ? "ok " : "NO "} ${what}`);
 };
 
-for (const id of (asked.length ? asked : ["22", "21", "20"]).map(BigInt)) {
+const { entries } = await market.chain.server.getLedgerEntries(new Contract(network.market).getFootprint());
+const code = entries[0]?.val.contractData().val().instance().executable().wasmHash();
+tell(!!code && toHex(new Uint8Array(code)) === network.marketCode, `it's the build this repo makes: ${network.marketCode}`);
+
+if (!asked.length && where === "testnet") {
+  const docs = ["../../README.md", "../../evidence/README.md", ...readdirSync(new URL("../../docs/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => `../../docs/${f}`)];
+  const linked = [...new Set(docs.flatMap((d) => [...read(d).matchAll(/testnet\/tx\/([0-9a-f]{64})/g)].map((m) => m[1])))];
+  const failed: string[] = [];
+  const left = [...linked];
+  await Promise.all(
+    Array.from({ length: 8 }, async () => {
+      for (let hash = left.pop(); hash; hash = left.pop()) {
+        const res = await fetch(HORIZON + hash);
+        if (!res.ok || !(await res.json()).successful) failed.push(hash);
+      }
+    }),
+  );
+  tell(!failed.length, `${linked.length - failed.length} of the ${linked.length} transactions linked in the docs went through${failed.map((h) => `\n      not ${h}`).join("")}`);
+}
+
+const examples: { id: string }[] = JSON.parse(read("../lib/examples.json"));
+for (const id of (asked.length ? asked : examples.map((e) => e.id)).map(BigInt)) {
   const p = await market.preorder(id);
   if (!p) throw new Error(`There's no preorder ${id}.`);
   console.log(`Preorder ${id}: ${p.terms.item}, ${p.orders} orders, ${p.yes} yes, ${p.no} no: ${p.status}`);
