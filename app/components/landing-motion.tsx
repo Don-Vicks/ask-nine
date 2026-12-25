@@ -17,10 +17,10 @@ const TICK = 480;
 
 /** One preorder, asked and settled: first the one that came, then the one that didn't. */
 export function LiveNine() {
-  const [t, setT] = useState(LAST - 1);
+  const [t, setT] = useState(0);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setT(0);
+    // Somebody who'd rather nothing moved sees how the first one ends.
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setT(LAST - 1);
     const id = setInterval(() => setT((n) => (n + 1) % (LAST * ENDINGS.length)), TICK);
     return () => clearInterval(id);
   }, []);

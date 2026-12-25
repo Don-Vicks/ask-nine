@@ -113,8 +113,8 @@ export function Board({ p, you, full = false }: { p: Preorder; you?: number | nu
       : over && p.batches
         ? asked.length
           ? said.map((a) => ({ n: a.place, state: a.came ? "came" : "missing" }))
-          : // The count is known before each answer has been looked up.
-            p.asked.map((n) => ({ n, state: "shut" }))
+          : // The count is known before each answer has been looked up, so don't draw a parcel yet.
+            p.asked.map((n) => ({ n, state: "empty" }))
         : everyone();
   tiles.sort((a, b) => a.n - b.n);
 
