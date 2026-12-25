@@ -238,10 +238,13 @@
   },
   {
     "id": "A29",
-    "who": "Buyer",
-    "tries": "Blocks everyone's refund with an account that can't receive",
-    "stopped": "One blocked buyer doesn't stop the others",
-    "test": "contract:test::a_blocked_buyer_does_not_stop_the_others",
+    "who": "Anyone",
+    "tries": "Blocks refunds, with an account that can't receive or by sending them in a way that's bound to fail",
+    "stopped": "One blocked buyer doesn't stop the others. What couldn't be delivered is kept for its owner, and our server and their browser send it on",
+    "test": [
+      "contract:test::a_blocked_buyer_does_not_stop_the_others",
+      "app:a refund the contract couldn't deliver is found and sent on"
+    ],
     "outcome": "Refused"
   },
   {

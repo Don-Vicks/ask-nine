@@ -1,6 +1,6 @@
 // Every call the app makes to the preorder and practice contracts.
 import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import type { Chain, Person } from "./chain.ts";
+import { type Chain, ContractError, type Person } from "./chain.ts";
 import { fetchSignature, roundAt, timeOf, uncompressed } from "./drand.ts";
 import { type Letter, readAnswer, writeAnswer } from "./rules.ts";
 
@@ -148,6 +148,11 @@ export class Market {
     return this.chain.read<bigint>(this.chain.network.token, "balance", who(person));
   }
 
+  /** Money the contract couldn't deliver to them, and is keeping. */
+  owed(token: string, person: string) {
+    return this.chain.read<bigint>(this.#at, "get_owed", who(token), who(person));
+  }
+
   // What the seller does
 
   async create(seller: Person, terms: Omit<Terms, "seller" | "token">) {
@@ -247,19 +252,46 @@ export class Market {
     );
   }
 
-  /** Sends the next refunds, `first` before anyone else's. Returns how many went out. */
+  /**
+   * Sends on what the contract couldn't deliver to these people. That's usually an account that can't
+   * take it, but anyone can also send a refund or a payout in a way that's bound to fail, by calling
+   * the contract through a hundred others. Returns how many got theirs.
+   */
+  async sendOwed({ terms: { token } }: Preorder, people: string[]) {
+    let sent = 0;
+    for (let i = 0; i < people.length; i += 10) {
+      const some = people.slice(i, i + 10);
+      const owed = await Promise.all(some.map((person) => this.owed(token, person)));
+      for (const person of some.filter((_, j) => owed[j] > 0n)) {
+        try {
+          await this.chain.send(this.#at, "claim", [who(token), who(person)]);
+          sent++;
+        } catch (e) {
+          // Still can't take it, or somebody else just sent it.
+          if (!(e instanceof ContractError)) throw e;
+        }
+      }
+    }
+    return sent;
+  }
+
+  /** Sends the next refunds, `first` before anyone else's, then any that didn't arrive. Returns how many went out. */
   async refundNext(p: Preorder, first?: number | null) {
     const places = Array.from({ length: p.orders }, (_, i) => i + 1);
     if (first) places.sort((a, b) => Number(b === first) - Number(a === first));
     const next: number[] = [];
+    const buyers: string[] = [];
     // A few at a time: everyone opens the page when it ends, and Stellar turns a crowd away.
     for (let i = 0; i < places.length && next.length < REFUNDS_PER_CALL; i += 10) {
       const some = places.slice(i, i + 10);
       const got = await Promise.all(some.map((n) => this.place(p.id, n)));
       next.push(...some.filter((_, j) => got[j]?.refunded === false));
+      buyers.push(...got.flatMap((place) => place?.buyer ?? []));
     }
     next.splice(REFUNDS_PER_CALL);
-    if (next.length) await this.chain.send(this.#at, "refund", [u64(p.id), list(next.map((n) => u32(n)))]);
+    // The shop can be owed the rest of its bond.
+    if (!next.length) return this.sendOwed(p, [p.terms.seller, ...buyers]);
+    await this.chain.send(this.#at, "refund", [u64(p.id), list(next.map((n) => u32(n)))]);
     return next.length;
   }
 

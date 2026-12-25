@@ -132,7 +132,10 @@ export async function payFor({ id, terms }: Preorder, me: Person) {
 export const useRefunded = (p: Preorder, place: number | null) =>
   useQuery({
     queryKey: ["refunded", String(p.id), place],
-    queryFn: async () => !!(await market().place(p.id, place!))?.refunded,
+    queryFn: async () => {
+      const its = await market().place(p.id, place!);
+      return !!its?.refunded && (await market().owed(p.terms.token, its.buyer)) === 0n;
+    },
     enabled: !!place && p.status === "Refunded",
     refetchInterval: (q) => (q.state.data ? false : LOOK_EVERY),
   }).data ?? false;
@@ -324,18 +327,19 @@ export function useAutopilot(p: Preorder | null | undefined, mine: number | null
   useEffect(() => {
     if (id === undefined) return;
     let stop = false;
-    let refunded = false;
+    let sent = false;
 
     async function step() {
       const { p, mine } = latest.current;
       if (!p) return false;
       const { me, runs } = saved();
       const run = runs[String(p.id)];
-      const due = nextStep(p, { run, me: me?.address, mine, refunded });
+      const due = nextStep(p, { run, me: me?.address, mine, sent });
       if (!due) return false;
-      if (due === "refund") {
-        refunded = (await market().refundNext(p, mine)) === 0;
-        return !refunded;
+      if (due === "send") {
+        const paid = p.status === "Paid";
+        sent = (await (paid ? market().sendOwed(p, [p.terms.seller]) : market().refundNext(p, mine))) === 0;
+        return !sent;
       }
       if (due === "fill") {
         await market().fill(p, run.fillTo);

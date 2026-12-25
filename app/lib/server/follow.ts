@@ -10,7 +10,7 @@ import type { Reach, Ring } from "./push.ts";
 import { SELLER, type Shelf } from "./shelf.ts";
 
 export type Server = {
-  market: Pick<Market, "preorder" | "batch" | "place" | "answer" | "moveOn" | "refundNext">;
+  market: Pick<Market, "preorder" | "batch" | "place" | "answer" | "moveOn" | "refundNext" | "owed" | "sendOwed">;
   shelf: Shelf;
   /** Null when email hasn't been set up. */
   send: mail.Send | null;
@@ -154,7 +154,10 @@ export async function follow(
     let moved: string | number | null = null;
     try {
       if (p.status === "Paid" || p.status === "Refunded") {
-        const left = p.status === "Refunded" && p.orders ? await shelf.turn(() => market.refundNext(p)) : 0;
+        const { token, seller } = p.terms;
+        const send = p.status === "Refunded" ? () => market.refundNext(p) : () => market.sendOwed(p, [seller]);
+        const due = p.orders && (p.status === "Refunded" || (await market.owed(token, seller)) > 0n);
+        const left = due ? await shelf.turn(send) : 0;
         if (left === null) return;
         if (!left) {
           await ringAll(server, p, now());

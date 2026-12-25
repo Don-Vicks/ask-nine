@@ -6,7 +6,7 @@ import { mustChoose, nextStep } from "./next.ts";
 
 const at = (status: Status, orders = 10, batches = 0) =>
   ({ status, orders, batches, terms: { seller: "shop", places: 20 } }) as Preorder;
-const stranger = { run: undefined, me: undefined, mine: null, refunded: false };
+const stranger = { run: undefined, me: undefined, mine: null, sent: false };
 const playing = { ...stranger, run: { practice: true, fillTo: 20, answered: [] as number[] } };
 
 test("the other people are only ever played in practice", () => {
@@ -33,14 +33,15 @@ test("practice buyers answer once for each group", () => {
   assert.equal(nextStep(at("Asking", 20, 2), answered), "answer");
 });
 
-test("refunds are sent by people it's about, until they've all gone", () => {
-  const over = at("Refunded", 20);
-  assert.equal(nextStep(over, stranger), null);
-  assert.equal(nextStep(over, { ...stranger, me: "someone" }), null);
-  assert.equal(nextStep(over, { ...stranger, me: "buyer", mine: 3 }), "refund");
-  assert.equal(nextStep(over, { ...stranger, me: "shop" }), "refund");
-  assert.equal(nextStep(over, playing), "refund");
-  assert.equal(nextStep(over, { ...playing, refunded: true }), null);
+test("money is sent by people it's about, until they've all gone", () => {
+  for (const over of [at("Refunded", 20), at("Paid", 20)]) {
+    assert.equal(nextStep(over, stranger), null);
+    assert.equal(nextStep(over, { ...stranger, me: "someone" }), null);
+    assert.equal(nextStep(over, { ...stranger, me: "buyer", mine: 3 }), "send");
+    assert.equal(nextStep(over, { ...stranger, me: "shop" }), "send");
+    assert.equal(nextStep(over, playing), "send");
+    assert.equal(nextStep(over, { ...playing, sent: true }), null);
+  }
 });
 
 test("an account opened for practice isn't used for a real order without asking", () => {

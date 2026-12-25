@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import beacons from "./beacons.json" with { type: "json" };
-import type { Chain } from "./chain.ts";
+import { Address, scValToNative, type xdr } from "@stellar/stellar-sdk";
+import { type Chain, ContractError } from "./chain.ts";
 import { timeOf } from "./drand.ts";
 import { type Letter, writeAnswer } from "./rules.ts";
 import { Market, type Preorder } from "./market.ts";
@@ -55,4 +56,30 @@ test("we show our own dollar, and what's finished in Circle's", async () => {
   // The app can't pay for an order in it, so an open one isn't offered.
   assert.equal(await seen(network.usdc, "Open"), false);
   assert.equal(await seen("SOMETHING-ELSE", "Paid"), false);
+});
+
+test("a refund the contract couldn't deliver is found and sent on", async () => {
+  // Real addresses, because these are read back out of what's sent to Stellar.
+  const [seller, ...buyers] = Array.from({ length: 4 }, (_, i) => Address.contract(Buffer.alloc(32, i + 1)).toString());
+  const owed = new Map([[seller, 5n], [buyers[1], 35n], [buyers[2], 35n]]);
+  const sent: string[] = [];
+  const chain = {
+    network,
+    read: async (_at: string, method: string, one: xdr.ScVal, two: xdr.ScVal) =>
+      method === "get_owed" ? (owed.get(scValToNative(two)) ?? 0n) : { buyer: buyers[scValToNative(two) - 1], refunded: true },
+    send: async (_at: string, method: string, [, person]: xdr.ScVal[]) => {
+      const to = scValToNative(person);
+      // This one's account still can't take it.
+      if (to === buyers[2]) throw new ContractError(13, "no trustline");
+      sent.push(`${method} ${to}`);
+      owed.delete(to);
+    },
+  };
+  const p = { id: 1n, status: "Refunded", orders: 3, terms: { seller, token: network.token } } as Preorder;
+  const market = new Market(chain as unknown as Chain);
+  // Every place is marked refunded, but two buyers and the shop haven't had their money.
+  assert.equal(await market.refundNext(p), 2);
+  assert.deepEqual(sent, [`claim ${seller}`, `claim ${buyers[1]}`]);
+  // The one that can't be delivered doesn't look like progress, or it would be tried for ever.
+  assert.equal(await market.refundNext(p), 0);
 });

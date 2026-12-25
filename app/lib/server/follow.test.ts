@@ -76,6 +76,8 @@ async function setUp(change: Partial<Preorder> = {}) {
       answer: async () => null,
       moveOn: async () => null,
       refundNext: async () => 0,
+      owed: async () => 0n,
+      sendOwed: async () => 0,
     },
   };
   const run = (orders = 0) =>
@@ -228,6 +230,16 @@ test("buyers hear about refunds once they've all gone out, and then it's let go"
   assert.deepEqual(left, []);
 });
 
+test("a payout that didn't reach the shop is sent on before it's let go", async () => {
+  const { server, run } = await setUp({ status: "Paid", batches: 1, yes: 9 });
+  let owed = 700n;
+  const to: string[][] = [];
+  server.market.owed = async () => owed;
+  server.market.sendOwed = async (_p, people) => (to.push(people), (owed = 0n), 1);
+  await run();
+  assert.deepEqual(to, [["SELLER"]]);
+});
+
 test("a refunded preorder nobody ordered from doesn't take a turn", async () => {
   const { shelf, server, run } = await setUp({ status: "Refunded", orders: 0 });
   shelf.turn = () => assert.fail("there was nobody to refund");
@@ -373,6 +385,8 @@ test("hundreds of idle preorders don't use up the one turn, and the one that's d
       answer: async () => null,
       moveOn: async (p) => (moved.push(p.id), all.set(p.id, { ...p, status: "Paid" }), "counted"),
       refundNext: async () => 0,
+      owed: async () => 0n,
+      sendOwed: async () => 0,
     },
   };
   const ids = await worthALook(server, [...all.keys()], Infinity, () => START);
@@ -412,6 +426,8 @@ function crowd(all: Map<bigint, Preorder>) {
     answer: async () => null,
     moveOn: async () => null,
     refundNext: async () => 0,
+      owed: async () => 0n,
+      sendOwed: async () => 0,
   };
   const shelf = new Shelf(fileStore(mkdtempSync(join(folder, "crowd-")), () => time.now), new Secrets("one"), "MARKET");
   shelf.turn = (act) => act();

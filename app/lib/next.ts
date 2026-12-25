@@ -8,18 +8,18 @@ type Looking = {
   /** Their account, and their place in it. */
   me: string | undefined;
   mine: number | null | undefined;
-  /** Every refund has gone out. */
-  refunded: boolean;
+  /** Everything it owes people has gone out. */
+  sent: boolean;
 };
 
 /**
  * What this browser should do for a preorder now, if anything. Plays the other people only in
  * practice. "move on" is whatever the contract says is due by then, which may be nothing.
  */
-export function nextStep(p: Preorder, { run, me, mine, refunded }: Looking): "refund" | "fill" | "answer" | "move on" | null {
+export function nextStep(p: Preorder, { run, me, mine, sent }: Looking): "send" | "fill" | "answer" | "move on" | null {
   const playing = run?.practice ? run : null;
-  if (p.status === "Refunded") {
-    return refunded || !(playing || mine || p.terms.seller === me) ? null : "refund";
+  if (p.status === "Refunded" || p.status === "Paid") {
+    return sent || !(playing || mine || p.terms.seller === me) ? null : "send";
   }
   if (p.status === "Open" && playing && p.orders < Math.min(playing.fillTo, p.terms.places)) return "fill";
   if (p.status === "Asking" && playing && !playing.answered.includes(p.batches)) return "answer";

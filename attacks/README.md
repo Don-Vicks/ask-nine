@@ -60,7 +60,7 @@ Not on this list because nothing stops them, see the README under [What it doesn
 | A26 | Buyers | Stay silent to stall the result | **Settles anyway** | Silent ones are replaced; after eight groups it settles | `silent_buyers_are_replaced_by_new_ones`<br>`asking_stops_after_eight_groups` |
 | A27 | Anyone | Holds the money hostage by never handing in the random number | **Refunded** | After 14 days the preorder can be called off and everyone refunded | `money_is_not_stuck_if_the_random_number_never_comes` |
 | A28 | Buyer | Takes a refund twice, or before it's due | **Refused** | Refused | `nobody_is_refunded_twice_or_before_time` |
-| A29 | Buyer | Blocks everyone's refund with an account that can't receive | **Refused** | One blocked buyer doesn't stop the others | `a_blocked_buyer_does_not_stop_the_others` |
+| A29 | Anyone | Blocks refunds, with an account that can't receive or by sending them in a way that's bound to fail | **Refused** | One blocked buyer doesn't stop the others. What couldn't be delivered is kept for its owner, and our server and their browser send it on | `a_blocked_buyer_does_not_stop_the_others`<br>`a refund the contract couldn't deliver is found and sent on` |
 | A30 | Anyone | Reopens a finished preorder | **Refused** | Every action is refused once it's paid or refunded | `a_finished_preorder_cannot_be_reopened` |
 | A31 | Anyone | Calls the shop's or a buyer's actions for them | **Refused** | Each action needs the right person's signature | `each_action_needs_the_right_person` |
 | A32 | Shop | Moves money between its own preorders | **Refused** | Each preorder's money is kept apart | `preorders_do_not_touch_each_others_money` |

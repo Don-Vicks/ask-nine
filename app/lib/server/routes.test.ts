@@ -88,6 +88,8 @@ const stellar = {
   answer: async () => null,
   moveOn: async (p: Preorder) => (moved.push(p.id), all.set(p.id, { ...p, status: "Paid" }), "counted"),
   refundNext: async () => 0,
+  owed: async () => 0n,
+  sendOwed: async () => 0,
 };
 Object.assign(setup.market(), stellar);
 Object.assign(await setup.mover(), stellar);
