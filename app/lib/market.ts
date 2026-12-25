@@ -225,7 +225,7 @@ export class Market {
       }
       // One that can't be opened holds things up until the contract gives up on it.
       const shut = opened.length < unopened.length;
-      if (shut && now <= Number(p.closes + p.terms.answer_secs)) return "opened";
+      if (shut && now <= Number(p.closes + p.terms.answer_secs)) return opened.length ? "opened" : null;
     }
     await this.chain.send(this.#at, "settle", [u64(p.id)]);
     return "counted";
