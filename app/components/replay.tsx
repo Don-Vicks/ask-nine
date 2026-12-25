@@ -18,6 +18,8 @@ type Scene = {
   /** What the shop has so far. */
   shop?: string;
   tx?: string;
+  /** What the link shows, when it's only the first of several. */
+  first?: string;
   tone?: "yes" | "tom";
   phones: { shop: Phone; buyers: Phone };
 };
@@ -88,6 +90,7 @@ function scenes(r: Replay): Scene[] {
         ...held,
         phones: { shop: shows("Remind all your buyers"), buyers: shows("Yes, it came, or No, it didn’t") },
         tx: g.sealed,
+        first: "answer",
       },
       {
         title: `${g.yes.length} of ${places.length} say it came`,
@@ -103,7 +106,7 @@ function scenes(r: Replay): Scene[] {
   list.push(
     r.paid
       ? { title: "The shop gets the rest", what: `$${HELD} from each buyer, and its own bond back.`, tiles: last, at: "shop", amount: `$${HELD} each`, shop: `And $${UPFRONT} before`, tx: r.settled, tone: "yes", phones: { shop: rings(`You’ve been paid $${HELD * r.orders}`), buyers: rings(`${yes} of ${all} said it came`) } }
-      : { title: "Every buyer gets $50 back", what: `The $${HELD} that was held, and $${BOND} from the bond the shop put up.`, tiles: last, at: "buyers", amount: `$${HELD + BOND} each`, tx: r.refunded, tone: "tom", phones: { shop: rings(`Buyers of your ${ITEM} were refunded`), buyers: rings(`You’ve got $${HELD + BOND} back`) } },
+      : { title: "Every buyer gets $50 back", what: `The $${HELD} that was held, and $${BOND} from the bond the shop put up.`, tiles: last, at: "buyers", amount: `$${HELD + BOND} each`, tx: r.refunded, first: "refund", tone: "tom", phones: { shop: rings(`Buyers of your ${ITEM} were refunded`), buyers: rings(`You’ve got $${HELD + BOND} back`) } },
   );
   return list;
 }
@@ -176,7 +179,7 @@ export function ReplayPlayer({ first = 0 }: { first?: number }) {
             <p className="mt-2 max-w-[460px] text-[16px] leading-[1.4] text-soft sm:mt-3 sm:text-[18px]">{scene.what}</p>
             {scene.tx && (
               <a href={`${network.txPage}${scene.tx}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center text-[16px] font-medium underline">
-                See this step on Stellar
+                {scene.first ? `See the first ${scene.first} on Stellar` : "See this step on Stellar"}
               </a>
             )}
           </div>
