@@ -32,7 +32,7 @@ export type Delivery = { name: string; address: string; phone?: string; email?: 
  * One line of the shop's list. `ref` stands in for the buyer: it lets the shop tick
  * a parcel off without learning which account, and so which place, it belongs to.
  */
-export type Parcel = Delivery & { ref: string; /** When the shop sent it, as a unix time. */ sent: number | null; /** The buyer says it's sent and hasn't come. */ late: boolean };
+export type Parcel = Omit<Delivery, "email"> & { ref: string; /** When the shop sent it, as a unix time. */ sent: number | null; /** The buyer says it's sent and hasn't come. */ late: boolean };
 /** The shop's whole list. `here` is how many say theirs has come: only a total, without names. */
 export type Parcels = { parcels: Parcel[]; here: number };
 /** What a buyer gave, when theirs was sent, and what they've told the shop about it since. */

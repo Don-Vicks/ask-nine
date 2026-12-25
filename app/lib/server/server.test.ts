@@ -196,8 +196,9 @@ test("the shop ticks parcels off without learning whose account is whose", async
   const p = { id: 1n, terms: { deliver_by: 9_000_000_000n, grace: 0n } } as Preorder;
   // Bob ordered first, but the list goes by name.
   await shelf.saveDelivery(p, "BUYER1", { name: "Bob", address: "2 Sample Street", size: "L" });
-  await shelf.saveDelivery(p, "BUYER2", { name: "Ada", address: "1 Sample Street", size: "S" });
+  await shelf.saveDelivery(p, "BUYER2", { name: "Ada", address: "1 Sample Street", size: "S", email: "ada@mail.example" });
   const [ada, bob] = (await shelf.parcels(1n)).parcels;
+  assert.ok(!("email" in ada));
   assert.deepEqual([ada.name, ada.size, ada.sent, bob.name], ["Ada", "S", null, "Bob"]);
   assert.ok(!JSON.stringify([ada, bob]).includes("BUYER"));
 

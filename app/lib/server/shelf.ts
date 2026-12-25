@@ -140,7 +140,8 @@ export class Shelf {
       this.store.all(this.#at("arrived", id)),
     ]);
     const parcels = [...buyers]
-      .map(([buyer, to]) => ({
+      // Their email is for our own letters. The shop doesn't need it to send a parcel.
+      .map(([buyer, { email: _, ...to }]) => ({
         ...to,
         ref: this.#ref(id, buyer),
         sent: Number(sent[buyer]) || null,
