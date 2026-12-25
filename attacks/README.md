@@ -20,16 +20,18 @@ What happens is one of:
 
 Not on this list because nothing stops them, see the README under [What it doesn't do](../README.md#what-it-doesnt-do):
 
+- Funding fake buyers from a second wallet. The money check only follows money out of the shop's own account.
 - Funding fake buyers through an exchange, or through four or more accounts in a row. The money check can't follow that.
 - On the test network, fakes can use the free practice money and need nothing from the shop at all. With real money there's no free source.
 - A shop skipping the app and giving buyers a minute to answer. The contract allows that; the app won't let anyone buy from a preorder with less than a day.
-- Real buyers lying, or staying silent.
+- Real buyers lying, or staying silent. One person can hold several places by ordering from several accounts. [What it takes](../docs/fake-buyers.md#when-buyers-lie).
+- A shop that sent nothing getting its bond back, if nobody at all opens the page or checks for two weeks after it says "delivered" ([why](../docs/bond.md)).
 - A shop bribing or pressuring the picked buyers after the draw. Their places and Stellar accounts are public, and a buyer can prove how they voted.
 
 <!-- table -->
 | # | Who | Tries to | What happens | How | Test |
 |---|---|---|---|---|---|
-| A01 | Shop | Orders from its own shop to get a vote | **Refused** | The contract refuses the seller's own order, and one place per buyer | `one_place_each_and_none_for_the_seller` |
+| A01 | Shop | Orders from its own shop to get a vote | **Refused** | The contract refuses the seller's own order, and gives each account one place | `one_place_each_and_none_for_the_seller` |
 | A02 | Shop | Funds fake buyers straight from its account | **Flagged** | The money check flags every buyer the shop paid. Buyers see the warning before they order; the flagged orders still count if picked | `a buyer the seller paid directly is flagged` |
 | A03 | Shop | Funds fake buyers through a go-between account | **Flagged** | The money check follows two steps in the browser. Buyers see the warning before they order; the flagged orders still count if picked | `a buyer paid through one account in between is flagged, with that account` |
 | A04 | Shop | Funds fake buyers through two go-betweens | **Flagged** | The site's own record of payments follows three steps. Buyers see the warning before they order; the flagged orders still count if picked | `the browser stops at two steps; the site's own record follows three, and no further` |

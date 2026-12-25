@@ -3,7 +3,7 @@
     "id": "A01",
     "who": "Shop",
     "tries": "Orders from its own shop to get a vote",
-    "stopped": "The contract refuses the seller's own order, and one place per buyer",
+    "stopped": "The contract refuses the seller's own order, and gives each account one place",
     "test": "contract:test::one_place_each_and_none_for_the_seller",
     "outcome": "Refused"
   },
