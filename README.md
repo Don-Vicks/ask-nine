@@ -116,7 +116,7 @@ Everything runs on Stellar's testnet with practice money. It isn't audited.
 
 - No real shop has used it. The orders on it are our own.
 - We couldn't confirm a Stellar service that takes a Lagos buyer from naira to a dollar token today.
-- A real phone has signed up and listed a preorder, but buying from one isn't tested.
+- A real phone has signed up, listed a preorder, ordered and got notifications. Answering "did yours come?" and adding a photo from one aren't tested yet.
 - Email is built but not switched on.
 
 ## What it doesn't do
