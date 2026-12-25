@@ -31,7 +31,7 @@ export function Me() {
     return (
       <Stage>
         <Fingerprint start={left ? "back" : "new"} back={() => router.push("/")} done={() => {}}>
-          {left ? "Sign in to see your orders and your Stellar account." : "It keeps your orders, and the practice money you pay with."}
+          {left ? "Sign in to see your orders and your Stellar account." : "It keeps your orders, and the test money you pay with."}
         </Fingerprint>
       </Stage>
     );

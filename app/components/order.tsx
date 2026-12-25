@@ -3,7 +3,7 @@
 // What a buyer keeps after paying: a record of the order, and a way to say it's come.
 import { useState } from "react";
 import type { Person } from "@/lib/chain";
-import { sorry } from "@/lib/live";
+import { inUsdc, sorry } from "@/lib/live";
 import { dollars, type Preorder } from "@/lib/market";
 import { useSaved } from "@/lib/saved";
 import { naira } from "@/lib/naira";
@@ -49,7 +49,7 @@ export function YourOrder({ p, size, practice }: { p: Preorder; size?: string; p
         </p>
       </div>
       <dl>
-        <Row label={practice ? "You paid, in practice money" : "You paid"} value={dollars(t.price)} note={`About ${naira(t.price)}${on && `, on ${on}`}`} />
+        <Row label={`You paid, in ${inUsdc(p) ? "test USDC" : "practice money"}`} value={dollars(t.price)} note={`About ${naira(t.price)}${on && `, on ${on}`}`} />
         <Row
           label="Arrives by"
           value={day(t.deliver_by)}

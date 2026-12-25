@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import { Contract, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Contract, Keypair, nativeToScVal, SorobanDataBuilder, xdr } from "@stellar/stellar-sdk";
 import { newBrowserKey } from "./account.ts";
 import { addressOf, Chain, onlyThis, steady } from "./chain.ts";
+import { Market } from "./market.ts";
 import network from "./network.json" with { type: "json" };
 
 test("a busy server is asked again, and a real refusal isn't", async () => {
@@ -61,7 +62,7 @@ test("an answer that stops halfway is asked for again", async (t) => {
 test("a permission is only signed if it's for this call and the payment that was agreed", () => {
   const person = { address: addressOf(new Uint8Array(32).fill(1))!, key: newBrowserKey() };
   const stranger = addressOf(new Uint8Array(32).fill(2))!;
-  const { market, token } = network;
+  const { market, token, usdc } = network;
   const who = (a: string) => nativeToScVal(a, { type: "address" });
   const money = (n: bigint) => nativeToScVal(n, { type: "i128" });
   const id = (n: bigint) => nativeToScVal(n, { type: "u64" });
@@ -87,7 +88,7 @@ test("a permission is only signed if it's for this call and the payment that was
       ),
       rootInvocation: root,
     });
-  const ok = (asked: xdr.SorobanAuthorizationEntry, op = order(), pays = 50n) => onlyThis(asked, op, token, { person, pays });
+  const ok = (asked: xdr.SorobanAuthorizationEntry, op = order(), pays = 50n, shown = token) => onlyThis(asked, op, { person, pays, token: shown });
 
   const price = node(pay(market, 50n));
   assert.ok(ok(asks(node(order(), price))));
@@ -103,4 +104,62 @@ test("a permission is only signed if it's for this call and the payment that was
   assert.ok(!ok(asks(node(order(), node(pay(market, 50n), price)))), "a payment hidden inside the first");
   assert.ok(!ok(asks(node(order(), price)), order(), 0n), "a payment nobody expected");
   assert.ok(!ok(asks(node(order()))), "no payment, when there should be one");
+
+  // One priced in Circle's dollar takes that, and nothing else.
+  const inUsdc = (coin: string, amount = 50n) => ok(asks(node(order(), node(pay(market, amount, coin)))), order(), 50n, usdc);
+  assert.ok(inUsdc(usdc));
+  assert.ok(!inUsdc(token), "practice money, when they were shown USDC");
+  assert.ok(!inUsdc(stranger), "some third money");
+  assert.ok(!inUsdc(usdc, 51n), "more USDC than they were shown");
+  assert.ok(!ok(asks(node(order(), node(pay(market, 50n, usdc))))), "USDC, when they were shown practice money");
+});
+
+test("an order is refused before it's signed if Stellar's server asks for other money, or more of it", async () => {
+  const person = { address: addressOf(new Uint8Array(32).fill(1))!, key: newBrowserKey() };
+  const payer = Keypair.random();
+  const { market, token, usdc } = network;
+  const who = (a: string) => nativeToScVal(a, { type: "address" });
+  const fn = (op: xdr.Operation) =>
+    xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(op.body().invokeHostFunctionOp().hostFunction().invokeContract());
+  const args = [nativeToScVal(7n, { type: "u64" }), who(person.address)];
+  /** What happens when this is what the server says the order needs. */
+  const order = (coin: string, amount: bigint) => {
+    const chain = new Chain(network, payer.secret());
+    const transfer = new Contract(coin).call("transfer", who(person.address), who(market), nativeToScVal(amount, { type: "i128" }));
+    const auth = new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+        new xdr.SorobanAddressCredentials({
+          address: who(person.address).address(),
+          nonce: xdr.Int64.fromString("1"),
+          signatureExpirationLedger: 0,
+          signature: xdr.ScVal.scvVoid(),
+        }),
+      ),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({
+        function: fn(new Contract(market).call("order", ...args)),
+        subInvocations: [new xdr.SorobanAuthorizedInvocation({ function: fn(transfer), subInvocations: [] })],
+      }),
+    });
+    const account = { seqNum: () => ({ toString: () => "1" }), balance: () => ({ toBigInt: () => 1n }) };
+    Object.assign(chain.server, {
+      getAccount: async () => account,
+      getLedgerEntries: async () => ({ entries: [{ val: { account: () => account } }] }),
+      simulateTransaction: async () => ({
+        _parsed: true,
+        id: "1",
+        latestLedger: 100,
+        events: [],
+        minResourceFee: "100",
+        transactionData: new SorobanDataBuilder(),
+        result: { auth: [auth], retval: xdr.ScVal.scvVoid() },
+      }),
+      sendTransaction: async () => {
+        throw new Error("it was signed and sent");
+      },
+    });
+    return new Market(chain).order(7n, person, 50n, usdc);
+  };
+  await assert.rejects(order(usdc, 50n), /signed and sent/);
+  await assert.rejects(order(token, 50n), /asked for more than this, so nothing was signed/);
+  await assert.rejects(order(usdc, 51n), /nothing was signed/);
 });

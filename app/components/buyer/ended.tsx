@@ -4,7 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Person } from "@/lib/chain";
-import { useRefunded } from "@/lib/live";
+import { inUsdc, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
 import { AccountLine } from "../account";
@@ -103,7 +103,7 @@ export function Ended({
         <p>{whyOff(p, now)}</p>
         <Board p={p} you={place} />
         {place && spent && <dl>{spent}</dl>}
-        {me && place && <AccountLine me={me}>{landed ? LANDED : COMING}</AccountLine>}
+        {me && place && <AccountLine me={me} usdc={inUsdc(p)}>{landed ? LANDED : COMING}</AccountLine>}
         {place && <News p={p} />}
       </Screen>
     );
@@ -127,7 +127,7 @@ export function Ended({
             <Row big label={landed ? "Back in your account" : "Coming back to your account"} value={back} />
             {spent}
           </dl>
-          {me && <AccountLine me={me}>{landed ? LANDED : COMING}</AccountLine>}
+          {me && <AccountLine me={me} usdc={inUsdc(p)}>{landed ? LANDED : COMING}</AccountLine>}
         </>
       ) : (
         <Went>

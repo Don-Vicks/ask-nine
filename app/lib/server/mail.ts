@@ -39,7 +39,7 @@ const letter =
       subject,
       text: [
         ...lines,
-        "Ask Nine\nWe’re still using practice money. You got this because your email was given for this preorder. There’s no need to reply.",
+        "Ask Nine\nWe’re still testing, so no real money is used. You got this because your email was given for this preorder. There’s no need to reply.",
       ].join("\n\n"),
     };
   };

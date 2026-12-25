@@ -4,15 +4,17 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Person } from "@/lib/chain";
-import { onlyHere, payFor, sorry, topUp, useBalance, usePayment } from "@/lib/live";
+import { buyUsdc, inUsdc, onlyHere, payFor, sorry, topUp, useBalance, usePayment } from "@/lib/live";
 import { dollars, type Preorder } from "@/lib/market";
 import { naira } from "@/lib/naira";
 import { saveRun, useSaved } from "@/lib/saved";
 import { nudge, useListing } from "@/lib/shop";
+import { short } from "@/lib/usdc";
 import { keepTold } from "../delivery-form";
 import { ItemThumb } from "../item";
-import { Button, day, left, Note, Oops, Row, Screen, Small } from "../ui";
+import { Button, day, left, Note, Oops, Row, Screen, Small, useTop } from "../ui";
 import { type Details, send } from "./shared";
+import { SendIn } from "./usdc";
 
 export function Pay({
   p,
@@ -32,20 +34,46 @@ export function Pay({
   const client = useQueryClient();
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
-  const { data: balance } = useBalance(me.address);
   const run = useSaved().runs[String(p.id)];
   const listing = useListing(p.id);
-  const payment = usePayment(p.id, me.address, p.orders);
   const { terms: t } = p;
   const locked = t.price - t.upfront;
+  const usdc = inUsdc(p);
+  const { data: balance, isError, errorUpdateCount } = useBalance(me.address, t.token);
+  const payment = usePayment(p.id, me.address, p.orders);
+  // Once it's on its way their balance drops, and that isn't being short of money.
+  const [paying, setPaying] = useState(false);
+  const going = paying || payment === "looking";
+  // We hand out practice money when they pay. Test USDC has to be there first.
+  const lacks = usdc && !going && balance !== undefined ? short(t.price, balance) : 0n;
+  const [sending, setSending] = useState(false);
+  /** They've started getting some, so say when it's here. */
+  const [fetched, setFetched] = useState(false);
+  useTop(sending && lacks > 0n);
   const size = practice ? run?.size : details?.draft.size;
+
+  async function get() {
+    setProblem("");
+    setFetched(true);
+    setBusy("Buying it on the test exchange…");
+    try {
+      await buyUsdc(me, t.price, (step) => step === "moving" && setBusy("Moving it to your account…"));
+    } catch (e) {
+      setProblem(sorry(e));
+    }
+    await client.invalidateQueries({ queryKey: ["balance", me.address] });
+    setBusy("");
+  }
 
   async function pay() {
     let crowd: ReturnType<typeof setTimeout> | undefined;
     setProblem("");
+    setPaying(true);
     try {
-      setBusy("Getting your practice money…");
-      await topUp(me, t.price);
+      if (!usdc) {
+        setBusy("Getting your practice money…");
+        await topUp(me, t.price);
+      }
       setBusy("Paying…");
       crowd = setTimeout(() => setBusy("Others are ordering too. Hold on…"), 15_000);
       // Until it's saved, the order screen asks for it again. That covers a
@@ -69,7 +97,34 @@ export function Pay({
       setBusy("");
     }
     await client.invalidateQueries();
+    setPaying(false);
   }
+
+  if (sending && lacks > 0n) return <SendIn me={me} balance={balance ?? 0n} lacks={lacks} back={() => setSending(false)} />;
+
+  const getting = (
+    <>
+      {problem && <Oops>{problem}</Oops>}
+      <Small>You need {dollars(lacks)} of test USDC first. It’s free, and this browser can get it for you.</Small>
+      <Button onClick={get} disabled={!!busy || !!stop}>
+        {busy || stop || `Get ${dollars(lacks)} of test USDC`}
+      </Button>
+      {!busy && !stop && (
+        <Button
+          look="line"
+          onClick={() => {
+            setProblem("");
+            setFetched(true);
+            setSending(true);
+          }}
+        >
+          Send it from your own wallet
+        </Button>
+      )}
+    </>
+  );
+  const unknown = usdc && balance === undefined;
+  const after = balance === undefined || balance < t.price ? "" : ` ${dollars(balance - t.price)} left after this.`;
 
   return (
     <Screen
@@ -79,12 +134,20 @@ export function Pay({
         <>
           {payment === "looking" && !busy ? (
             <Checking />
+          ) : lacks > 0n ? (
+            getting
           ) : (
             <>
+              {fetched && !busy && !problem && (
+                <p role="status" className="font-semibold">
+                  Your test USDC is here. Now you can pay.
+                </p>
+              )}
+              {unknown && (isError || errorUpdateCount > 0) && <Oops>We can’t reach Stellar to check your balance. Trying again.</Oops>}
               {payment === "lost" && !busy ? <Lost /> : problem && <Oops>{problem}</Oops>}
               <Small>You can’t change your mind once you pay. If only yours goes missing, the shop is still paid.</Small>
-              <Button icon={onlyHere(me) ? undefined : "finger"} onClick={pay} disabled={!!busy || !!stop}>
-                {busy || stop || `Pay ${dollars(t.price)}`}
+              <Button icon={onlyHere(me) ? undefined : "finger"} onClick={pay} disabled={!!busy || !!stop || unknown}>
+                {busy || stop || (unknown ? "Checking your balance…" : `Pay ${dollars(t.price)}`)}
               </Button>
             </>
           )}
@@ -101,14 +164,16 @@ export function Pay({
         </p>
       </div>
       <dl>
-        <Row big label="You pay" value={dollars(t.price)} note={`About ${naira(t.price)}`} />
+        <Row big label="You pay" value={dollars(t.price)} note={`${usdc ? "In test USDC from Circle. " : ""}About ${naira(t.price)}`} />
         <Row
           label="In your Stellar account"
           value={balance === undefined ? "…" : dollars(balance)}
           note={
-            balance === undefined || balance >= t.price
-              ? `Practice money.${balance === undefined ? "" : ` ${dollars(balance - t.price)} left after this.`}`
-              : `${practice && onlyHere(me) ? "We opened this for you, in this browser. " : ""}We’ll add practice money when you pay.`
+            usdc
+              ? `Test USDC.${lacks ? ` You need ${dollars(lacks)} more. Practice money can’t pay for this one.` : after}`
+              : balance === undefined || after
+                ? `Practice money.${after}`
+                : `${practice && onlyHere(me) ? "We opened this for you, in this browser. " : ""}We’ll add practice money when you pay.`
           }
         />
         {listing?.delivery && (

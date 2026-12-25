@@ -18,6 +18,7 @@ import { nextStep } from "./next";
 import { type Opening, save, saved, saveRun, sending, settled, STORIES, useSaved } from "./saved";
 import { nudge } from "./shop";
 import { keepWarnings, type Trail, traceSeller } from "./trail";
+import { getUsdc } from "./usdc";
 
 export { dates, PRACTICE_ANSWER_SECS } from "./dates";
 export { mustChoose } from "./next";
@@ -116,7 +117,7 @@ export async function payFor({ id, terms }: Preorder, me: Person) {
   // In a crowd it can be sent again and again for minutes.
   const timer = setInterval(stillGoing, 10_000);
   try {
-    const { place } = await market().order(id, me, terms.price);
+    const { place } = await market().order(id, me, terms.price, terms.token);
     settled(id, true);
     return place;
   } catch (e) {
@@ -163,10 +164,10 @@ export const useAsked = (p: Preorder | null | undefined) =>
     placeholderData: (before) => before,
   });
 
-export const useBalance = (person: string | undefined) =>
+export const useBalance = (person: string | undefined, token = network.token) =>
   useQuery({
-    queryKey: ["balance", person],
-    queryFn: () => market().balance(person!),
+    queryKey: ["balance", person, token],
+    queryFn: () => market().balance(person!, token),
     enabled: !!person,
     // Asking Stellar already tries for half a minute, and a refund or a payout can land while they're looking.
     ...SAY_SO,
@@ -254,6 +255,16 @@ export async function topUp(person: Person, price: bigint) {
     const usual = 120n * DOLLAR;
     await market().money(person.address, price > usual ? price : usual);
   }
+}
+
+/** Whether it's priced in Circle's test USDC, and not our practice dollar. Neither can pay for the other. */
+export const inUsdc = (p: Pick<Preorder, "terms">) => p.terms.token === network.usdc;
+
+/** Buys enough test USDC to pay `price`, with this browser's free test money. */
+export async function buyUsdc(person: Person, price: bigint, reached: (step: "buying" | "moving") => void) {
+  const get = () => getUsdc(market().chain, person, price, reached);
+  // One tab at a time. The second then finds there's enough, and buys nothing.
+  return navigator.locks ? navigator.locks.request("ask-nine:usdc", get) : get();
 }
 
 /** How much one tap adds. */
@@ -398,16 +409,17 @@ export const useTrail = (p: Preorder | null | undefined) =>
         .then((r) => (r.ok ? (r.json() as Promise<Trail>) : null))
         .catch(() => null);
       if (kept?.kept) return keepWarnings(before, kept);
+      // Test USDC passes through exchanges, and only our server can tell one from a shop's helper.
+      if (inUsdc(p!)) throw new Error("The check didn’t answer.");
       const found = await traceSeller(
-        { url: network.rpc, token: network.token },
+        { url: network.rpc, token: p!.terms.token },
         p!.terms.seller,
         await buyersOf(p!),
         new Set([network.market, network.practice]),
       );
       return keepWarnings(before, found);
     },
-    // We only keep a record of payments in our own dollar.
-    enabled: !!p && p.orders > 0 && p.terms.token === network.token,
+    enabled: !!p && p.orders > 0,
     // One that couldn't look at everything is worth asking again.
     staleTime: (q) => (q.state.data?.partial ? 0 : 5 * 60_000),
     retry: 1,

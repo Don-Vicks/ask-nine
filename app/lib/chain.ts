@@ -31,14 +31,14 @@ export type Network = {
   marketCode: string;
   practice: string;
   token: string;
-  /** Circle's test USDC. The app only shows finished preorders in it. */
+  /** Circle's test USDC. A preorder can be priced in this instead of `token`. */
   usdc?: string;
   accountCode: string;
 };
 
 export type Person = { address: string; key: SavedKey };
 /** Who agrees to a call, and the money they expect it to take from them. */
-export type Signer = { person: Person; pays: bigint };
+export type Signer = { person: Person; pays: bigint; /** The money they were shown the price in. */ token: string };
 
 export class ContractError extends Error {
   code: number;
@@ -78,7 +78,7 @@ const callIn = (op: xdr.Operation) => op.body().invokeHostFunctionOp().hostFunct
  * payment into that contract the person expects. A passkey prompt doesn't show what's being signed,
  * so a server that asked for anything more would never be noticed.
  */
-export function onlyThis(asked: xdr.SorobanAuthorizationEntry, op: xdr.Operation, token: string, { person, pays }: Signer) {
+export function onlyThis(asked: xdr.SorobanAuthorizationEntry, op: xdr.Operation, { person, pays, token }: Signer) {
   if (inspectAuthEntry(asked).address !== person.address) return false;
   const call = callIn(op);
   const same = (node: xdr.SorobanAuthorizedInvocation, wanted: xdr.InvokeContractArgs) => {
@@ -168,9 +168,29 @@ export class Chain {
     return scValToNative(sim.result!.retval) as T;
   }
 
-  /** Calls a contract, signed by `person` if it needs them. `pays` is what the call takes from them. */
-  send(contract: string, method: string, args: xdr.ScVal[], person?: Person, pays = 0n) {
-    return this.run(new Contract(contract).call(method, ...args), person && { person, pays });
+  /** Calls a contract, signed by `person` if it needs them. `pays` is what the call takes from them, in `token`. */
+  send(contract: string, method: string, args: xdr.ScVal[], person?: Person, pays = 0n, token = this.network.token) {
+    return this.run(new Contract(contract).call(method, ...args), person && { person, pays, token });
+  }
+
+  /** The ordinary Stellar account that pays the fees. Only its address: the key stays in here. */
+  get payer() {
+    return this.#payer.publicKey();
+  }
+
+  /** How much test XLM the payer has, in the same small units as every other money here. */
+  async lumens() {
+    await this.#ready();
+    return (await this.#payerAccount())?.balance().toBigInt() ?? 0n;
+  }
+
+  /** Does something from the payer's own account, such as a swap on Stellar's exchange. No contract is called. */
+  asPayer(...ops: xdr.Operation[]) {
+    return this.#inTurn(async () => {
+      await this.#ready();
+      // Tried once: what the exchange has on sale will have changed by the next time.
+      return this.#land(async () => this.#build(await this.#next(), ...ops), Date.now() + BUSY_FOR, 1);
+    });
   }
 
   /** The id an account opened from here with this salt will have. */
@@ -221,7 +241,11 @@ export class Chain {
 
   /** One at a time: each transaction takes the payer's next number. */
   run(op: xdr.Operation, signer?: Signer): Promise<{ hash: string; result: unknown }> {
-    const next = this.#queue.then(() => this.#run(op, signer));
+    return this.#inTurn(() => this.#run(op, signer));
+  }
+
+  #inTurn<T>(job: () => Promise<T>): Promise<T> {
+    const next = this.#queue.then(job);
     this.#queue = next.catch(() => {});
     return next;
   }
@@ -245,10 +269,17 @@ export class Chain {
     // Two people can go for the same place number in the same few seconds, and
     // one of them misses. Their signature is still good, so go again with it. If the
     // contract has a real reason to refuse, trying it out first says so.
-    const giveUp = Date.now() + (auth ? CROWDED_FOR : BUSY_FOR);
-    for (let misses = 0; ; ) {
+    const make = async () => {
       const tx = this.#build(await this.#next(), ready);
-      const final = rpc.assembleTransaction(tx, await this.#simulate(tx)).build();
+      return rpc.assembleTransaction(tx, await this.#simulate(tx)).build();
+    };
+    return this.#land(make, Date.now() + (auth ? CROWDED_FOR : BUSY_FOR), auth ? Infinity : 4);
+  }
+
+  /** Sends what `make` makes, and makes it again if it misses, up to `tries` times. */
+  async #land(make: () => Promise<Transaction>, giveUp: number, tries: number): Promise<{ hash: string; result: unknown }> {
+    for (let misses = 0; ; ) {
+      const final = await make();
       final.sign(this.#payer);
       // Looked up again next time, unless this goes through.
       this.#sequence = null;
@@ -286,7 +317,7 @@ export class Chain {
         sent.status === "TRY_AGAIN_LATER" ||
         sent.errorResult?.result().switch() === xdr.TransactionResultCode.txBadSeq();
       if (!busy) misses++;
-      if ((!auth && misses === 4) || Date.now() > giveUp) throw new Error("Stellar didn’t take it. Try again.");
+      if (misses === tries || Date.now() > giveUp) throw new Error("Stellar didn’t take it. Try again.");
       await pause(busy ? 3000 : 1000 * Math.min(misses, 3) * Math.random());
     }
   }
@@ -300,10 +331,14 @@ export class Chain {
 
   /** The payer's last used number, from Stellar. Null if it has no account yet. */
   async #lastUsed() {
+    return (await this.#payerAccount())?.seqNum().toString() ?? null;
+  }
+
+  async #payerAccount() {
     const accountId = this.#payer.xdrPublicKey();
     const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId }));
     const [found] = (await steady(() => this.server.getLedgerEntries(key))).entries;
-    return found ? found.val.account().seqNum().toString() : null;
+    return found?.val.account();
   }
 
   /** Gets the person to agree, to this call and nothing else. */
@@ -314,7 +349,7 @@ export class Chain {
     const until = sim.latestLedger + MINUTES_VALID * 12;
     const signed = [];
     for (const entry of entries) {
-      if (!onlyThis(entry, op, this.network.token, signer)) {
+      if (!onlyThis(entry, op, signer)) {
         throw new Error("Stellar’s server asked for more than this, so nothing was signed.");
       }
       const agree = async (_: unknown, payload: Uint8Array) => {
@@ -348,14 +383,10 @@ export class Chain {
     throw new Error("The test network isn’t handing out accounts right now. Try again in a minute.");
   }
 
-  #build(source: Account, op: xdr.Operation) {
-    return new TransactionBuilder(source, {
-      fee: "1000000",
-      networkPassphrase: this.network.passphrase,
-    })
-      .addOperation(op)
-      .setTimeout(SECONDS_VALID)
-      .build();
+  #build(source: Account, ...ops: xdr.Operation[]) {
+    const tx = new TransactionBuilder(source, { fee: "1000000", networkPassphrase: this.network.passphrase });
+    for (const op of ops) tx.addOperation(op);
+    return tx.setTimeout(SECONDS_VALID).build();
   }
 }
 

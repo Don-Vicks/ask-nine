@@ -29,8 +29,10 @@ export type Trail = {
   kept?: boolean;
   /** The record hadn't caught up with the newest payments when this was worked out. */
   behind?: boolean;
-  /** Stellar didn't answer about some of it, so there may be more to find. Only good until it's asked again. */
+  /** Some of it couldn't be read, or there was too much, so there may be more to find. Only good until it's asked again. */
   partial?: boolean;
+  /** Some of it reached an exchange, or an account just as busy, and wasn't followed past there. */
+  stopped?: boolean;
 };
 
 /**

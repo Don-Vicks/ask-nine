@@ -3,15 +3,16 @@
 // Tells buyers whether the shop's own money paid for any of its orders. A shop only hears if it did.
 import { useTrail } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
-import network from "@/lib/network.json";
 import { paidByShop } from "@/lib/words";
 import { Icon } from "./icons";
 
 const day = (unix: number) => new Date(unix * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
+const STOPPED = "Some of the shop’s money went to an exchange or a very busy account, and we can’t follow it past there.";
+
 export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean }) {
   const { data: trail, isError, isFetching, refetch } = useTrail(p);
-  if (!p.orders || p.terms.token !== network.token || (seller && !trail?.flagged.length)) return null;
+  if (!p.orders || (seller && !trail?.flagged.length)) return null;
   const these = p.orders === 1 ? "this order" : "these orders";
   if (!trail && isError) {
     return (
@@ -41,7 +42,7 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
     return (
       <div role="status" className="text-[14px] text-soft">
         <p>
-          We couldn’t check everything about where the money for {these} came from, because Stellar was busy. We haven’t
+          We couldn’t check everything about where the money for {these} came from. We haven’t
           found the shop’s own money so far, but there may be some.
         </p>
         {again}
@@ -59,7 +60,8 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
         <span>
           We looked for the shop’s own money behind {these} and found none. We can follow it up to {trail.depth} payments
           away, and back {trail.kept ? `to ${day(trail.since)}` : "7 days"}.
-          {trail.behind && " We’re still reading the newest ones."} It could still have paid for some another way, such
+          {trail.behind && " We’re still reading the newest ones."}
+          {trail.stopped && ` ${STOPPED}`} It could still have paid for some another way, such
           as from a second wallet.
         </span>
       </p>
@@ -83,10 +85,11 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
       </p>
       {trail.partial && (
         <div className="text-[13px] text-soft">
-          <p>We couldn’t check everything, because Stellar was busy, so there may be more.</p>
+          <p>We couldn’t check everything, so there may be more.</p>
           {again}
         </div>
       )}
+      {trail.stopped && <p className="text-[13px] text-soft">{STOPPED}</p>}
       {trail.behind && <p className="text-[13px] text-soft">We’re still reading the newest payments, so there may be more.</p>}
     </div>
   );

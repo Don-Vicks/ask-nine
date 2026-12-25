@@ -2,7 +2,7 @@
 
 // The item, what happens to the money, and each step up to paying.
 import { useState } from "react";
-import { mustChoose, openMine, usePayment, useTrail } from "@/lib/live";
+import { inUsdc, mustChoose, openMine, usePayment, useTrail } from "@/lib/live";
 import { dollars, type Preorder } from "@/lib/market";
 import { naira, RATE } from "@/lib/naira";
 import { SAFE_SECS } from "@/lib/rules";
@@ -35,6 +35,7 @@ export function Order({ p, me, looking, selling, practice, details, now, foot }:
   useTop(step);
   const { terms: t } = p;
   const locked = t.price - t.upfront;
+  const usdc = inUsdc(p);
   const asks = ready.store && !practice;
   const first = asks ? "details" : practice ? "size" : "pay";
   // Anyone can open one that gives buyers a minute to answer, so the people it let down miss the question.
@@ -83,7 +84,7 @@ export function Order({ p, me, looking, selling, practice, details, now, foot }:
   if (step === "sign") {
     return (
       <Fingerprint back={() => setStep("item")} done={() => setStep(first)}>
-        There’s no password. You’ll use it to pay, and to say if it came.
+        There’s no password. You’ll use your fingerprint or face to pay, and to say if it came.
       </Fingerprint>
     );
   }
@@ -161,6 +162,12 @@ export function Order({ p, me, looking, selling, practice, details, now, foot }:
       </div>
       <p className="-mt-2! break-words text-soft">{t.shop}</p>
       {flagged && <ShopMoney p={p} />}
+      {usdc && (
+        <p>
+          <b>You pay in test USDC,</b> a pretend version of Circle’s digital dollar. It’s free and worth nothing. If you haven’t got
+          any, we can get it for you when you order.
+        </p>
+      )}
       {t.upfront > 0n ? (
         <Split upfront={t.upfront} locked={locked} bond={t.bond} />
       ) : (
@@ -187,7 +194,7 @@ export function Order({ p, me, looking, selling, practice, details, now, foot }:
       )}
       {!practice && <Small>It’s one order per account. If you want two, or two sizes, ask the shop.</Small>}
       <Small>
-        {practice ? "This is practice, with practice money. " : "Ask Nine is being tested, so you pay with practice money. "}Naira is a guide, at the <Rate /> rate.
+        {practice ? "This is practice, with practice money. " : usdc ? "Ask Nine is being tested, so this is all test money. " : "Ask Nine is being tested, so you pay with practice money. "}Naira is a guide, at the <Rate /> rate.
       </Small>
       {unsafe && (
         <Oops>

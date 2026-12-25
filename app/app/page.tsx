@@ -8,6 +8,7 @@ import { ButtonLink, Nav, Split } from "@/components/ui";
 import { EXAMPLE, GOODS } from "@/lib/example";
 import { DOLLAR, dollars } from "@/lib/market";
 import { naira, RATE } from "@/lib/naira";
+import network from "@/lib/network.json";
 import { closeUp, photo } from "@/lib/photos";
 
 const wrap = "mx-auto max-w-[1240px] px-5 sm:px-8";
@@ -253,8 +254,12 @@ export default function Landing() {
             <Question ask="Can I pay in naira?">
               <p>
                 Not yet. Prices are fixed in dollars, and the naira beside them is only a guide. For now it’s all
-                practice money anyway. When it’s real, the first buyers will be people who already have digital dollars.
+                test money anyway. When it’s real, the first buyers will be people who already have digital dollars. You can
+                try that now, with test USDC from Circle.
               </p>
+              <Link href={`/p/${network.usdcPreorder}`} className={more}>
+                Order with test USDC
+              </Link>
             </Question>
             <Question ask="Can I cancel?">
               <p>

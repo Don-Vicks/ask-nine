@@ -117,11 +117,9 @@ export class Market {
       "get_preorder",
       u64(id),
     );
-    // Anyone can open a preorder in some other money. We only show our own dollars, and
-    // ones that ended in Circle's: the app can't pay for an order in those yet.
+    // Anyone can open a preorder in some other money. We only show our own dollars and Circle's.
     const { token, usdc } = this.chain.network;
-    const over = p?.status[0] === "Paid" || p?.status[0] === "Refunded";
-    const ours = p?.terms.token === token || (over && p?.terms.token === usdc);
+    const ours = p?.terms.token === token || p?.terms.token === usdc;
     return { there: !!p, preorder: p && ours ? { ...p, id, status: p.status[0] } : null };
   }
   batch(id: bigint, n: number) {
@@ -144,8 +142,8 @@ export class Market {
   sales(person: string, skip = 0) {
     return this.chain.read<bigint[]>(this.#at, "get_sales", who(person), u32(skip));
   }
-  balance(person: string) {
-    return this.chain.read<bigint>(this.chain.network.token, "balance", who(person));
+  balance(person: string, token = this.chain.network.token) {
+    return this.chain.read<bigint>(token, "balance", who(person));
   }
 
   /** Money the contract couldn't deliver to them, and is keeping. */
@@ -155,14 +153,15 @@ export class Market {
 
   // What the seller does
 
-  async create(seller: Person, terms: Omit<Terms, "seller" | "token">) {
-    const all = { ...terms, seller: seller.address, token: this.chain.network.token };
+  async create(seller: Person, terms: Omit<Terms, "seller" | "token">, token = this.chain.network.token) {
+    const all = { ...terms, seller: seller.address, token };
     const { result, hash } = await this.chain.send(
       this.#at,
       "create",
       [nativeToScVal(all, { type: TERMS })],
       seller,
       terms.bond * BigInt(terms.places),
+      token,
     );
     return { id: result as bigint, hash };
   }
@@ -175,14 +174,15 @@ export class Market {
 
   // What a buyer does
 
-  /** `price` is what the buyer was shown. They won't sign for any other amount. */
-  async order(id: bigint, buyer: Person, price: bigint) {
+  /** `price` and `token` are what the buyer was shown. They won't sign for any other amount, or other money. */
+  async order(id: bigint, buyer: Person, price: bigint, token = this.chain.network.token) {
     const { result, hash } = await this.chain.send(
       this.#at,
       "order",
       [u64(id), who(buyer.address)],
       buyer,
       price,
+      token,
     );
     return { place: result as number, hash };
   }

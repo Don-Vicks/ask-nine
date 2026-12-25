@@ -291,6 +291,30 @@ test("the check on the shop's money says when Stellar was too busy to finish it"
   assert.deepEqual(await ask(trail.GET).then(({ said }) => [said.buyers, said.partial]), [19, true]);
 });
 
+test("one priced in Circle's dollar is checked in that dollar, by the page and by the regular check", async (t) => {
+  const [seller, buyer] = [7, 8].map((n) => StrKey.encodeContract(Buffer.alloc(32, n)));
+  const read: { token: string; from: string }[] = [];
+  let latestLedger = 1000;
+  const real = globalThis.fetch;
+  t.after(() => void (globalThis.fetch = real));
+  globalThis.fetch = async (url, init) => {
+    const { filters } = JSON.parse(String(init?.body)).params;
+    for (const { contractIds, topics } of filters) for (const [, from] of topics) read.push({ token: contractIds[0], from });
+    return Response.json({ result: { events: [], cursor: "", oldestLedger: 1, latestLedger } });
+  };
+  make(1n, { orders: 1, terms: { ...all.get(1n)!.terms, seller, token: network.usdc } });
+  t.mock.method(setup.market(), "place", async () => ({ buyer, refunded: false }));
+  const { status, said } = await ask(trail.GET);
+  assert.deepEqual([status, said.buyers, said.kept, said.flagged], [200, 1, true, []]);
+  // Never everybody's USDC: only what this shop paid.
+  assert.ok(read.length && read.every((r) => r.token === network.usdc && r.from !== "*"));
+
+  read.length = 0;
+  latestLedger += 10;
+  assert.equal((await ask(cron.GET, { token: "the regular check" })).status, 200);
+  assert.deepEqual([...new Set(read.map((r) => `${r.token === network.usdc ? "usdc" : "practice"} ${r.from === "*" ? "everyone" : "the shop"}`))].sort(), ["practice everyone", "usdc the shop"]);
+});
+
 test("an update reaches the buyers who asked, and not the shop", async () => {
   await setup.shelf().saveBell(all.get(1n)!, ADA, REACH);
   await setup.shelf().saveBell(all.get(1n)!, "seller", { ...REACH, endpoint: `${REACH.endpoint}-shop` });

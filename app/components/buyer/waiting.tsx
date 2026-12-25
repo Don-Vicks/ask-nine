@@ -4,7 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import type { Person } from "@/lib/chain";
-import { sorry } from "@/lib/live";
+import { inUsdc, sorry } from "@/lib/live";
 import { dollars, type Preorder, taking } from "@/lib/market";
 import { YOU } from "@/lib/pretend";
 import { useSaved } from "@/lib/saved";
@@ -160,7 +160,7 @@ export function Waiting({
   // The key keeps it as it is, open or not, when enough people order and the words around it change.
   const order = (
     <Fragment key="order">
-      <AccountLine me={me}>It paid for this. Any refund comes back to it.</AccountLine>
+      <AccountLine me={me} usdc={inUsdc(p)}>It paid for this. Any refund comes back to it.</AccountLine>
       <YourOrder p={p} size={size} practice={practice} />
     </Fragment>
   );

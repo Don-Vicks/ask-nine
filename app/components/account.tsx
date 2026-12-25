@@ -15,17 +15,20 @@ const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)
 
 const Unknown = () => <Small>We can’t reach Stellar to check your balance. Trying again.</Small>;
 
-/** What's in it. `lost` stays true while we ask again, so the words don't come and go. */
+/** What's in it, of each kind. `lost` stays true while we ask again, so the words don't come and go. */
 function useMoney(me: Person) {
-  const { data, isError, errorUpdateCount } = useBalance(me.address);
-  return { balance: data, lost: isError || (data === undefined && errorUpdateCount > 0) };
+  const [practice, usdc] = [useBalance(me.address), useBalance(me.address, network.usdc)];
+  const lost = [practice, usdc].some(({ data, isError, errorUpdateCount }) => isError || (data === undefined && errorUpdateCount > 0));
+  return { practice: practice.data, usdc: usdc.data, lost };
 }
+
+const shown = (balance: bigint | undefined) => (balance === undefined ? "…" : dollars(balance));
 
 /**
  * `buying` unless it's on the shop's own page. Everyone's account and balance are public, so a
  * buyer's address, or a picture of their balance, tells a shop which buyer they are.
  */
-function Inside({ me, buying }: { me: Person; buying: boolean }) {
+function Inside({ me, buying, usdc }: { me: Person; buying: boolean; /** There's test USDC here too, or there could be. */ usdc: boolean }) {
   const client = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
@@ -63,7 +66,7 @@ function Inside({ me, buying }: { me: Person; buying: boolean }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <button type="button" onClick={add} aria-disabled={adding} className={`${pill} aria-disabled:opacity-50`}>
-          {adding ? "Adding…" : `Add ${dollars(ADD)}`}
+          {adding ? "Adding…" : `Add ${dollars(ADD)}${usdc ? " of practice money" : ""}`}
         </button>
         <a href={`${network.contractPage}${me.address}`} target="_blank" rel="noreferrer" className={pill}>
           See it on Stellar
@@ -77,7 +80,11 @@ function Inside({ me, buying }: { me: Person; buying: boolean }) {
           <Oops>{problem}</Oops>
         </div>
       )}
-      <Small>It’s practice money, so adding more is free. There’s no way to add real money yet.</Small>
+      <Small>
+        {usdc
+          ? "Both are free, and only for testing. A preorder takes one or the other: practice money can’t pay for one in test USDC."
+          : "It’s practice money, so adding more is free. There’s no way to add real money yet."}
+      </Small>
       <dl>
         <Row
           label="Who can open it"
@@ -104,7 +111,7 @@ function Inside({ me, buying }: { me: Person; buying: boolean }) {
 
 /** On My orders and My shop. */
 export function Account({ me, buying = false }: { me: Person; buying?: boolean }) {
-  const { balance, lost } = useMoney(me);
+  const { practice, usdc, lost } = useMoney(me);
   return (
     <section id="account" aria-labelledby="account-title" className="scroll-mt-6 space-y-4 rounded-[24px] border-[1.5px] border-rule p-5">
       <div>
@@ -112,19 +119,29 @@ export function Account({ me, buying = false }: { me: Person; buying?: boolean }
           Your Stellar account
         </h2>
         <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5">
-          <b className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{balance === undefined ? "…" : dollars(balance)}</b>
+          <b className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{shown(practice)}</b>
           <span className="text-soft">practice money</span>
         </p>
+        {!!usdc && (
+          <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5">
+            <b className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{dollars(usdc)}</b>
+            <span className="text-soft">test USDC, from Circle</span>
+          </p>
+        )}
         {lost && <Unknown />}
       </div>
-      <Inside me={me} buying={buying} />
+      <Inside me={me} buying={buying} usdc={!!usdc} />
     </section>
   );
 }
 
-/** The same, folded away beside an order. The balance stays inside, where a picture of the order won't show it. */
-export function AccountLine({ me, children }: { me: Person; children: string }) {
-  const { balance, lost } = useMoney(me);
+/**
+ * The same, folded away beside an order. The balance stays inside, where a picture of the order won't show it.
+ * `usdc` if the order was paid for in that, so it's shown even when it's all been spent.
+ */
+export function AccountLine({ me, usdc: paidIn = false, children }: { me: Person; usdc?: boolean; children: string }) {
+  const { practice, usdc, lost } = useMoney(me);
+  const both = paidIn || !!usdc;
   return (
     <details className="group rounded-[24px] border-[1.5px] border-rule px-4">
       <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
@@ -137,11 +154,16 @@ export function AccountLine({ me, children }: { me: Person; children: string }) 
         </span>
       </summary>
       <div className="space-y-3 pb-2 pt-3">
+        {both && (
+          <p className="flex justify-between gap-4 font-semibold">
+            Test USDC in it now <b>{shown(usdc)}</b>
+          </p>
+        )}
         <p className="flex justify-between gap-4 font-semibold">
-          In it now <b>{balance === undefined ? "…" : dollars(balance)}</b>
+          {both ? "Practice money" : "In it now"} <b>{shown(practice)}</b>
         </p>
         {lost && <Unknown />}
-        <Inside me={me} buying />
+        <Inside me={me} buying usdc={both} />
       </div>
     </details>
   );

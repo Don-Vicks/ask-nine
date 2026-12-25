@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import beacons from "./beacons.json" with { type: "json" };
 import { Address, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { type Chain, ContractError } from "./chain.ts";
+import { type Chain, ContractError, type Person } from "./chain.ts";
 import { timeOf } from "./drand.ts";
 import { type Letter, writeAnswer } from "./rules.ts";
 import { Market, type Preorder } from "./market.ts";
@@ -45,17 +45,44 @@ test("an answer that can't be opened doesn't look like progress, and is dropped 
   assert.deepEqual(all.sent, ["open", "settle"]);
 });
 
-test("we show our own dollar, and what's finished in Circle's", async () => {
+test("we show preorders in our own dollar and in Circle's, and no others", async () => {
   const seen = async (token: string, status: string) => {
     const chain = { network, read: async () => ({ terms: { token }, status: [status] }) };
     return (await new Market(chain as unknown as Chain).look(1n)).preorder !== null;
   };
-  assert.equal(await seen(network.token, "Open"), true);
-  assert.equal(await seen(network.usdc, "Paid"), true);
-  assert.equal(await seen(network.usdc, "Refunded"), true);
-  // The app can't pay for an order in it, so an open one isn't offered.
-  assert.equal(await seen(network.usdc, "Open"), false);
-  assert.equal(await seen("SOMETHING-ELSE", "Paid"), false);
+  for (const status of ["Open", "Paid", "Refunded"]) {
+    assert.equal(await seen(network.token, status), true);
+    assert.equal(await seen(network.usdc, status), true);
+    assert.equal(await seen("SOMETHING-ELSE", status), false);
+  }
+});
+
+test("an order, a balance and a bond are in the preorder's own money", async () => {
+  const asked: unknown[] = [];
+  const chain = {
+    network,
+    read: async (at: string, method: string) => (asked.push([method, at]), 0n),
+    send: async (_at: string, method: string, args: xdr.ScVal[], _who: unknown, pays: bigint, token: string) => {
+      asked.push([method, pays, token]);
+      if (method === "create") assert.equal(scValToNative(args[0]).token, token);
+      return { result: 1, hash: "" };
+    },
+  };
+  const market = new Market(chain as unknown as Chain);
+  const me = { address: Address.contract(Buffer.alloc(32, 1)).toString() } as Person;
+  await market.balance(me.address);
+  await market.balance(me.address, network.usdc);
+  await market.order(1n, me, 50n);
+  await market.order(1n, me, 50n, network.usdc);
+  const terms = { item: "x", shop: "y", price: 50n, upfront: 15n, bond: 15n, places: 40, minimum: 20, order_by: 1n, deliver_by: 2n, grace: 1n, answer_secs: 1n };
+  await market.create(me, terms, network.usdc);
+  assert.deepEqual(asked, [
+    ["balance", network.token],
+    ["balance", network.usdc],
+    ["order", 50n, network.token],
+    ["order", 50n, network.usdc],
+    ["create", 600n, network.usdc],
+  ]);
 });
 
 test("a refund the contract couldn't deliver is found and sent on", async () => {

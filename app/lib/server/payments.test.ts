@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, test } from "node:test";
-import { Keypair, nativeToScVal } from "@stellar/stellar-sdk";
+import { after, type TestContext, test } from "node:test";
+import { Keypair, nativeToScVal, scValToNative, xdr as sdk } from "@stellar/stellar-sdk";
 import type { Preorder } from "../market.ts";
-import { catchUp, fewAtOnce, paidThrough, trailFor } from "./payments.ts";
+import { catchUp, fewAtOnce, keepFollowing, paidThrough, trailFor } from "./payments.ts";
 import { fileStore } from "./store.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "ask-nine-payments-"));
@@ -95,8 +95,8 @@ test("a check that stops before the newest payments says so", async (t) => {
   const store = fileStore(mkdtempSync(join(tmpdir(), "ask-nine-behind-")));
   const p = { terms: { seller: someone() } } as unknown as Preorder;
   const rpc = { url: "https://rpc.example", token: "TOKEN" };
-  assert.equal((await trailFor(store, rpc, p, new Map(), new Set(), undefined, 1)).behind, true);
-  assert.equal((await trailFor(store, rpc, p, new Map(), new Set(), undefined, 5)).behind, undefined);
+  assert.equal((await trailFor(store, rpc, p, new Map(), new Set(), undefined, { chunks: 1 })).behind, true);
+  assert.equal((await trailFor(store, rpc, p, new Map(), new Set(), undefined, { chunks: 5 })).behind, undefined);
 });
 
 test("a lookup Stellar didn't answer makes the result partial, and keeps what was found", async (t) => {
@@ -217,4 +217,132 @@ test("only a few lookups run at once, and the rest are given up when the time's 
   const all = await Promise.allSettled([short(stuck), short(stuck), short(stuck)]);
   assert.ok(all.every((r) => r.status === "rejected"));
   assert.equal(started, 1);
+});
+
+/** A network that answers about the senders it's asked for, the way Stellar does. Says who that was. */
+function busyNetwork(t: TestContext) {
+  const net = { oldest: 1, latest: 30_000, events: [] as ReturnType<typeof transfer>[], asked: [] as string[][] };
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { params } = JSON.parse(init.body as string);
+    const senders = params.filters.flatMap((f: { topics: string[][] }) => f.topics.map(([, from]) => from));
+    if (senders.length) net.asked.push(senders.map((s: string) => (s === "*" ? s : scValToNative(sdk.ScVal.fromXDR(s, "base64")))));
+    const start = Math.max(params.startLedger, net.oldest);
+    const events = net.events.filter((e) => e.ledger >= start && e.ledger < (params.endLedger ?? Infinity) && senders.includes(e.topic[1]));
+    return Response.json({ result: { events, cursor: "", oldestLedger: net.oldest, latestLedger: net.latest } });
+  });
+  return net;
+}
+const usdc = { url: "https://rpc.example", token: "USDC", followed: true };
+const made = () => fileStore(mkdtempSync(join(tmpdir(), "ask-nine-usdc-")));
+
+test("in Circle's dollar only the accounts the shop's money reached are recorded, and they stay on record", async (t) => {
+  const net = busyNetwork(t);
+  const [shop, helper, buyer, other] = [someone(), someone(), someone(), someone()];
+  net.events = [transfer(shop, helper, 500), transfer(helper, buyer, 29_000), transfer(other, someone(), 600)];
+  const store = made();
+  const p = { id: 1n, terms: { seller: shop, token: "USDC" } } as unknown as Preorder;
+  const market = { orders: async () => [], sales: async () => [], preorder: async () => p, place: async () => null };
+  // The regular check reads it before anyone has ordered.
+  await keepFollowing(store, usdc, market, [1n], new Set(), Infinity);
+  assert.ok(net.asked.every((senders) => !senders.includes("*") && !senders.includes(other)));
+
+  // Weeks later the network has forgotten all of it.
+  net.oldest = 29_500;
+  net.latest = 40_000;
+  net.events = [];
+  net.asked.length = 0;
+  const trail = await trailFor(store, usdc, p, new Map([[buyer, 4], [other, 5]]), new Set());
+  assert.deepEqual(trail.flagged.map((f) => [f.place, f.steps]), [[4, 2]]);
+  assert.deepEqual([trail.kept, trail.buyers], [true, 2]);
+  // Only what's new since then was asked for.
+  assert.deepEqual(net.asked, [[shop], [helper], [buyer]]);
+});
+
+test("buyers who got their USDC from the same exchange as the shop aren't called fakes", async (t) => {
+  const net = busyNetwork(t);
+  const [shop, exchange, buyer, fake] = [someone(), someone(), someone(), someone()];
+  net.events = [
+    transfer(shop, exchange, 500),
+    transfer(shop, fake, 501),
+    transfer(exchange, buyer, 29_000),
+    ...Array.from({ length: 120 }, (_, i) => transfer(exchange, someone(), 29_001 + i)),
+  ];
+  const store = made();
+  const p = { id: 1n, terms: { seller: shop } } as unknown as Preorder;
+  const check = () => trailFor(store, usdc, p, new Map([[buyer, 1], [fake, 2]]), new Set());
+  assert.deepEqual((await check()).flagged.map((f) => f.place), [2]);
+  // Once it's known for an exchange, it isn't read again.
+  net.asked.length = 0;
+  net.latest += 10;
+  assert.deepEqual((await check()).flagged.map((f) => f.place), [2]);
+  assert.ok(!net.asked.flat().includes(exchange));
+  // A shop that has paid a crowd is still followed itself.
+  const big = { id: 2n, terms: { seller: exchange } } as unknown as Preorder;
+  assert.deepEqual((await trailFor(store, usdc, big, new Map([[buyer, 1]]), new Set())).flagged.map((f) => f.place), [1]);
+});
+
+test("a shop can't wipe a warning by having its helper pay a crowd", async (t) => {
+  const net = busyNetwork(t);
+  const [shop, helper, fake, later] = [someone(), someone(), someone(), someone()];
+  net.events = [transfer(shop, helper, 500), transfer(helper, fake, 600)];
+  const store = made();
+  const p = { id: 1n, terms: { seller: shop } } as unknown as Preorder;
+  const check = () => trailFor(store, usdc, p, new Map([[fake, 1], [later, 2]]), new Set());
+  assert.deepEqual(await check().then((c) => [c.flagged.map((f) => f.place), c.stopped]), [[1], undefined]);
+  net.latest = 31_000;
+  net.events.push(transfer(helper, later, 30_500), ...Array.from({ length: 100 }, (_, i) => transfer(helper, someone(), 30_600 + i)));
+  // What it paid after that can't be told from an exchange's payments, so the page says it stopped there.
+  assert.deepEqual(await check().then((c) => [c.flagged.map((f) => f.place), c.stopped]), [[1], true]);
+});
+
+test("a shop can't stop the check by paying hundreds: it says it's partial, and carries on next time", async (t) => {
+  const net = busyNetwork(t);
+  const [shop, fake] = [someone(), someone()];
+  const helpers = Array.from({ length: 60 }, someone);
+  net.latest = 2000;
+  net.events = [...helpers.map((h, i) => transfer(shop, h, 500 + i)), transfer(helpers[59], fake, 900)];
+  const store = made();
+  const p = { id: 1n, terms: { seller: shop } } as unknown as Preorder;
+  const check = (ms: number) => trailFor(store, usdc, p, new Map([[fake, 1]]), new Set(), undefined, { ms });
+  assert.equal((await check(0)).partial, true);
+  // The network stops answering after the shop's payments and the first helpers'.
+  const answer = globalThis.fetch;
+  let asks = 0;
+  t.mock.method(globalThis, "fetch", (...args: Parameters<typeof fetch>) => (++asks > 4 ? new Promise<Response>(() => {}) : answer(...args)));
+  const cut = await check(300);
+  assert.deepEqual([cut.flagged, cut.partial], [[], true]);
+  t.mock.method(globalThis, "fetch", answer);
+  net.asked.length = 0;
+  net.latest += 1;
+  const whole = await check(5000);
+  assert.deepEqual([whole.flagged.map((f) => f.place), whole.partial], [[1], undefined]);
+
+  // More than it will follow at one step.
+  const many = busyNetwork(t);
+  many.latest = 2000;
+  many.events = Array.from({ length: 501 }, (_, i) => transfer(shop, someone(), 500 + i));
+  assert.equal((await trailFor(made(), usdc, p, new Map(), new Set(), undefined, { ms: 20_000 })).partial, true);
+});
+
+test("the regular check reads only for shops selling in that dollar, and stops when it's told", async (t) => {
+  const net = busyNetwork(t);
+  const shops = { 1: someone(), 2: someone() } as Record<string, string>;
+  const market = {
+    orders: async () => [],
+    sales: async () => [],
+    preorder: async (id: bigint) => ({ id, terms: { seller: shops[String(id)], token: id === 1n ? "USDC" : "PRACTICE" } }) as unknown as Preorder,
+    place: async () => null,
+  };
+  await keepFollowing(made(), usdc, market, [1n, 2n], new Set(), Date.now() / 1000 - 1);
+  assert.deepEqual(net.asked, []);
+  await keepFollowing(made(), usdc, market, [1n, 2n], new Set(), Date.now() / 1000 + 20);
+  assert.deepEqual([...new Set(net.asked.flat())], [shops[1]]);
+});
+
+test("money in one token doesn't point at orders in the other", async () => {
+  const [helper, seller] = [someone(), someone()];
+  const sale = (token: string) => ({ status: "Paid", orders: 20, terms: { token, seller, minimum: 20 } }) as unknown as Preorder;
+  const market = { orders: async () => [7n], sales: async () => [], preorder: async () => sale("PRACTICE"), place: async () => null };
+  assert.deepEqual((await paidThrough(market, 1n, fewAtOnce(5, 5000), "USDC")(helper)).paid, []);
+  assert.deepEqual((await paidThrough(market, 1n, fewAtOnce(5, 5000), "PRACTICE")(helper)).paid, [seller]);
 });

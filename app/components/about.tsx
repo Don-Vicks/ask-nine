@@ -19,6 +19,8 @@ export function About({ p }: { p: Preorder }) {
   const usdc = p.terms.token === network.usdc;
   const ours = replays.some((r) => r.id === String(p.id)) || String(p.id) === IN_USDC;
   const over = p.status === "Paid" || p.status === "Refunded";
+  const toTry = `/p/${network.usdcPreorder}`;
+  const isToTry = String(p.id) === network.usdcPreorder;
   return (
     <aside className="mx-6 border-t border-rule pb-6 pt-4 text-[15px] lg:pb-0">
       {ours && (
@@ -27,12 +29,26 @@ export function About({ p }: { p: Preorder }) {
           {usdc ? "test money from Circle" : "practice money"}.
         </p>
       )}
+      {isToTry && (
+        <p className="mb-5">
+          <b className="font-semibold">This shop is made up, and it’s ours.</b> We opened it so anyone can try ordering
+          with test USDC. Nothing gets sewn or sent.
+        </p>
+      )}
       {usdc && (
         <p className="mb-5">
           <b className="font-semibold">Paid in Circle’s test USDC,</b> not our practice dollar. The contract takes any
           Stellar token.{" "}
+          {!isToTry && network.usdcPreorder && (
+            <>
+              <Link href={toTry} className="underline">
+                Try ordering with it
+              </Link>{" "}
+              or{" "}
+            </>
+          )}
           <a href={`${network.contractPage}${network.usdc}`} target="_blank" rel="noreferrer" className="underline">
-            See the token
+            {isToTry || !network.usdcPreorder ? "See the token" : "see the token"}
           </a>
         </p>
       )}
@@ -58,7 +74,7 @@ type Step = { what: string; at?: number; tx?: string };
 
 /** Only the times Stellar keeps. It doesn't keep when orders closed or when the money moved. */
 function steps(p: Preorder, batches: Batch[]): Step[] {
-  // We have every transaction of the three on /watch.
+  // We have every transaction of the ones on /watch.
   const known = replays.find((r) => r.id === String(p.id));
   const list: Step[] = [
     // The contract sets the draw for a minute after the shop says so.

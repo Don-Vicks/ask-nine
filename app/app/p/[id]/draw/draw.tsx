@@ -10,7 +10,7 @@ import { Offline } from "@/components/stage";
 import { Button, ButtonLink, Nav } from "@/components/ui";
 import { checkAll } from "@/lib/check";
 import { timeOf } from "@/lib/drand";
-import { market, useAutopilot, usePreorder } from "@/lib/live";
+import { inUsdc, market, useAutopilot, usePreorder } from "@/lib/live";
 import { dollars } from "@/lib/market";
 import network from "@/lib/network.json";
 
@@ -53,8 +53,8 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
     retry: 2,
   });
   const held = useQuery({
-    queryKey: ["held"],
-    queryFn: () => market().balance(network.market),
+    queryKey: ["held", p?.terms.token],
+    queryFn: () => market().balance(network.market, p!.terms.token),
     enabled: !!p && !over,
   });
   const sent = useQuery({
@@ -80,6 +80,7 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
   // Until enough people order, the part to make it is locked too.
   const all = (p.orders < t.minimum ? t.price : t.price - t.upfront) * BigInt(p.orders);
   const locked = dollars(all);
+  const money = inUsdc(p) ? "Circle’s test USDC" : "practice money";
   const groups = work.data ?? [];
   const count = groups.reduce((n, g) => ({ yes: n.yes + g.yes, no: n.no + g.no }), { yes: 0, no: 0 });
   const tally = count.yes === p.yes && count.no === p.no && groups.every((g) => g.answersSame);
@@ -133,8 +134,8 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
         <ul>
           {!over && p.orders > 0 && (
             <Check ok={held.data === undefined ? null : held.data >= all} title="The money is held">
-              {locked} in practice money from {p.orders} {p.orders === 1 ? "buyer" : "buyers"}, held on Stellar by the rules and nobody else.{" "}
-              {held.data !== undefined && `The contract is holding ${dollars(held.data)} for every preorder together. `}
+              {locked} in {money} from {p.orders} {p.orders === 1 ? "buyer" : "buyers"}, held on Stellar by the rules and nobody else.{" "}
+              {held.data !== undefined && `The contract is holding ${dollars(held.data)} for every preorder in that money together. `}
               <Out href={explorer}>See the contract</Out>
             </Check>
           )}
@@ -165,7 +166,7 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
           )}
           {p.status === "Paid" && (
             <Check ok={null} title="The shop is paid">
-              The contract says {locked} in {p.terms.token === network.usdc ? "Circle’s test USDC" : "practice money"} went to the shop. Your browser didn’t check that payment.{" "}
+              The contract says {locked} in {money} went to the shop. Your browser didn’t check that payment.{" "}
               <Out href={explorer}>Look on Stellar</Out>
             </Check>
           )}
