@@ -20,7 +20,7 @@ Over half of Nigerian small businesses surveyed by the GSMA sell only through Fa
 - **Pay on delivery, and sellers get burned.** At a Lagos Business School forum, Konga's COO said pay-on-delivery doesn't work in Nigeria, because buyers may not have the money on the day ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)). Yet that is what a zonal official of the federal consumer regulator, the FCCPC, advised buyers to prefer ([Guardian Nigeria](https://guardian.ng/?p=2952171)): a made-to-order shop can't afford to work that way.
 - **So labels are asking for the money first.** A Nigerian fashion site says more brands now want payment before they sew, because orders taken on Instagram and WhatsApp get cancelled or go quiet ([GlamCityz, February 2026](https://www.glamcityz.com/why-fashion-brands-in-nigeria-are-moving-to-paid-first-models/)). It's an opinion piece with no figures. A label people already trust can ask for that. A new one can't.
 
-We found no figures for how often prepaid clothes don't come, and no published count of how many orders a small label's preorder usually gets. "20 to 200" is our assumption.
+We found no figures for how often prepaid clothes don't come, and no published count of how many orders a small label's preorder usually gets. "20 to 200" is our assumption. We'd tell a shop to offer 40 or more: with 20, [it depends too much on people replying](fake-buyers.md#small-preorders-and-silence).
 
 Ask Nine is the middle: every order is paid for before the seller makes anything, and the buyers as a group decide whether the seller gets the rest. Buyers can't back out while the shop sews. We haven't run it with a real shop yet.
 

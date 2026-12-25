@@ -21,7 +21,7 @@ Played on 25 December 2026 with `npm run crowd` and `npm run crowd none`. Every 
 
 ## Paid in a dollar we didn't make
 
-Everything above uses practice dollars that we hand out. The contract takes any Stellar token, so on 25 December 2026 we played a whole preorder, #215, in **Circle's own test USDC**, with `npm run dollars`. It's the same live contract. The shop and all 20 buyers are throwaway accounts of ours again. Each one swapped free test XLM for USDC on Stellar's testnet exchange, then moved it to its own Ask Nine account.
+Everything above uses practice dollars that we hand out. The contract takes any Stellar token, so on 25 December 2026 we played a whole preorder, [#215](https://asknine.vercel.app/p/215), in **Circle's own test USDC**, with `npm run dollars`. It's the same live contract. The shop and all 20 buyers are throwaway accounts of ours again. Each one swapped free test XLM for USDC on Stellar's testnet exchange, then moved it to its own Ask Nine account.
 
 | Step | Transaction |
 |---|---|
@@ -37,7 +37,7 @@ Everything above uses practice dollars that we hand out. The contract takes any 
 
 At the end the shop had $1,300 (20 orders of $50, and its bond back), every buyer had $0, and the contract held none of it. It took about 7 minutes and 6 XLM in fees. 11 of the 108 transactions failed: two buyers tried for the same place, one missed, and tried again. A miss moves no money.
 
-The live site only shows preorders in its own practice dollar, so it says #215 doesn't exist. `npm run check testnet 215` checks it. We played only the paid ending in USDC, not a refund.
+See it at [asknine.vercel.app/p/215](https://asknine.vercel.app/p/215), and [check who was picked](https://asknine.vercel.app/p/215/draw). The app shows finished preorders in USDC but can't pay for an order in it yet, so an open one isn't shown. We played only the paid ending in USDC, not a refund.
 
 ## An order from a real phone
 
