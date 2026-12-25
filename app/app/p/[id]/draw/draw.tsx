@@ -156,7 +156,7 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
           )}
           {p.status === "Paid" && (
             <Check ok={null} title="The shop is paid">
-              The contract says {locked} in practice money went to the shop. Your browser didn’t check that payment.{" "}
+              The contract says {locked} in {p.terms.token === network.usdc ? "Circle’s test USDC" : "practice money"} went to the shop. Your browser didn’t check that payment.{" "}
               <Out href={explorer}>Look on Stellar</Out>
             </Check>
           )}

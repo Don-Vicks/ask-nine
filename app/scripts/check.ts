@@ -22,9 +22,6 @@ if (!file) throw new Error(`Say testnet or futurenet, not ${where}.`);
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const network: Network = JSON.parse(read(file));
 const market = new Market(new Chain(network, Keypair.random().secret()));
-// The site only shows preorders in its own practice dollar. The contract takes any token, and one was played in this.
-const USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
-const inUsdc = new Market(new Chain({ ...network, token: USDC }, Keypair.random().secret()));
 console.log(`Contract ${network.contractPage}${network.market}`);
 
 let wrong = 0;
@@ -55,9 +52,9 @@ if (!asked.length && where === "testnet") {
 
 const examples: { id: string }[] = JSON.parse(read("../lib/examples.json"));
 for (const id of (asked.length ? asked : [...examples.map((e) => e.id), ...(where === "testnet" ? ["215"] : [])]).map(BigInt)) {
-  const p = (await market.preorder(id)) ?? (await inUsdc.preorder(id));
+  const p = await market.preorder(id);
   if (!p) throw new Error(`There's no preorder ${id}.`);
-  console.log(`Preorder ${id}: ${p.terms.item}, ${p.orders} orders, ${p.yes} yes, ${p.no} no: ${p.status}${p.terms.token === USDC ? ", in Circle's test USDC" : ""}`);
+  console.log(`Preorder ${id}: ${p.terms.item}, ${p.orders} orders, ${p.yes} yes, ${p.no} no: ${p.status}${p.terms.token === network.usdc ? ", in Circle's test USDC" : ""}`);
   const groups = await checkAll(market, p);
   for (const g of groups) {
     tell(g.randomReal, `group ${g.group} used drand's own number for round ${g.round}`);

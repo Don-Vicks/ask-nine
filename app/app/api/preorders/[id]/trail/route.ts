@@ -1,3 +1,4 @@
+import { Refused } from "@/lib/server/forms";
 import { answers, idOf, notTooMany, preorder, say, type Route } from "@/lib/server/http";
 import { fewAtOnce, sellersFrom, trailFor } from "@/lib/server/payments";
 import { market, shelf } from "@/lib/server/setup";
@@ -12,6 +13,7 @@ const AT_ONCE = 10;
 export const GET = answers(async (request, context: Route) => {
   await notTooMany(request, "trail");
   const p = await preorder(await idOf(context));
+  if (p.terms.token !== network.token) throw new Refused(404, "We only follow payments in our own practice dollar.");
   const look = fewAtOnce(AT_ONCE, LOOK_MS);
   const buyers = new Map<string, number>();
   const places = Array.from({ length: p.orders }, (_, i) => i + 1);

@@ -3,6 +3,7 @@
 // Tells buyers whether the shop's own money paid for any of its orders. A shop only hears if it did.
 import { useTrail } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
+import network from "@/lib/network.json";
 import { paidByShop } from "@/lib/words";
 import { Icon } from "./icons";
 
@@ -10,7 +11,7 @@ const day = (unix: number) => new Date(unix * 1000).toLocaleDateString("en-GB", 
 
 export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean }) {
   const { data: trail, isError, isFetching, refetch } = useTrail(p);
-  if (!p.orders || (seller && !trail?.flagged.length)) return null;
+  if (!p.orders || p.terms.token !== network.token || (seller && !trail?.flagged.length)) return null;
   const these = p.orders === 1 ? "this order" : "these orders";
   if (!trail && isError) {
     return (

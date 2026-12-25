@@ -10,18 +10,30 @@ import network from "@/lib/network.json";
 import replays from "@/lib/replays.json";
 import { when } from "./ui";
 
+/** Played with `npm run dollars`. */
+const IN_USDC = "215";
 const link = "inline-flex min-h-11 items-center font-semibold underline";
 
 export function About({ p }: { p: Preorder }) {
-  // We ran the three on /watch ourselves.
-  const ours = replays.some((r) => r.id === String(p.id));
+  // We ran the three on /watch ourselves, and the one in Circle's dollar.
+  const usdc = p.terms.token === network.usdc;
+  const ours = replays.some((r) => r.id === String(p.id)) || String(p.id) === IN_USDC;
   const over = p.status === "Paid" || p.status === "Refunded";
   return (
     <aside className="mx-6 border-t border-rule pb-6 pt-4 text-[15px] lg:pb-0">
       {ours && (
         <p className="mb-5">
-          <b className="font-semibold">This was a test run.</b> We played the shop and all {p.orders} buyers, with practice
-          money.
+          <b className="font-semibold">This was a test run.</b> We played the shop and all {p.orders} buyers, with{" "}
+          {usdc ? "test money from Circle" : "practice money"}.
+        </p>
+      )}
+      {usdc && (
+        <p className="mb-5">
+          <b className="font-semibold">Paid in Circle’s test USDC,</b> not our practice dollar. The contract takes any
+          Stellar token.{" "}
+          <a href={`${network.contractPage}${network.usdc}`} target="_blank" rel="noreferrer" className="underline">
+            See the token
+          </a>
         </p>
       )}
       {over && p.batches > 0 && <Happened p={p} />}

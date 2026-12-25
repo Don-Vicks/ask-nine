@@ -117,8 +117,11 @@ export class Market {
       "get_preorder",
       u64(id),
     );
-    // Anyone can open a preorder in some other money. We only show dollars.
-    const ours = p?.terms.token === this.chain.network.token;
+    // Anyone can open a preorder in some other money. We only show our own dollars, and
+    // ones that ended in Circle's: the app can't pay for an order in those yet.
+    const { token, usdc } = this.chain.network;
+    const over = p?.status[0] === "Paid" || p?.status[0] === "Refunded";
+    const ours = p?.terms.token === token || (over && p?.terms.token === usdc);
     return { there: !!p, preorder: p && ours ? { ...p, id, status: p.status[0] } : null };
   }
   batch(id: bigint, n: number) {

@@ -31,6 +31,8 @@ export type Network = {
   marketCode: string;
   practice: string;
   token: string;
+  /** Circle's test USDC. The app only shows finished preorders in it. */
+  usdc?: string;
   accountCode: string;
 };
 

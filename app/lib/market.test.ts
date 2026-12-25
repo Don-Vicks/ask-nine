@@ -43,3 +43,16 @@ test("an answer that can't be opened doesn't look like progress, and is dropped 
   assert.equal(await all.move(CLOSES + 5), "counted");
   assert.deepEqual(all.sent, ["open", "settle"]);
 });
+
+test("we show our own dollar, and what's finished in Circle's", async () => {
+  const seen = async (token: string, status: string) => {
+    const chain = { network, read: async () => ({ terms: { token }, status: [status] }) };
+    return (await new Market(chain as unknown as Chain).look(1n)).preorder !== null;
+  };
+  assert.equal(await seen(network.token, "Open"), true);
+  assert.equal(await seen(network.usdc, "Paid"), true);
+  assert.equal(await seen(network.usdc, "Refunded"), true);
+  // The app can't pay for an order in it, so an open one isn't offered.
+  assert.equal(await seen(network.usdc, "Open"), false);
+  assert.equal(await seen("SOMETHING-ELSE", "Paid"), false);
+});
