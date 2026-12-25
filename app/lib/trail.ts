@@ -29,6 +29,8 @@ export type Trail = {
   kept?: boolean;
   /** The record hadn't caught up with the newest payments when this was worked out. */
   behind?: boolean;
+  /** Stellar didn't answer about some of it, so there may be more to find. Only good until it's asked again. */
+  partial?: boolean;
 };
 
 /** How far the browser follows on its own. The site's record goes further, see lib/server/payments.ts. */

@@ -440,6 +440,7 @@ export const useTrail = (p: Preorder | null | undefined) =>
       );
     },
     enabled: !!p && p.orders > 0,
-    staleTime: 5 * 60_000,
+    // One that couldn't look at everything is worth asking again.
+    staleTime: (q) => (q.state.data?.partial ? 0 : 5 * 60_000),
     retry: 1,
   });

@@ -1,6 +1,7 @@
 "use client";
 
 // Tells buyers whether the shop's own money paid for any of its orders. A shop only hears if it did.
+import { useEffect } from "react";
 import { useTrail } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
 import { paidByShop } from "@/lib/words";
@@ -9,7 +10,11 @@ import { Icon } from "./icons";
 const day = (unix: number) => new Date(unix * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean }) {
-  const { data: trail, isError, refetch } = useTrail(p);
+  const { data: trail, isError, isFetching, refetch } = useTrail(p);
+  // One that couldn't check everything is asked for again next time it's shown, not kept.
+  useEffect(() => {
+    if (trail?.partial) refetch();
+  }, []);
   if (!p.orders || (seller && !trail?.flagged.length)) return null;
   const these = p.orders === 1 ? "this order" : "these orders";
   if (!trail && isError) {
@@ -31,6 +36,22 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
     );
   }
   const n = trail.flagged.length;
+  const again = (
+    <button type="button" disabled={isFetching} onClick={() => refetch()} className="min-h-11 font-medium text-ink underline disabled:opacity-60">
+      {isFetching ? "Checking…" : "Check again"}
+    </button>
+  );
+  if (!n && trail.partial) {
+    return (
+      <div role="status" className="text-[14px] text-soft">
+        <p>
+          We couldn’t check everything about where the money for {these} came from, because Stellar was busy. We haven’t
+          found the shop’s own money so far, but there may be some.
+        </p>
+        {again}
+      </div>
+    );
+  }
   if (!n) {
     return (
       <p className="flex gap-2.5 text-[14px] text-soft">
@@ -64,6 +85,12 @@ export function ShopMoney({ p, seller = false }: { p: Preorder; seller?: boolean
           )
           .join(", ")}
       </p>
+      {trail.partial && (
+        <div className="text-[13px] text-soft">
+          <p>We couldn’t check everything, because Stellar was busy, so there may be more.</p>
+          {again}
+        </div>
+      )}
       {trail.behind && <p className="text-[13px] text-soft">We’re still reading the newest payments, so there may be more.</p>}
     </div>
   );
