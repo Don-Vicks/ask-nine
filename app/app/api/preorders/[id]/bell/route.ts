@@ -7,7 +7,7 @@ import { SELLER } from "@/lib/server/shelf";
 
 /** Where to send notifications about this preorder: to its shop, or to one buyer. The shop never sees a buyer's. */
 export const PUT = answers(async (request, context: Route) => {
-  const me = whoIs(request);
+  const me = await whoIs(request);
   const id = await idOf(context);
   await notTooMany(request, "save");
   const to = checkBell(await read(request, 4096));

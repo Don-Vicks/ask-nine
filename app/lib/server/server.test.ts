@@ -30,6 +30,29 @@ test("a session token works for a month, and can't be changed", () => {
   assert.equal(secrets.whose("", 1001), null);
 });
 
+test("signing out ends every token given before it, and none given after", async () => {
+  let now = 5000;
+  const own = mkdtempSync(join(tmpdir(), "ask-nine-"));
+  after(() => rmSync(own, { recursive: true }));
+  const shelf = new Shelf(fileStore(own, () => now), new Secrets("one"), "MARKET");
+  const before = [1000, 5000].map((at) => shelf.secrets.session(ME, at).token);
+  const other = `C${"B".repeat(55)}`;
+  const theirs = shelf.secrets.session(other, 1000).token;
+  // Tokens from before this was here still work.
+  for (const token of before) assert.equal(await shelf.whose(token, now), ME);
+  await shelf.signOut(ME, now);
+  for (const token of before) assert.equal(await shelf.whose(token, now), null);
+  assert.equal(await shelf.whose(theirs, now), other);
+  assert.equal(await shelf.whose(shelf.secrets.session(ME, now + 1).token, now + 1), ME);
+  // It's kept until the last token it ended would have run out anyway.
+  now += 30 * 86_400 - 1;
+  assert.equal(await shelf.whose(before[1], now), null);
+  now += 1;
+  assert.equal(await shelf.whose(before[1], now), null);
+  await shelf.store.sweep();
+  assert.deepEqual(readdirSync(own), []);
+});
+
 test("what's locked away opens only with the secret, in its own place", () => {
   const secrets = new Secrets("one");
   const value = { address: "1 Sample Street" };

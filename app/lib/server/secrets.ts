@@ -2,7 +2,8 @@
 // comes from one secret, with a separate key made from it for each use.
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
 
-const SESSION_SECS = 30 * 86_400;
+/** How long a sign-in lasts. When one was given is worked out from this, so changing it needs care. */
+export const SESSION_SECS = 30 * 86_400;
 
 /** Compares without giving away, by how long it takes, how close a guess was. */
 export function same(a: string, b: string) {
@@ -41,6 +42,10 @@ export class Secrets {
     const [, body, address, until, mark] = /^((C[A-Z2-7]{55})\.(\d{1,12}))\.([\w-]{43})$/.exec(token) ?? [];
     if (!body || !same(mark, this.#mark(body)) || Number(until) <= now) return null;
     return address;
+  }
+  /** When a token that `whose` has checked was given. */
+  given(token: string) {
+    return Number(token.split(".")[1]) - SESSION_SECS;
   }
   #mark(body: string) {
     return createHmac("sha256", this.#key("session")).update(body).digest("base64url");

@@ -45,9 +45,9 @@ export async function read(request: Request, most: number): Promise<unknown> {
 }
 
 /** Who's asking, from the token they got for their fingerprint. */
-export function whoIs(request: Request) {
+export async function whoIs(request: Request) {
   const token = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
-  const address = token && shelf().secrets.whose(token, Date.now() / 1000);
+  const address = token && (await shelf().whose(token, Date.now() / 1000));
   if (!address) throw new Refused(401, "Use your fingerprint again to carry on.");
   return address;
 }

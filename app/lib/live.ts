@@ -232,8 +232,13 @@ export const onlyHere = (me: Person) => me.key.kind === "browser";
 export function signOut() {
   save({ me: null, quick: false, left: true, runs: {}, paying: {}, paid: {} });
   try {
-    // Lets this browser act for them on our server.
+    // Lets this browser act for them on our server. A copy of it stops working too, if we can say so.
+    const token = JSON.parse(localStorage.getItem("ask-nine:session") ?? "null")?.token;
     localStorage.removeItem("ask-nine:session");
+    if (token) {
+      const headers = { authorization: `Bearer ${token}` };
+      fetch("/api/session", { method: "DELETE", headers, keepalive: true }).catch(() => {});
+    }
   } catch {
     // Nothing could be kept, so there's nothing to forget.
   }

@@ -13,7 +13,7 @@ import { bell, shelf } from "@/lib/server/setup";
  * in, so handing out addresses one by one would give it away.
  */
 export const GET = answers(async (request, context: Route) => {
-  const me = whoIs(request);
+  const me = await whoIs(request);
   const p = await preorder(await idOf(context));
   shopSending(p, me);
   const all = await shelf().parcels(p.id);
@@ -24,7 +24,7 @@ export const GET = answers(async (request, context: Route) => {
 
 /** Ticks parcels off as sent, or takes the tick away. Each buyer sees their own. */
 export const PUT = answers(async (request, context: Route) => {
-  const me = whoIs(request);
+  const me = await whoIs(request);
   const id = await idOf(context);
   await notTooMany(request, "tick", 600);
   const { refs, sent } = checkSent(await read(request, 8192));

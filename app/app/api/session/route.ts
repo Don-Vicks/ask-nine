@@ -1,7 +1,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { fromHex } from "@/lib/bytes";
 import { Refused } from "@/lib/server/forms";
-import { answers, notTooMany, read, say } from "@/lib/server/http";
+import { answers, notTooMany, read, say, whoIs } from "@/lib/server/http";
 import { PROOF_SECS, proofOf } from "@/lib/server/proof";
 import { market, origins, shelf } from "@/lib/server/setup";
 import { signedHere } from "@/lib/server/webauthn";
@@ -43,4 +43,10 @@ export const POST = answers(async (request) => {
     throw new Refused(401, "That fingerprint doesn’t open this account.");
   }
   return say(secrets.session(address, now));
+});
+
+/** Signs this account out everywhere, so a copy of its token stops working too. */
+export const DELETE = answers(async (request) => {
+  await shelf().signOut(await whoIs(request), Date.now() / 1000);
+  return say({ ok: true });
 });

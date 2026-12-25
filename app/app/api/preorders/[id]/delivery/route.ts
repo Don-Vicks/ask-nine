@@ -5,7 +5,7 @@ import { shelf } from "@/lib/server/setup";
 
 /** What this buyer gave, so they can check it, and when the shop sent theirs. */
 export const GET = answers(async (request, context: Route) => {
-  const me = whoIs(request);
+  const me = await whoIs(request);
   const p = await preorder(await idOf(context));
   await buyerOnly(p, me);
   const [to, sent, arrived] = await Promise.all([shelf().delivery(p.id, me), shelf().sentAt(p.id, me), shelf().arrived(p.id, me)]);
@@ -13,7 +13,7 @@ export const GET = answers(async (request, context: Route) => {
 });
 
 export const PUT = answers(async (request, context: Route) => {
-  const me = whoIs(request);
+  const me = await whoIs(request);
   const id = await idOf(context);
   await notTooMany(request, "save");
   const [body, listing] = [await read(request, 8192), await shelf().listing(id)];

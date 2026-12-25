@@ -18,7 +18,7 @@ export const GET = answers(async (_request, context: Route) => {
  * picked, so it shouldn't get to talk to all of them through us while they decide.
  */
 export const POST = answers(async (request, context: Route) => {
-  const me = whoIs(request);
+  const me = await whoIs(request);
   const id = await idOf(context);
   await notTooMany(request, "save");
   const { words, photo } = checkNews(await read(request, PHOTO_BYTES * 1.4 + 8192));

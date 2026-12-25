@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import type { Preorder } from "../market.ts";
 import type { Delivery, Listing, News, Parcels } from "../shop.ts";
 import type { Reach } from "./push.ts";
-import type { Secrets } from "./secrets.ts";
+import { type Secrets, SESSION_SECS } from "./secrets.ts";
 import type { Store } from "./store.ts";
 
 const DAY = 86_400;
@@ -19,6 +19,9 @@ export const MOST_NEWS_PHOTOS = 5;
 /** Where the seller's own email and notifications are kept, among the buyers'. */
 export const SELLER = "seller";
 
+/** Not kept under the contract: a token works across a move to a new one, so this has to as well. */
+const signedOut = (address: string) => `ask-nine:signed-out:${address}`;
+
 const gone = (p: Preorder) => Number(p.terms.deliver_by + p.terms.grace) + KEEP_AFTER_DELIVERY;
 
 export class Shelf {
@@ -32,6 +35,22 @@ export class Shelf {
   }
   #at(...name: (string | bigint)[]) {
     return ["ask-nine", this.#market, ...name].join(":");
+  }
+
+  // Who's signed in
+
+  /** Whose token this is, or null if it's no good, or they've signed out since it was given. */
+  async whose(token: string, now: number) {
+    const address = this.secrets.whose(token, now);
+    if (!address) return null;
+    const out = Number((await this.store.get(signedOut(address))) ?? 0);
+    return this.secrets.given(token) > out ? address : null;
+  }
+  /** Ends every sign-in this account has, on every device. Kept until the last of them would have run out. */
+  async signOut(address: string, now: number) {
+    const at = Math.floor(now);
+    await this.store.set(signedOut(address), String(at));
+    await this.store.forgetAt(signedOut(address), at + SESSION_SECS);
   }
 
   // What everyone can see

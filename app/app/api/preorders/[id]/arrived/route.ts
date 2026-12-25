@@ -7,7 +7,7 @@ import { shelf } from "@/lib/server/setup";
  * The shop sees a total of who has theirs, and by name only who's still waiting: they want to be found.
  */
 export const PUT = answers(async (request, context: Route) => {
-  const me = whoIs(request);
+  const me = await whoIs(request);
   const id = await idOf(context);
   await notTooMany(request, "save");
   const arrived = checkArrived(await read(request, 1024));

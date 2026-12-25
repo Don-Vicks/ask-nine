@@ -11,7 +11,7 @@ export const GET = answers(async (_request, context: Route) => {
 
 /** The shop's own, and fixed once someone has ordered: they paid for what it said. How to reach the shop can still change. */
 export const PUT = answers(async (request, context: Route) => {
-  const me = whoIs(request);
+  const me = await whoIs(request);
   const id = await idOf(context);
   await notTooMany(request, "save");
   const { photo, email, ...said } = checkListing(await read(request, PHOTO_BYTES * 1.4 + 8192));
