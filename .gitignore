@@ -10,3 +10,4 @@ test_snapshots/
 .stellar/
 .vercel/
 .data/
+built/
