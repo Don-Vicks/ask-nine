@@ -10,6 +10,20 @@ Every preorder before this one used practice dollars we made ourselves. #215 use
 
 - **Found while playing it:** when buyers order together, some miss their place and try again. 11 of the 31 order attempts failed that way. All 20 got in, and a miss moves no money.
 
+### A third AI review
+
+Reviewers went through the code, the live site and the claims again, with more tests taken out to see what notices.
+
+| Found | What we did |
+|---|---|
+| A crowd of decoy preorders could keep the morning and evening check from one whose real answers were about to be dropped | It starts with those, by how soon and how much money, and a miss no longer costs one its place. [Enough decoys could still use up its time](../docs/limits.md) |
+| A copied sign-in worked again for five minutes, even after signing out | Each works once, and none from before signing out |
+| A shop could pay its fakes through a second preorder's bond, and the check on its money wouldn't see it | It does now (`npm run attacks`, A07) |
+| Typing 30.5 for the share, or anything that isn't a whole number, stopped the page for sellers | It shows what's wrong. A test types the odd ones |
+| A shop that called off its own preorder was told too few people had ordered | It says "You called it off" |
+| The live site hid the preorder paid in Circle's test USDC | [It shows it](https://asknine.vercel.app/p/215) |
+| We told shops to offer 40, but the form started at 20 | It starts at 40, and says what 3 in 10 replying would mean |
+
 ### A review of the server
 
 An AI reviewer took the server's guards out one at a time in a copy, to see if the tests noticed. This is what it and the review before it found:
