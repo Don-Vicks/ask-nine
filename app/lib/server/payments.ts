@@ -75,30 +75,63 @@ export function fewAtOnce(most: number, ms: number) {
   };
 }
 
-/** Who an account's orders paid. `missed` if Stellar didn't answer about some, which isn't the same as there being none. */
-export type Sellers = { sellers: string[]; missed: boolean };
+/** Who an account paid through the market. `missed` if some of it couldn't be read, which isn't the same as there being none. */
+export type Paid = { paid: string[]; missed: boolean };
 
-/** An account with more orders than this is followed through its newest ones only. */
-const MOST_ORDERS = 400;
+/** An account with this many orders, or sales, is followed through its newest ones only, and the result says it's partial. */
+const MOST_LISTED = 400;
 
 /**
- * Finds the sellers of the preorders an account ordered from, where the market paid the seller
- * (the preorder went ahead), so the shop's money can reach them that way. Leaves out `except`.
+ * Finds who an account's money reached through the market, in two ways. Leaves out `except`, the
+ * preorder being checked.
+ *
+ * - It ordered from a preorder that went ahead, so the market paid that preorder's seller.
+ * - It sold a preorder whose buyers were refunded more than they'd paid. That takes a bond bigger
+ *   than the upfront part, and the extra is the seller's own money. The app never makes one like
+ *   that: a bond in it is the same as the upfront part, so an ordinary refund, bond and all, only
+ *   gives buyers back what they paid, and doesn't count.
  */
-export function sellersFrom(market: Pick<Market, "orders" | "preorder">, except: bigint, look: ReturnType<typeof fewAtOnce>) {
-  return async (account: string): Promise<Sellers> => {
-    // Only accounts can order. Stellar can also pay into things that aren't one.
-    if (!/^[CG]/.test(account)) return { sellers: [], missed: false };
+export function paidThrough(
+  market: Pick<Market, "orders" | "sales" | "preorder" | "place">,
+  except: bigint,
+  look: ReturnType<typeof fewAtOnce>,
+) {
+  // Fakes often share a preorder, so each is only read once.
+  const read = new Map<bigint, Promise<Preorder | null>>();
+  const preorder = (id: bigint) => {
+    const found = read.get(id) ?? look(() => market.preorder(id));
+    read.set(id, found);
+    return found;
+  };
+  return async (account: string): Promise<Paid> => {
+    // Only accounts can order or sell. Stellar can also pay into things that aren't one.
+    if (!/^[CG]/.test(account)) return { paid: [], missed: false };
     let missed = false;
     const miss = () => ((missed = true), null);
-    const ids: bigint[] = [];
-    for (let skip = 0; skip < MOST_ORDERS; skip += 20) {
-      const page = await look(() => market.orders(account, skip)).catch(miss);
-      ids.push(...(page ?? []));
-      if (!page || page.length < 20) break;
-    }
-    const sold = await Promise.all(ids.filter((id) => id !== except).map((id) => look(() => market.preorder(id)).catch(miss)));
-    return { sellers: sold.flatMap((s) => (s && s.orders >= s.terms.minimum ? [s.terms.seller] : [])), missed };
+    const listed = async (list: "orders" | "sales") => {
+      const ids: bigint[] = [];
+      for (let skip = 0; ; skip += 20) {
+        if (skip === MOST_LISTED) miss();
+        const page = skip < MOST_LISTED ? await look(() => market[list](account, skip)).catch(miss) : null;
+        ids.push(...(page ?? []));
+        if (!page || page.length < 20) break;
+      }
+      const all = await Promise.all(ids.filter((id) => id !== except).map((id) => preorder(id).catch(miss)));
+      return all.filter((p) => p !== null);
+    };
+    const [ordered, sold] = await Promise.all([listed("orders"), listed("sales")]);
+    const ahead = sold.filter((p) => p.status === "Refunded" && p.refund > p.terms.price);
+    const buyers = await Promise.all(
+      ahead.flatMap((p) =>
+        Array.from({ length: p.orders }, async (_, i) => {
+          // Every place up to the last has a buyer, so a missing one is Stellar being behind.
+          const place = (await look(() => market.place(p.id, i + 1)).catch(miss)) ?? miss();
+          return place?.buyer;
+        }),
+      ),
+    );
+    const sellers = ordered.filter((p) => p.orders >= p.terms.minimum).map((p) => p.terms.seller);
+    return { paid: [...new Set([...sellers, ...buyers.filter((b) => b !== undefined)])], missed };
   };
 }
 
@@ -107,6 +140,7 @@ export function sellersFrom(market: Pick<Market, "orders" | "preorder">, except:
  * isn't followed out of it (every refund would look like a fake), so an order is followed
  * instead: an account the seller's money reached that ordered from another preorder counts as
  * paying that preorder's seller, if that preorder went ahead (the market paid its seller then).
+ * One that sold a preorder whose buyers were refunded more than they'd paid counts as paying them.
  */
 export async function trailFor(
   store: Store,
@@ -114,7 +148,7 @@ export async function trailFor(
   p: Preorder,
   buyers: Map<string, number>,
   skip: Set<string>,
-  soldTo: (account: string) => Promise<Sellers> = async () => ({ sellers: [], missed: false }),
+  through: (account: string) => Promise<Paid> = async () => ({ paid: [], missed: false }),
   chunks = 3,
 ): Promise<Trail> {
   const { since, ledger, latest } = await catchUp(store, net, chunks);
@@ -125,14 +159,14 @@ export async function trailFor(
   const seen = new Set(edge);
   for (let step = 0; step < KEPT_DEPTH && edge.length; step++) {
     const found = await outOf(store, net, edge);
-    const ordered = await Promise.all(
+    const market = await Promise.all(
       edge.map(async (from) => {
-        const { sellers, missed } = await soldTo(from);
+        const { paid, missed } = await through(from);
         partial ||= missed;
-        return sellers.map((to) => ({ from, to, amount: 0n, ledger: 0, order: true }));
+        return paid.map((to) => ({ from, to, amount: 0n, ledger: 0, order: true }));
       }),
     );
-    found.push(...ordered.flat());
+    found.push(...market.flat());
     payments.push(...found);
     edge = [...new Set(found.map((x) => x.to))].filter((a) => !seen.has(a) && !skip.has(a));
     for (const a of edge) seen.add(a);

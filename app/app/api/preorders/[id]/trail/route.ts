@@ -1,6 +1,6 @@
 import { Refused } from "@/lib/server/forms";
 import { answers, idOf, notTooMany, preorder, say, type Route } from "@/lib/server/http";
-import { fewAtOnce, sellersFrom, trailFor } from "@/lib/server/payments";
+import { fewAtOnce, paidThrough, trailFor } from "@/lib/server/payments";
 import { market, shelf } from "@/lib/server/setup";
 import network from "@/lib/network.json";
 
@@ -22,7 +22,7 @@ export const GET = answers(async (request, context: Route) => {
   got.forEach((place, i) => place && buyers.set(place.buyer, places[i]));
   const net = { url: network.rpc, token: network.token };
   const skip = new Set([network.market, network.practice]);
-  const trail = await trailFor(shelf().store, net, p, buyers, skip, sellersFrom(market(), p.id, look));
+  const trail = await trailFor(shelf().store, net, p, buyers, skip, paidThrough(market(), p.id, look));
   // Every place up to the last has a buyer, so a missing one is Stellar being behind.
   return say(got.includes(null) ? { ...trail, partial: true } : trail);
 });

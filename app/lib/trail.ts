@@ -12,7 +12,7 @@
 // means "nothing found", never "no fakes".
 import { nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 
-/** `order` marks money that went through the market: an order in a preorder that paid its seller. */
+/** `order` marks money that went through the market: to the seller of a preorder that went ahead, or to buyers refunded more than they paid. */
 export type Payment = { from: string; to: string; amount: bigint; ledger: number; id?: string; order?: boolean };
 
 /** Buyers the seller's money reached, and how. */
