@@ -8,6 +8,18 @@ export type Notice = { title: string; body: string; url: string; /** A newer one
 /** `once` is what it's remembered by, so nobody hears the same thing twice. */
 export type Due = { once: string; write: (zone?: string) => Notice };
 
+/** Sellers choose these names, so they can't be allowed to turn into links. */
+export const plain = (name: string) => name.replace(/[\p{C}\s]+/gu, " ").replace(/:\/\/|\.(?=\S)/g, " ").trim();
+
+/** Anything with "://", "www." at the start, or that ends like a site's name, with or without a page after it. */
+const ADDRESS = /:\/\/|^\W*www[.。．｡]|[\p{L}\d-][.。．｡](xn--[\w-]+|\p{Ll}{2,}|\p{Lu}{2,})(?!\p{L})|\d+(\.\d+){3}/u;
+/** A shop's own words with the web addresses left out. They're still there to read on the page. */
+const withoutLinks = (words: string) =>
+  words
+    .replace(/\S+/g, (part) => (ADDRESS.test(part.replace(/\p{C}/gu, "")) ? "[link on the page]" : part))
+    // Whatever's left is a sentence with no space after it, or an address in disguise.
+    .replace(/([.。．｡])(?=\p{C}|\p{L}[\p{L}\p{C}])/gu, "$1 ");
+
 const DAY = 86_400;
 const SOON = 2 * DAY;
 
@@ -32,7 +44,7 @@ const QUIET = 10 * DAY;
  */
 export function forShop(p: Preorder, now: number, spoke = 0): Due | null {
   const { terms: t } = p;
-  const item = t.item;
+  const item = plain(t.item);
   const held = dollars((t.price - t.upfront) * BigInt(p.orders));
   if (p.status === "Paid") {
     return notice(p, "shop:ended", () => [`You’ve been paid ${held}`, `${p.yes} of ${p.yes + p.no} buyers said their ${item} came.`], now);
@@ -79,33 +91,35 @@ export function forShop(p: Preorder, now: number, spoke = 0): Due | null {
 /** What every buyer should hear about now, picked or not. */
 export function forBuyers(p: Preorder, now: number): Due | null {
   const { terms: t } = p;
+  const item = plain(t.item);
   if (p.status === "Paid") {
-    return notice(p, "ended", () => [`${p.yes} of ${p.yes + p.no} said it came`, `The shop has been paid for the ${t.item}.`], now);
+    return notice(p, "ended", () => [`${p.yes} of ${p.yes + p.no} said it came`, `The shop has been paid for the ${item}.`], now);
   }
   if (p.status === "Refunded") {
-    return notice(p, "ended", () => [`You’re getting ${dollars(p.refund)} back`, `For the ${t.item} you ordered.`], now);
+    return notice(p, "ended", () => [`You’re getting ${dollars(p.refund)} back`, `For the ${item} you ordered.`], now);
   }
   if (p.status === "Open" && p.orders >= t.minimum && now < Number(t.deliver_by)) {
-    return notice(p, "ahead", (by) => [`Your ${t.item} is going ahead`, `Enough people ordered. It should arrive by ${by(t.deliver_by)}.`], now);
+    return notice(p, "ahead", (by) => [`Your ${item} is going ahead`, `Enough people ordered. It should arrive by ${by(t.deliver_by)}.`], now);
   }
   // Past the last day it's about money instead, and the page says what to do.
   const last = t.deliver_by + t.grace;
   if (p.status === "Open" && p.orders >= t.minimum && now < Number(last)) {
-    return notice(p, "late", (by) => [`Your ${t.item} is running late`, `If the shop hasn’t said it’s delivered by ${by(last)}, you get ${dollars(t.price - t.upfront + t.bond)} back.`], now);
+    return notice(p, "late", (by) => [`Your ${item} is running late`, `If the shop hasn’t said it’s delivered by ${by(last)}, you get ${dollars(t.price - t.upfront + t.bond)} back.`], now);
   }
   return null;
 }
 
 /** For the buyers who weren't picked. Someone whose parcel never came can still speak up. */
 export const passedOver = (p: Preorder, now: number) =>
-  notice(p, "delivered", (by) => [`Has your ${p.terms.item} come?`, `The shop says they all have. If yours hasn’t, message the shop before ${by(p.closes)}.`], now);
+  notice(p, "delivered", (by) => [`Has your ${plain(p.terms.item)} come?`, `The shop says they all have. If yours hasn’t, message the shop before ${by(p.closes)}.`], now);
 
 /** Only for the buyers who were picked and haven't answered. */
 export const picked = (p: Preorder, now: number) =>
-  notice(p, "picked", (by) => [`Did your ${p.terms.item} come?`, `You’ve been picked. Say yes or no by ${by(p.closes)}.`], now);
+  notice(p, "picked", (by) => [`Did your ${plain(p.terms.item)} come?`, `You’ve been picked. Say yes or no by ${by(p.closes)}.`], now);
 
 export const onItsWay = (p: Preorder, now: number) =>
-  notice(p, "sent", (by) => [`Your ${p.terms.item} is on its way`, `The shop says it’s been sent.${now < Number(p.terms.deliver_by) ? ` It should arrive by ${by(p.terms.deliver_by)}.` : ""}`], now);
+  notice(p, "sent", (by) => [`Your ${plain(p.terms.item)} is on its way`, `The shop says it’s been sent.${now < Number(p.terms.deliver_by) ? ` It should arrive by ${by(p.terms.deliver_by)}.` : ""}`], now);
 
+/** The shop's own words, so it says so first: a shop can call itself anything, even Ask Nine. */
 export const said = (p: Preorder, words: string, now: number) =>
-  notice(p, `news:${Math.floor(now * 1000)}`, () => [`${p.terms.shop}: ${p.terms.item}`, words], now, "news");
+  notice(p, `news:${Math.floor(now * 1000)}`, () => [`Update from the shop: ${plain(p.terms.shop)}`, `${plain(p.terms.item)}: ${withoutLinks(words)}`], now, "news");
