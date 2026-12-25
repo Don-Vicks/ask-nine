@@ -19,6 +19,6 @@ export function chanceNote(orders: number, bond: boolean) {
   return (
     `If only 3 in 10 people reply when asked, a shop with ${orders} orders that delivered them all is paid about ${paid} times in 100.` +
     `${paid < best ? ` With ${ENOUGH} it’s about ${best}.` : ""} ` +
-    `Plan to remind your buyers: if fewer than ${FEWEST_ANSWERS} answer, you aren’t paid${bond ? ", and you lose your bond too" : ""}.`
+    `Plan to remind your buyers: if fewer than ${FEWEST_ANSWERS} answer, you aren’t paid${bond ? ", and each buyer gets a share of your bond" : ""}.`
   );
 }

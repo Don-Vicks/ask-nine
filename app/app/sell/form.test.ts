@@ -67,6 +67,15 @@ test("a bond is chosen, never assumed, and has a limit", () => {
   assert.deepEqual(wrongs({ ...dear, bonded: "no" }), []);
 });
 
+test("sizes, contact, email and later dates are checked", () => {
+  assert.deepEqual(wrongs({ sizes: "S" }), ["sizes"]);
+  assert.deepEqual(wrongs({ contact: "call me later" }), ["contact"]);
+  assert.deepEqual(wrongs({ email: "ada@" }), ["email"]);
+  assert.deepEqual(wrongs({ orderDays: "14", deliverDays: "194" }), []);
+  assert.deepEqual(wrongs({ orderDays: "14", deliverDays: "195" }), ["deliverDays"]);
+  assert.deepEqual(wrongs({ answerDays: "8" }), ["answerDays"]);
+});
+
 test("what's wrong with the delivery note counts only when there's somewhere to keep it", () => {
   assert.equal(check(good, true, "Say roughly how much.").deliversNote, "Say roughly how much.");
   assert.equal(check(good, false, "Say roughly how much.").deliversNote, undefined);
@@ -91,6 +100,7 @@ test("the terms it opens with", () => {
   assert.equal(terms.bond, terms.upfront);
   assert.equal(terms.deliver_by - terms.order_by, 28n * 86_400n);
   assert.equal(terms.answer_secs, 3n * 86_400n);
+  assert.equal(terms.grace, 14n * 86_400n);
   assert.equal(termsOf(good, false).bond, 0n);
   assert.equal(termsOf(PRACTICE, true).answer_secs, BigInt(PRACTICE_ANSWER_SECS));
 });
@@ -99,9 +109,11 @@ test("opening again a minute later is the same deal, and a new price or date isn
   const first = { ...termsOf(good, false), seller: "shop", token: "dollar" } as Terms;
   const later = { ...first, order_by: first.order_by + 60n, deliver_by: first.deliver_by + 60n };
   assert.equal(sameDeal(first, later), true);
-  assert.equal(sameDeal(first, { ...later, price: first.price + 1n }), false);
-  assert.equal(sameDeal(first, { ...later, places: 20 }), false);
-  assert.equal(sameDeal(first, { ...later, deliver_by: first.deliver_by + 86_400n }), false);
+  const others: Partial<Terms> = {
+    item: "Print shirt", shop: "Another", price: first.price + 1n, upfront: 0n, bond: 1n, places: 20, minimum: 21,
+    order_by: first.order_by + 86_400n, deliver_by: first.deliver_by + 86_400n, answer_secs: 86_400n,
+  };
+  for (const [k, v] of Object.entries(others)) assert.equal(sameDeal(first, { ...later, [k]: v }), false, k);
 });
 
 test("a copy of an old preorder has its terms, but not its photo or dates", () => {
@@ -114,6 +126,7 @@ test("a copy of an old preorder has its terms, but not its photo or dates", () =
     ["7", "50", "60", "25", "42", "30", "yes", "S, M"],
   );
   assert.equal("photo" in copy, false);
+  assert.equal(copyOf({ ...old, terms: { ...terms, bond: 0n } }, said).bonded, "no");
   assert.deepEqual(wrongs({ ...copy, photo: good.photo }), []);
   // When its details can't be read, what's in the form already stays.
   assert.equal("sizes" in copyOf(old, null), false);

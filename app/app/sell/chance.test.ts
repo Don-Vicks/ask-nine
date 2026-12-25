@@ -26,7 +26,7 @@ test("a shop hears about its bond only if it's putting one up", () => {
     chanceNote(20, false),
     "If only 3 in 10 people reply when asked, a shop with 20 orders that delivered them all is paid about 39 times in 100. With 40 it’s about 97. Plan to remind your buyers: if fewer than 7 answer, you aren’t paid.",
   );
-  assert.match(chanceNote(25, true), /with 25 orders .* about 66 times .* you aren’t paid, and you lose your bond too\.$/);
+  assert.match(chanceNote(25, true), /with 25 orders .* about 66 times .* you aren’t paid, and each buyer gets a share of your bond\.$/);
 });
 
 test("40 is only held up as better when it is", () => {
