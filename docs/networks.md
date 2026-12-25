@@ -15,4 +15,4 @@ On 22 December the live app couldn't open new preorders on testnet. Storing one 
 
 ## 23 December: back to testnet
 
-Testnet raised the size at which its steep price starts from 11 GB of stored data to 13 GB. It held about 7.9 GB that evening and was growing by about half a gigabyte a day, so there are about ten days of room. Opening a preorder costs 0.3 to 1.4 XLM again. Stellar says no more testnet resets are planned for 2026. So the app went back to where its proof is. The three endings and the fakes demo were played again there, and all four came out as they should.
+Testnet raised the size at which its steep price starts from 11 GB of stored data to 13 GB. It held about 7.9 GB that evening and was growing by about half a gigabyte a day, which left about ten days of room. On the evening of 25 December it held 8.5 GB and had stopped growing. Opening a preorder costs 0.3 to 1.4 XLM again. Stellar says no more testnet resets are planned for 2026. So the app went back to where its proof is. The three endings and the fakes demo were played again there, and all four came out as they should.
