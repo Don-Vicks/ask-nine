@@ -2,6 +2,21 @@
 
 What was checked, when, and what it found. Newest first. Every entry links to something you can open or run.
 
+## 25 December 2026
+
+### Two whole preorders, 20 separate accounts each
+
+Reviewers kept pointing out that one practice contract played the buyers in our examples, and that #33, the first try with 20 accounts, never ended. So `npm run crowd` plays one where every buyer has their own key, signs their own order and seals their own answer.
+
+- [#196](https://asknine.vercel.app/p/196): 8 yes, 1 no. The shop was paid.
+- [#195](https://asknine.vercel.app/p/195): 0 yes, 9 no. All 20 accounts got $50 back.
+- [Every transaction](../docs/proof.md). All 40 accounts are ours, made by a script. None of them is a customer.
+- **Found while playing them:** the script read 20 balances at once at the very end, and Stellar's test server stopped answering. The preorders themselves had finished. It reads five at a time now.
+
+### One command for the claims
+
+`npm run check` used to work out the three examples. It now also checks that the live contract is the build this repo makes (`f1990586…`), and that every testnet transaction linked in these docs went through.
+
 ## 24 December 2026
 
 ### A stranger's review of the code and the claims
@@ -46,7 +61,7 @@ The text of a notification is sealed for that one browser, so Google's or Apple'
 
 ### Test orders on testnet, one transaction each
 
-These are our own test accounts, run by scripts and by hand. None of them is a customer. Unlike the README's three examples, where one contract plays every buyer, each buyer here has their own account and signs their own order.
+These are our own test accounts, run by scripts and by hand. None of them is a customer. Unlike #20, #21 and #22, where one contract plays all but one of the buyers, each buyer here has their own account and signs their own order.
 
 **A whole preorder with 20 separate accounts: [#33](https://asknine.vercel.app/p/33)**
 
@@ -95,7 +110,7 @@ Not tested: Face ID, a real Android phone, or notifications on a real phone.
 ### Back on testnet, with the examples played again
 
 - The live app moved back to testnet, so the app, the examples and the proof are in one place. Why: [docs/networks.md](../docs/networks.md).
-- Preorders [#22](https://asknine.vercel.app/p/22) (9 of 9 yes, paid), [#21](https://asknine.vercel.app/p/21) (0 of 9, every buyer refunded $50), [#20](https://asknine.vercel.app/p/20) (5 of 9, then 15 of 21, paid) and [#24](https://asknine.vercel.app/p/24) (a shop ordering from itself: three fakes, all flagged). Every transaction is in the [README](../README.md#every-step-of-the-three-examples-on-stellar), including the one that sends the refunds.
+- Preorders [#22](https://asknine.vercel.app/p/22) (9 of 9 yes, paid), [#21](https://asknine.vercel.app/p/21) (0 of 9, every buyer refunded $50), [#20](https://asknine.vercel.app/p/20) (5 of 9, then 15 of 21, paid) and [#24](https://asknine.vercel.app/p/24) (a shop ordering from itself: three fakes, all flagged). Every transaction of the first three is in [docs/proof.md](../docs/proof.md), including the one that sends the refunds.
 - `/watch` plays the first three back. `npm run replays 22 21 20` reads them from Stellar into `app/lib/replays.json`; nothing in it is typed by hand.
 - **Found while playing them:** one run stopped because Stellar's testnet server answered "queue full; retry later". The app now waits and asks again (`lib/chain.test.ts`).
 - Preorder numbers in the entries below, up to 22 December, belong to futurenet.
@@ -154,7 +169,7 @@ The live site has moved back to testnet since, so these numbers open different p
 It has moved back since, so the preorder numbers here open different ones on the live site now.
 
 - **What broke:** while recording the demo, opening a preorder on the live site failed. Testnet wanted about 610 XLM to store it, and a transaction's fee field can't hold more than about 429. Uploading the preorder contract again would have cost 3,285 XLM, and 6,947 an hour or so later. The same upload cost 2.07 XLM on futurenet.
-- **What we did:** put the same built files on futurenet and pointed the live site there. The contracts didn't change: `preorder` is `f1990586…8956` and `practice` is `cb413a4a…ce66` on both networks. Addresses are in [Where it runs](../README.md#where-it-runs).
+- **What we did:** put the same built files on futurenet and pointed the live site there. The contracts didn't change: `preorder` is `f1990586…8956` and `practice` is `cb413a4a…ce66` on both networks. Addresses are in [Where it runs](../README.md#where-it-stands).
 - **Testnet still checks out:** `cd app && npm run check` reads the README's three examples from testnet and works them out again. Every random number, pick, sealed answer and count matched.
 - **On futurenet:** the three endings and the fakes demo were played again. Preorders #1 (paid), #2 (refunded), #3 (split, then paid) and #4 (three fakes, flagged).
 - **The fakes check, live:** `curl https://asknine.vercel.app/api/preorders/4/trail` returns places 4, 5 and 6, the third through an account in between. Preorder #1, with honest practice buyers, flags none.
@@ -208,4 +223,4 @@ Still open from the reviews: no outside shop has used it, and no email has been 
 
 ## 20 December 2026
 
-- The three examples in the README were played end to end on the test network, with a transaction link for every step: paid, refunded with the bond shared, and a split vote that asked 12 more. See [Every step of the three examples](../README.md#every-step-of-the-three-examples-on-stellar).
+- The first three examples were played end to end on the test network, with a transaction link for every step: paid, refunded with the bond shared, and a split vote that asked 12 more. They were played again on 23 December, and those are the ones in [docs/proof.md](../docs/proof.md).
