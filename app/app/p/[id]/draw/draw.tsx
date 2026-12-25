@@ -24,11 +24,20 @@ export function Draw({ id, first }: { id: string; /** What to read while this lo
     <div className="min-h-dvh text-[17px] leading-[1.5]">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Nav />
-        {known ? <Checked id={BigInt(id)} first={first} /> : <h1 className="py-10 text-5xl">No such preorder</h1>}
+        {known ? <Checked id={BigInt(id)} first={first} /> : <Missing />}
       </div>
     </div>
   );
 }
+
+const Missing = () => (
+  <main className="py-10">
+    <h1 className="text-5xl">No such preorder</h1>
+    <Link href="/draw" className="mt-4 inline-flex min-h-11 items-center font-semibold underline">
+      Check another number
+    </Link>
+  </main>
+);
 
 function Checked({ id, first }: { id: bigint; first: ReactNode }) {
   const { data: p, dataUpdatedAt, errorUpdatedAt } = usePreorder(id);
@@ -66,7 +75,7 @@ function Checked({ id, first }: { id: bigint; first: ReactNode }) {
       </main>
     );
   }
-  if (!p) return <h1 className="py-10 text-5xl">No such preorder</h1>;
+  if (!p) return <Missing />;
   const { terms: t } = p;
   // Until enough people order, the part to make it is locked too.
   const all = (p.orders < t.minimum ? t.price : t.price - t.upfront) * BigInt(p.orders);
