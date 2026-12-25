@@ -24,6 +24,21 @@ const network: Network = JSON.parse(read(file));
 const market = new Market(new Chain(network, Keypair.random().secret()));
 console.log(`Contract ${network.contractPage}${network.market}`);
 
+/** Whether a transaction worked, or null if Stellar's record wouldn't say after a few tries. */
+async function wentThrough(hash: string): Promise<boolean | null> {
+  for (let wait = 1; wait <= 16; wait *= 2) {
+    try {
+      const res = await fetch(HORIZON + hash, { signal: AbortSignal.timeout(15_000) });
+      if (res.ok) return (await res.json()).successful;
+      if (res.status === 404) return false;
+    } catch {
+      // The connection dropped. Ask again.
+    }
+    await new Promise((r) => setTimeout(r, wait * 1000));
+  }
+  return null;
+}
+
 let wrong = 0;
 const tell = (ok: boolean, what: string) => {
   if (!ok) wrong++;
@@ -37,17 +52,18 @@ tell(!!code && toHex(new Uint8Array(code)) === network.marketCode, `the live con
 if (!asked.length && where === "testnet") {
   const docs = ["../../README.md", "../../evidence/README.md", ...readdirSync(new URL("../../docs/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => `../../docs/${f}`)];
   const linked = [...new Set(docs.flatMap((d) => [...read(d).matchAll(/testnet\/tx\/([0-9a-f]{64})/g)].map((m) => m[1])))];
-  const failed: string[] = [];
+  const [failed, unread]: string[][] = [[], []];
   const left = [...linked];
   await Promise.all(
     Array.from({ length: 8 }, async () => {
       for (let hash = left.pop(); hash; hash = left.pop()) {
-        const res = await fetch(HORIZON + hash);
-        if (!res.ok || !(await res.json()).successful) failed.push(hash);
+        const went = await wentThrough(hash);
+        if (went === null) unread.push(hash);
+        else if (!went) failed.push(hash);
       }
     }),
   );
-  tell(!failed.length, `${linked.length - failed.length} of the ${linked.length} transactions linked in the docs went through${failed.map((h) => `\n      not ${h}`).join("")}`);
+  tell(!failed.length && !unread.length, `${linked.length - failed.length - unread.length} of the ${linked.length} transactions linked in the docs went through${failed.map((h) => `\n      not ${h}`).join("")}${unread.length ? `\n      Stellar's record didn't answer about ${unread.length}. Try again in a minute` : ""}`);
 }
 
 const examples: { id: string }[] = JSON.parse(read("../lib/examples.json"));
