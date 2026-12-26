@@ -94,7 +94,7 @@ Six AI reviewers, given a clean copy of the repo and the live site, looked for c
 
 ### Ordering from a real phone
 
-Our own phone, in an ordinary preorder on the live site: [#198](https://asknine.vercel.app/p/198), run by our own test shop. It's still going.
+Our own phone, in an ordinary preorder on the live site: [#198](https://asknine.vercel.app/p/198), run by our own test shop. It was still going on 26 December, and we've left it to finish by itself.
 
 - **Ordered from the phone:** [the order](https://stellar.expert/explorer/testnet/tx/16044ac80c43e198459cb44c481b23a9da6906bef9c259058eaf00392ec403b0), buyer 1, size M. It was signed with a real passkey: the signature in that transaction names `https://asknine.vercel.app` as its origin, and says the phone checked the person and that the passkey is backed up. Our scripts' keys say `browser-key` instead.
 - **Notifications reached it:** first the shop's update, then more as the preorder moved on. We noted that they came, not how long each took.
