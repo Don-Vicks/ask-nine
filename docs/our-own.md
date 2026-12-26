@@ -6,7 +6,7 @@ Two parts of Ask Nine do jobs that existing Stellar and drand tools also do. Her
 
 [contracts/account](../contracts/account/src/lib.rs) is a contract with one passkey as its only owner. It checks that the fingerprint was asked for, that the phone checked the person, and that the signature is for this exact action.
 
-- **What exists:** [passkey-kit](https://github.com/kalepail/passkey-kit), which now calls itself the older option and points to smart-account-kit, and OpenZeppelin's [smart accounts for Stellar](https://developers.stellar.org/docs/tools/openzeppelin-contracts). Those can have several keys, spending rules and a way to change them.
+- **What exists:** [passkey-kit](https://github.com/stellar/passkey-kit), its sibling smart-account-kit, and OpenZeppelin's [smart accounts for Stellar](https://developers.stellar.org/docs/tools/openzeppelin-contracts). Those can have several keys, spending rules and a way to change them.
 - **Why ours:** a buyer signs two things, an order and an answer, and needs none of that. One key and one check is short enough to read in full. The app does the narrowing instead: before it asks for a fingerprint, it refuses anything but the call being made and the one payment the person was shown ([lib/chain.ts](../app/lib/chain.ts)).
 - **What it lacks:** a second key, a way back in if the passkey is lost, and a check of which website asked. Nobody outside the project has audited it.
 - **For real money:** OpenZeppelin's accounts, on a version that's been audited, with a second key added when someone signs up. The preorder contract wouldn't change: it takes any Stellar address.
