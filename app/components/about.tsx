@@ -34,14 +34,18 @@ export function About({ p }: { p: Preorder }) {
       {isToTry && (
         <p className="mb-5">
           <b className="font-semibold">This shop is made up, and it’s ours.</b> We opened it so anyone can try ordering
-          with test USDC. Nothing gets sewn or sent.
+          with test USDC. Nothing gets sewn or sent, and it takes orders for weeks, so{" "}
+          <Link href={`/p/${IN_USDC}`} className="underline">
+            see how a finished one ended
+          </Link>
+          .
         </p>
       )}
       {usdc && (
         <p className="mb-5">
           <b className="font-semibold">Paid in Circle’s test USDC,</b> not our practice dollar. The contract takes any
           Stellar token.{" "}
-          {!isToTry && network.usdcPreorder && (
+          {ours && network.usdcPreorder && (
             <>
               <Link href={toTry} className="underline">
                 Try ordering with it
@@ -50,7 +54,7 @@ export function About({ p }: { p: Preorder }) {
             </>
           )}
           <a href={`${network.contractPage}${network.usdc}`} target="_blank" rel="noreferrer" className="underline">
-            {isToTry || !network.usdcPreorder ? "See the token" : "see the token"}
+            {ours && network.usdcPreorder ? "see the token" : "See the token"}
           </a>
         </p>
       )}
