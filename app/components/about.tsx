@@ -10,17 +10,19 @@ import network from "@/lib/network.json";
 import replays from "@/lib/replays.json";
 import { when } from "./ui";
 
+/** Opened with `npm run usdc-shop`, for anyone to try. The first is still taking orders. */
+const TO_TRY = ["238", network.usdcPreorder];
 /** Played with `npm run dollars`. */
 const IN_USDC = "215";
 const link = "inline-flex min-h-11 items-center font-semibold underline";
 
 export function About({ p }: { p: Preorder }) {
-  // We ran the three on /watch ourselves, and the one in Circle's dollar.
+  // We ran the ones on /watch ourselves, and the one in Circle's dollar.
   const usdc = p.terms.token === network.usdc;
   const ours = replays.some((r) => r.id === String(p.id)) || String(p.id) === IN_USDC;
   const over = p.status === "Paid" || p.status === "Refunded";
   const toTry = `/p/${network.usdcPreorder}`;
-  const isToTry = String(p.id) === network.usdcPreorder;
+  const isToTry = TO_TRY.includes(String(p.id));
   return (
     <aside className="mx-6 border-t border-rule pb-6 pt-4 text-[15px] lg:pb-0">
       {ours && (

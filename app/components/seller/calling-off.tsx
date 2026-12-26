@@ -8,6 +8,8 @@ import { market, onlyHere, sorry } from "@/lib/live";
 import { dollars, type Preorder } from "@/lib/market";
 import { nudge } from "@/lib/shop";
 import { Button, Note, Oops, Screen } from "../ui";
+import { bondLine } from "./bond";
+import { Money } from "./shared";
 
 export function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => void }) {
   const client = useQueryClient();
@@ -15,6 +17,7 @@ export function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => 
   const [problem, setProblem] = useState("");
   const { terms: t } = p;
   const ahead = p.orders >= t.minimum;
+  const bond = bondLine(p);
 
   async function cancel() {
     setBusy(true);
@@ -54,6 +57,7 @@ export function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => 
             : `Buyers each get all ${dollars(t.price)} back.`}{" "}
         You can’t undo this.
       </p>
+      {bond && <p>{bond}</p>}
       {ahead && t.upfront > t.bond && (
         <Note>
           <p>
@@ -62,6 +66,7 @@ export function CallOff({ p, me, back }: { p: Preorder; me: Person; back: () => 
           </p>
         </Note>
       )}
+      <Money p={p} />
     </Screen>
   );
 }

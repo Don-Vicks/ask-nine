@@ -23,6 +23,7 @@ export function FormScreen({
   setLeft,
   more,
   practice,
+  usdc,
   details,
   ready,
   busy,
@@ -38,6 +39,8 @@ export function FormScreen({
   /** More options, so it can be opened when something in it is wrong. */
   more: RefObject<HTMLDetailsElement | null>;
   practice: boolean;
+  /** Whether there's test USDC to be paid in. */
+  usdc: boolean;
   /** Whether to ask for a photo and the rest. */
   details: boolean;
   ready: ReturnType<typeof useReady>;
@@ -180,6 +183,25 @@ export function FormScreen({
           </>
         )}
       </div>
+      {usdc && (
+        <div className="space-y-2.5">
+          <Choices
+            id="paidIn"
+            label="Paid in"
+            value={form.paidIn}
+            options={[
+              { value: "practice", title: "Practice dollars" },
+              { value: "usdc", title: "Circle’s test USDC" },
+            ]}
+            onChange={(paidIn) => change({ paidIn })}
+          />
+          <Small>
+            {form.paidIn === "usdc"
+              ? "Free, and worth nothing. Buyers can send it from their own wallet, or get some here. Practice money can’t pay for this one."
+              : "Free, and worth nothing. We give it to buyers when they pay."}
+          </Small>
+        </div>
+      )}
       <div>
         <div className="grid grid-cols-2 gap-x-3">
           {field("places", "How many")}

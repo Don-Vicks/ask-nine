@@ -39,6 +39,7 @@ test("only a clear refusal means no money moved", () => {
   assert.equal(tookNothing(new DOMException("no", "NotAllowedError")), true);
   assert.equal(tookNothing(new Error("HostError: Error(Value, InvalidInput)")), true);
   assert.equal(tookNothing(new Error("Stellar didn’t take it. Try again.")), true);
+  assert.equal(tookNothing(new Error("Stellar’s server asked for more than this, so nothing was signed.")), true);
   // These could have reached Stellar.
   assert.equal(tookNothing(new Error("Stellar is slow right now, so we don’t know if that worked. Check before you try again.")), false);
   assert.equal(tookNothing(new TypeError("Failed to fetch")), false);

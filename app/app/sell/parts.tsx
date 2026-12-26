@@ -59,7 +59,7 @@ export function Preview({
   shop: string;
   photo: string | null;
   own: boolean;
-  money: { upfront: bigint; locked: bigint } | null;
+  money: { upfront: bigint; locked: bigint; usdc: boolean } | null;
 }) {
   return (
     <div className="relative h-full bg-sun">
@@ -80,7 +80,8 @@ export function Preview({
           <span className="min-w-0 break-words">{shop || "Your shop"}</span>
           {money && <span className="shrink-0">about {naira(money.upfront + money.locked)}</span>}
         </div>
-        {money && money.upfront > 0n && <Split {...money} />}
+        {money && <p className="-mt-2 mb-4 text-[15px]">Paid in {money.usdc ? "test USDC" : "practice money"}</p>}
+        {money && money.upfront > 0n && <Split upfront={money.upfront} locked={money.locked} />}
       </div>
     </div>
   );

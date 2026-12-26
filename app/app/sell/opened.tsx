@@ -3,10 +3,11 @@
 // After a preorder has opened, when there's still something to sort out.
 import Link from "next/link";
 import { Button, day, Oops, quietLink, Row, Screen, Small } from "@/components/ui";
+import { inUsdc } from "@/lib/live";
 import { dollars, type Terms } from "@/lib/market";
 import { naira } from "@/lib/naira";
 import { DAY } from "./form";
-import { draft } from "./kept";
+import { draft } from "./draft";
 
 /** A try that seemed to fail had worked, and they've changed something since. */
 export function FirstTry({ terms: t, go }: { terms: Terms; go: () => void }) {
@@ -23,7 +24,7 @@ export function FirstTry({ terms: t, go }: { terms: Terms; go: () => void }) {
       <p>It has the terms you’d chosen then, and they can’t change now. We haven’t opened a second one.</p>
       <dl>
         <Row label="Item" value={<span className="break-words">{t.item}</span>} />
-        <Row label="Price" value={dollars(t.price)} note={`About ${naira(t.price)}`} />
+        <Row label="Price" value={dollars(t.price)} note={`In ${inUsdc({ terms: t }) ? "Circle’s test USDC" : "practice dollars"}. About ${naira(t.price)}`} />
         <Row label="How many" value={t.places} />
         <Row label="You get to make it" value={`${dollars(t.upfront)} each`} />
         <Row label="Your bond" value={t.bond > 0n ? dollars(t.bond * BigInt(t.places)) : "None"} />

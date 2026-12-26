@@ -20,7 +20,7 @@ export function paymentIs(sent: number | undefined, place: number | null | undef
 
 /** Whether it's certain no money moved. Error 7 means they already have a place. */
 export const tookNothing = (e: unknown) =>
-  e instanceof ContractError ? e.code !== 7 : e instanceof DOMException || (e instanceof Error && /^(HostError|Stellar didn’t take it)/.test(e.message));
+  e instanceof ContractError ? e.code !== 7 : e instanceof DOMException || (e instanceof Error && /^(HostError|Stellar didn’t take it|Stellar’s server asked for more|The test network isn’t handing out)/.test(e.message));
 
 /** Kept while a preorder is being opened: who by, and the newest they had before it. */
 export type LastTry = { me: string; after: string };

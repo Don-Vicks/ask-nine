@@ -1,4 +1,4 @@
-// What a shop's preorders add up to: what it has, what's still held, and its bond.
+// What a shop's preorders in one kind of money add up to: what it has, what's still held, and its bond.
 import type { Preorder } from "./market.ts";
 
 export type Takings = { yours: bigint; held: bigint; bond: bigint };

@@ -9,10 +9,10 @@ import { EXAMPLE, type Goods, GOODS } from "./example";
 import { findPasskey, newBrowserKey, newPasskey, signedBy } from "./account";
 import { fromHex, toHex } from "./bytes";
 import { addressOf, Chain, ContractError, type Person } from "./chain";
-import { DOLLAR, Market, type Terms, type Preorder } from "./market";
+import { DOLLAR, Market, type Preorder } from "./market";
 import { now as clock } from "./clock";
 import { dates, forReal, PRACTICE_ANSWER_SECS } from "./dates";
-import { beforeOpening, inDoubt, type LastTry, openedSince, paymentIs, tookNothing, unnoticed } from "./landed";
+import { inDoubt, paymentIs, tookNothing } from "./landed";
 import network from "./network.json";
 import { nextStep } from "./next";
 import { type Opening, save, saved, saveRun, sending, settled, STORIES, useSaved } from "./saved";
@@ -270,33 +270,6 @@ export async function buyUsdc(person: Person, price: bigint, reached: (step: "bu
 /** How much one tap adds. */
 export const ADD = 100n * DOLLAR;
 export const addMoney = (person: Person) => market().money(person.address, ADD);
-
-const OPENING = `ask-nine:${network.market}:opening-preorder`;
-/**
- * Opens a preorder once. If the last try never said whether it worked, this looks for what it
- * made before making another, even if they've changed something since: a second one would hold a
- * second bond. One that's been ordered from or called off is one they already know about.
- */
-export async function openOnce(me: Person, terms: Terms): Promise<{ id: bigint; before: Preorder | null }> {
-  const recent = await market().sales(me.address);
-  const last = JSON.parse(localStorage.getItem(OPENING) ?? "null") as LastTry | null;
-  for (const id of openedSince(last, me.address, recent)) {
-    const p = await market().preorder(id);
-    if (unnoticed(p)) {
-      localStorage.removeItem(OPENING);
-      return { id, before: p };
-    }
-  }
-  localStorage.setItem(OPENING, JSON.stringify(beforeOpening(me.address, recent)));
-  const { id } = await market()
-    .create(me, terms)
-    .catch((e) => {
-      if (tookNothing(e)) localStorage.removeItem(OPENING);
-      throw e;
-    });
-  localStorage.removeItem(OPENING);
-  return { id, before: null };
-}
 
 /** What has to happen before someone can practise, in order. */
 export const SETTING_UP = ["Opening the shop’s account", "Getting it practice money", "Opening the preorder, with its bond"];

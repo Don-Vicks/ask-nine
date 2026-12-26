@@ -9,6 +9,8 @@ import { Board } from "../board";
 import { ItemLine } from "../item";
 import { answers, Tally, Went } from "../results";
 import { ButtonLink, quietLink, Row, Screen, useNow, when } from "../ui";
+import { bondBack, bondLine, shared } from "./bond";
+import { Money } from "./shared";
 
 export function Ended({ p, practice, orders }: { p: Preorder; practice: boolean; orders: ReactNode }) {
   const { terms: t } = p;
@@ -41,6 +43,7 @@ export function Ended({ p, practice, orders }: { p: Preorder; practice: boolean;
           <Row big label="Paid for the orders" value={dollars(t.price * BigInt(p.orders))} />
           {t.bond > 0n && <Row label="And your bond, back to you" value={dollars(t.bond * BigInt(t.places))} />}
         </Went>
+        <Money p={p} />
       </Screen>
     );
   }
@@ -71,14 +74,17 @@ export function Ended({ p, practice, orders }: { p: Preorder; practice: boolean;
       <Went>
         <Row big label="Back to each buyer" value={dollars(p.refund)} />
         {t.upfront > 0n && <Row label="Yours to keep, from the start" value={first} />}
-        {t.bond > 0n && (
+        {shared(p) ? (
           <Row
             label="Your bond, shared among buyers"
             value={dollars(t.bond * BigInt(p.orders))}
-            note={t.places > p.orders ? "The bond for places nobody took came back to you" : undefined}
+            note={t.places > p.orders ? `The other ${dollars(bondBack(p))}, for places nobody took, came back to you` : undefined}
           />
+        ) : (
+          t.bond > 0n && <Row label="Your bond, back to you" value={dollars(bondBack(p))} />
         )}
       </Went>
+      <Money p={p} />
     </Screen>
   );
 }
@@ -97,6 +103,7 @@ export function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean 
   const now = useNow();
   const { terms: t } = p;
   const ahead = p.orders >= t.minimum;
+  const bond = bondLine(p);
   const each = dollars(p.status === "Refunded" ? p.refund : ahead ? t.price - t.upfront + t.bond : t.price);
   const buyers = p.orders === 1 ? "Your one buyer gets" : `Your ${p.orders} buyers each get`;
   const late = p.status === "Open" && ahead;
@@ -120,12 +127,14 @@ export function NotGoingAhead({ p, practice }: { p: Preorder; practice: boolean 
         {p.orders === 0
           ? "Nobody had ordered, so there’s no money to give back."
           : ahead
-            ? `${buyers} ${each} back${t.bond > 0n ? ": the held part and your bond" : ", the held part"}.`
+            ? `${buyers} ${each} back${shared(p) ? ": the held part and your bond" : ", the held part"}.`
             : `${buyers} all ${each} back.`}
       </p>
+      {bond && <p>{bond}</p>}
       {ahead && t.upfront > t.bond && (
         <p>The {dollars(t.upfront * BigInt(p.orders))} you got at the start isn’t part of that. Ask Nine can’t take it back from you.</p>
       )}
+      <Money p={p} />
     </Screen>
   );
 }

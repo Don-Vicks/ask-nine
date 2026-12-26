@@ -9,18 +9,27 @@ import { Fingerprint } from "@/components/fingerprint";
 import { PhoneBar, Stage } from "@/components/stage";
 import { Screen, useTop } from "@/components/ui";
 import { readContact } from "@/lib/contact";
-import { market, mustChoose, onlyHere, openMine, openOnce, sorry, topUp } from "@/lib/live";
+import type { Network } from "@/lib/chain";
+import { buyUsdc, market, mustChoose, onlyHere, openMine, sorry, topUp } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
+import here from "@/lib/network.json";
 import { stockPhoto } from "@/lib/photos";
 import { saved, saveRun, useSaved } from "@/lib/saved";
 import { getListing, saveListing, session, useReady } from "@/lib/shop";
 import { readSizes } from "@/lib/sizes";
 import { CheckScreen } from "./check-screen";
-import { ASKED, check, EMPTY, type Form, type Left, PRACTICE, sameDeal, termsOf } from "./form";
+import { draft, lastShop, remember } from "./draft";
+import { ASKED, check, EMPTY, type Form, type Left, PRACTICE, sameDeal, termsOf, tokenOf } from "./form";
 import { FormScreen } from "./form-screen";
-import { draft, lastShop, lastTime } from "./kept";
+import { lastTime } from "./kept";
 import { FirstTry, SaveDetails } from "./opened";
+import { openOnce, type Step, STEPS, type Try } from "./opening";
 import { Preview } from "./parts";
+
+// The spare network has no USDC.
+const network: Network = here;
+/** Kept while a preorder is being opened, until we know how it went. */
+const lastTry = remember<Try>(`ask-nine:${network.market}:opening-preorder`, () => localStorage);
 
 /** `again` is one of the shop's own that ended, to start from. */
 export function Sell({ practice, again }: { practice: boolean; again: string }) {
@@ -38,6 +47,7 @@ export function Sell({ practice, again }: { practice: boolean; again: string }) 
   const [first, setFirst] = useState<Preorder | null>(null);
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
+  const tab = useRef({});
   const more = useRef<HTMLDetailsElement>(null);
   useTop(step, made);
 
@@ -99,6 +109,8 @@ export function Sell({ practice, again }: { practice: boolean; again: string }) 
   const wrong = check(form, details, deliversProblem(form.delivers));
   const terms = termsOf(form, practice);
   const locked = terms.price - terms.upfront;
+  const token = tokenOf(form, practice, network);
+  const usdc = token === network.usdc;
   const sizes = readSizes(form.sizes);
   const listing = {
     description: form.description.trim(),
@@ -130,16 +142,24 @@ export function Sell({ practice, again }: { practice: boolean; again: string }) 
   }
 
   async function open() {
-    setBusy("Opening…");
+    let at: Step = "opening";
+    const reached = (step: Step) => {
+      at = step;
+      setBusy(STEPS[step]);
+    };
+    reached("opening");
     setProblem("");
     try {
       // Phones only ask for a fingerprint soon after a tap, so this one can't wait
       // until after. If it doesn't work, the preorder still can.
       if (details) await session(me!).catch(() => {});
-      // The bond is practice money too, while Ask Nine is on a test network.
-      if (terms.bond > 0n) await topUp(me!, terms.bond * BigInt(terms.places));
-      const full = { ...terms, seller: me!.address, token: market().chain.network.token };
-      const { id, before } = practice ? { ...(await market().create(me!, terms)), before: null } : await openOnce(me!, full);
+      const full = { ...terms, seller: me!.address, token };
+      // The bond is test money too, of whichever kind it opens in.
+      const bond = (amount: bigint) => (usdc ? buyUsdc(me!, amount, reached) : topUp(me!, amount));
+      if (practice && terms.bond > 0n) await bond(terms.bond * BigInt(terms.places));
+      const { id, before } = practice
+        ? { ...(await market().create(me!, terms, token)), before: null }
+        : await openOnce(me!, full, { market: market(), last: lastTry, bond, reached, tab: tab.current });
       saveRun(id, { practice, seller: "me", fillTo: 0 });
       const older = !!before && !sameDeal(before.terms, full);
       if (!practice) {
@@ -157,7 +177,14 @@ export function Sell({ practice, again }: { practice: boolean; again: string }) 
     } catch (e) {
       const said = sorry(e);
       const unsure = !practice && said.startsWith("Stellar is slow right now, so");
-      setProblem(unsure ? "We’re not sure it opened. Try again: if it did, you’ll go to it, and there won’t be a second one." : said);
+      setProblem(
+        !unsure
+          ? said
+          : at === "opening"
+            ? "We’re not sure it opened. Try again: if it did, you’ll go to it, and there won’t be a second one."
+            : "It hasn’t opened, and we’re not sure the money for your bond arrived. Try again: we’ll look at what you have first.",
+      );
+      void client.invalidateQueries({ queryKey: ["balance", me?.address] });
       setBusy("");
     }
   }
@@ -184,7 +211,7 @@ export function Sell({ practice, again }: { practice: boolean; again: string }) 
       shop={terms.shop}
       photo={form.photo || (practice ? stockPhoto(terms.item, 1400) : null)}
       own={!!form.photo}
-      money={wrong.price || wrong.share ? null : { upfront: terms.upfront, locked }}
+      money={first || wrong.price || wrong.share ? null : { upfront: terms.upfront, locked, usdc }}
     />
   );
 
@@ -237,14 +264,14 @@ export function Sell({ practice, again }: { practice: boolean; again: string }) 
   if (step === "check") {
     return (
       <Stage picture={preview}>
-        <CheckScreen {...{ form, terms, listing, practice, details, busy, problem, open }} noFinger={practice || !me || onlyHere(me)} back={() => setStep("form")} />
+        <CheckScreen {...{ form, terms, listing, me, practice, details, busy, problem, open }} usdc={usdc ? token : undefined} inDoubt={lastTry.read().me === me?.address} noFinger={practice || !me || onlyHere(me)} back={() => setStep("form")} />
       </Stage>
     );
   }
 
   return (
     <Stage steps={<PhoneBar practice={practice} selling />} picture={preview}>
-      <FormScreen {...{ form, change, terms, wrong, left, setLeft, more, practice, details, ready, busy, problem, next }} />
+      <FormScreen {...{ form, change, terms, wrong, left, setLeft, more, practice, details, ready, busy, problem, next }} usdc={!practice && !!network.usdc} />
     </Stage>
   );
 }

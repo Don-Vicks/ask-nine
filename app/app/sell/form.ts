@@ -2,6 +2,7 @@
 // Nothing here draws anything or asks Stellar, so it can be tested.
 import type { DeliversDraft } from "../../components/choice.tsx";
 import { text } from "../../lib/bytes.ts";
+import type { Network } from "../../lib/chain.ts";
 import { contactProblem, readContact } from "../../lib/contact.ts";
 import { dates, PRACTICE_ANSWER_SECS } from "../../lib/dates.ts";
 import { EXAMPLE } from "../../lib/example.ts";
@@ -16,6 +17,8 @@ export const EMPTY = {
   photo: "",
   currency: "₦" as "₦" | "$",
   price: "",
+  /** Which test money buyers pay in: our practice dollars, or Circle's test USDC. */
+  paidIn: "practice" as "practice" | "usdc",
   /** 40, because with only 20 orders an honest shop often goes unpaid. See chance.ts. */
   places: "40",
   orderDays: "14",
@@ -130,12 +133,17 @@ export function termsOf(form: Form, practice: boolean) {
 
 export type NewTerms = ReturnType<typeof termsOf>;
 
+/** The money it opens in. Practice money where there's no USDC to choose, whatever an old draft says. */
+export const tokenOf = ({ paidIn }: Pick<Form, "paidIn">, practice: boolean, { token, usdc }: Pick<Network, "token" | "usdc">) =>
+  (!practice && paidIn === "usdc" && usdc) || token;
+
 /** The dates move a little between one try and the next, so they only have to be close. */
 export function sameDeal(a: Terms, b: Terms) {
   const close = (one: bigint, two: bigint) => Math.abs(Number(one - two)) < 3600;
   return (
     a.item === b.item &&
     a.shop === b.shop &&
+    a.token === b.token &&
     a.price === b.price &&
     a.places === b.places &&
     a.bond === b.bond &&
@@ -147,14 +155,15 @@ export function sameDeal(a: Terms, b: Terms) {
   );
 }
 
-/** What a new one starts with when it's a copy of `p`. `said` is what our server has about it. */
-export function copyOf({ id, terms: t }: Preorder, said: Listing | null): Partial<Form> {
+/** What a new one starts with when it's a copy of `p`. `said` is what our server has about it. `usdc` if it was paid in that. */
+export function copyOf({ id, terms: t }: Preorder, said: Listing | null, usdc: boolean): Partial<Form> {
   return {
     again: String(id),
     item: t.item,
     shop: t.shop,
     currency: "$",
     price: (Number(t.price) / Number(DOLLAR)).toFixed(2).replace(".00", ""),
+    paidIn: usdc ? "usdc" : "practice",
     places: String(t.places),
     minimum: String(t.minimum),
     deliverDays: String(Number(EMPTY.orderDays) + Math.round(Number(t.deliver_by - t.order_by) / DAY)),

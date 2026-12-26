@@ -12,7 +12,7 @@ import { SignOut } from "@/components/sign-out";
 import { Stage } from "@/components/stage";
 import { ButtonLink, Nav, quietLink } from "@/components/ui";
 import type { Person } from "@/lib/chain";
-import { useSales } from "@/lib/live";
+import { inUsdc, useSales } from "@/lib/live";
 import { dollars } from "@/lib/market";
 import { photo } from "@/lib/photos";
 import { useSaved } from "@/lib/saved";
@@ -52,7 +52,12 @@ function Mine({ me }: { me: Person }) {
   if (sales.ids && !sales.ids.length && !sales.failed) return <ForShops me={me} />;
 
   const known = looks.flatMap((l) => (l.data ? [l.data.p] : []));
-  const { yours, held, bond } = takings(known);
+  // Practice dollars and test USDC can't be added together.
+  const [practice, usdc] = [known.filter((p) => !inUsdc(p)), known.filter(inUsdc)];
+  const moneys = [
+    { name: "practice money", from: practice },
+    { name: "test USDC", from: usdc },
+  ].filter(({ from }, i) => from.length || (!i && !usdc.length));
   const ready = !!sales.ids && known.length === sales.ids.length;
   const show = (amount: bigint) => (ready ? dollars(amount) : "…");
   return (
@@ -71,22 +76,27 @@ function Mine({ me }: { me: Person }) {
         </section>
         <section className="space-y-5 lg:pt-[72px]">
           <h2 className="sr-only">Money</h2>
-          <dl className="overflow-hidden rounded-[24px] bg-sun">
-            <div className="p-5">
-              <dt className="font-medium">Paid to you</dt>
-              <dd className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{show(yours)}</dd>
-            </div>
-            <div className="grid grid-cols-2 border-t border-ink/15">
-              <div className="p-5">
-                <dt className="text-[15px]">Held until buyers confirm</dt>
-                <dd className="text-[24px] font-semibold tracking-[-0.03em]">{show(held)}</dd>
-              </div>
-              <div className="border-l border-ink/15 p-5">
-                <dt className="text-[15px]">Your bonds, held</dt>
-                <dd className="text-[24px] font-semibold tracking-[-0.03em]">{show(bond)}</dd>
-              </div>
-            </div>
-          </dl>
+          {moneys.map(({ name, from }) => {
+            const { yours, held, bond } = takings(from);
+            return (
+              <dl key={name} className="overflow-hidden rounded-[24px] bg-sun">
+                <div className="p-5">
+                  <dt className="font-medium">Paid to you, in {name}</dt>
+                  <dd className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{show(yours)}</dd>
+                </div>
+                <div className="grid grid-cols-2 border-t border-ink/15">
+                  <div className="p-5">
+                    <dt className="text-[15px]">Held until buyers confirm</dt>
+                    <dd className="text-[24px] font-semibold tracking-[-0.03em]">{show(held)}</dd>
+                  </div>
+                  <div className="border-l border-ink/15 p-5">
+                    <dt className="text-[15px]">Your bonds, held</dt>
+                    <dd className="text-[24px] font-semibold tracking-[-0.03em]">{show(bond)}</dd>
+                  </div>
+                </div>
+              </dl>
+            );
+          })}
           <p className="text-[15px] text-soft">
             {sales.hasMore ? "For the preorders shown. " : "For every preorder you’ve opened. "}
             What you’re paid goes into your Stellar account.
@@ -106,23 +116,23 @@ function Mine({ me }: { me: Person }) {
 const STEPS: { title: string; what: string; notice: [title: string, words: string] }[] = [
   {
     title: "Open it. Send the link.",
-    what: "Say what it is, the price and the sizes, and add a photo. Then share the link on WhatsApp or Instagram. It goes ahead once 20 people order.",
-    notice: ["7 people have ordered your Ankara two-piece", "13 more by 7 Jan and it goes ahead."],
+    what: "Say what it is, the price and the sizes, and add a photo. Then share the link on WhatsApp or Instagram. It goes ahead once enough people order, 20 or more.",
+    notice: ["7 people have ordered your Ankara two-piece", "33 more by 7 Jan and it goes ahead."],
   },
   {
     title: "Get part of the price, and start sewing.",
     what: "On a $50 two-piece you can take $15 from each buyer up front. The other $35 is held where neither side can touch it.",
-    notice: ["Your Ankara two-piece is going ahead", "20 people have ordered. You have $300 to start making them."],
+    notice: ["Your Ankara two-piece is going ahead", "40 people have ordered. You have $600 to start making them."],
   },
   {
     title: "See how many of each size to cut.",
-    what: "When orders close you get every name, address and size. Tick each one as you send it, and that buyer hears it’s on the way. You can post an update to your buyers any time until they’re asked.",
-    notice: ["Orders have closed: 20 to make", "See who to send your Ankara two-piece to. Deliver by 4 Feb."],
+    what: "Within an hour of orders closing you get the names, addresses and sizes. Tick each one as you send it, and that buyer hears it’s on the way. You can post an update to your buyers any time until they’re asked.",
+    notice: ["Orders have closed: 40 to make", "See who to send your Ankara two-piece to. Deliver by 4 Feb."],
   },
   {
     title: "Say they’re delivered. Nine buyers are asked.",
     what: "They’re picked at random and say if theirs came. If 7 or more say yes, the rest is yours. You see their numbers, never their names.",
-    notice: ["You’ve been paid $700", "8 of 9 buyers said their Ankara two-piece came."],
+    notice: ["You’ve been paid $1,400", "8 of 9 buyers said their Ankara two-piece came."],
   },
 ];
 
@@ -218,12 +228,13 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
             people do, a shop that delivered to 40 is still paid 97% of the time, and one with 20 only 39%.
           </Fact>
           <Fact ask="How do I get my money out?">
-            You can’t yet. You’re paid in digital dollars, into your own account, and while we’re testing they’re practice
+            You can’t yet. You’re paid in digital dollars, into your own account, and while we’re testing they’re test
             ones. Turning real ones into naira in your bank needs a partner we don’t have yet, so we won’t take real money
             until we do.
           </Fact>
           <Fact ask="Is it real money?">
-            Not yet. Ask Nine is being tested, so the dollars are practice money, for you and for your buyers.
+            Not yet. Ask Nine is being tested, so the dollars are practice money or Circle’s test USDC. You choose which when you
+            open one. Both are free and worth nothing.
           </Fact>
           <Fact ask="Why not just take a deposit?">
             If you and your buyers know each other, do. It’s simpler. With people you don’t know, we think a deposit

@@ -10,6 +10,7 @@ import { isSoon, Rule } from "../results";
 import { ShopMoney } from "../trail";
 import { left, quietLink, Screen, Small, when } from "../ui";
 import { Share } from "./selling";
+import { Money } from "./shared";
 
 export function Asking({ p, top, now, practice, orders }: { p: Preorder; top: [ReactNode, ReactNode]; now: number; practice: boolean; orders: ReactNode }) {
   return (
@@ -36,6 +37,7 @@ export function Asking({ p, top, now, practice, orders }: { p: Preorder; top: [R
       <Rule p={p} seller />
       <ShopMoney p={p} seller />
       {!practice && <p>You’re only paid if at least {FEWEST_ANSWERS} answer. A reminder helps.</p>}
+      <Money p={p} />
     </Screen>
   );
 }

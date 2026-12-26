@@ -4,7 +4,7 @@ import { PRACTICE_ANSWER_SECS } from "../../lib/dates.ts";
 import { DOLLAR, type Preorder, type Terms } from "../../lib/market.ts";
 import { fromNaira } from "../../lib/naira.ts";
 import type { Listing } from "../../lib/shop.ts";
-import { ASKED, check, copyOf, EMPTY, type Form, PRACTICE, priceOf, sameDeal, termsOf } from "./form.ts";
+import { ASKED, check, copyOf, EMPTY, type Form, PRACTICE, priceOf, sameDeal, termsOf, tokenOf } from "./form.ts";
 
 /** One with nothing wrong, for a real shop. */
 const good: Form = {
@@ -110,24 +110,37 @@ test("opening again a minute later is the same deal, and a new price or date isn
   const later = { ...first, order_by: first.order_by + 60n, deliver_by: first.deliver_by + 60n };
   assert.equal(sameDeal(first, later), true);
   const others: Partial<Terms> = {
-    item: "Print shirt", shop: "Another", price: first.price + 1n, upfront: 0n, bond: 1n, places: 20, minimum: 21,
+    item: "Print shirt", shop: "Another", token: "usdc", price: first.price + 1n, upfront: 0n, bond: 1n, places: 20, minimum: 21,
     order_by: first.order_by + 86_400n, deliver_by: first.deliver_by + 86_400n, answer_secs: 86_400n,
   };
   for (const [k, v] of Object.entries(others)) assert.equal(sameDeal(first, { ...later, [k]: v }), false, k);
+});
+
+test("it opens in practice money unless the shop picks USDC, and there is some to pick", () => {
+  const both = { token: "dollar", usdc: "usdc" };
+  assert.equal(EMPTY.paidIn, "practice");
+  assert.equal(tokenOf(good, false, both), "dollar");
+  assert.equal(tokenOf({ ...good, paidIn: "usdc" }, false, both), "usdc");
+  // Never in practice, or on the spare network, even if a draft from before says so.
+  assert.equal(tokenOf({ ...good, paidIn: "usdc" }, true, both), "dollar");
+  assert.equal(tokenOf({ ...good, paidIn: "usdc" }, false, { token: "dollar" }), "dollar");
+  // There's always an answer, so it's never what stops them.
+  assert.deepEqual(wrongs({ paidIn: "usdc" }), []);
 });
 
 test("a copy of an old preorder has its terms, but not its photo or dates", () => {
   const terms = { ...termsOf({ ...good, currency: "$", price: "50", places: "60", minimum: "25", bonded: "yes" }, false), seller: "shop", token: "dollar" };
   const old = { id: 7n, terms } as Preorder;
   const said: Listing = { description: "Lined", photo: true, sizes: ["S", "M"], contact: "@palmgrove", guide: "", delivery: { included: false, note: "₦3,000" } };
-  const copy = copyOf(old, said);
+  const copy = copyOf(old, said, false);
   assert.deepEqual(
     [copy.again, copy.price, copy.places, copy.minimum, copy.deliverDays, copy.share, copy.bonded, copy.sizes],
     ["7", "50", "60", "25", "42", "30", "yes", "S, M"],
   );
   assert.equal("photo" in copy, false);
-  assert.equal(copyOf({ ...old, terms: { ...terms, bond: 0n } }, said).bonded, "no");
+  assert.equal(copyOf({ ...old, terms: { ...terms, bond: 0n } }, said, false).bonded, "no");
   assert.deepEqual(wrongs({ ...copy, photo: good.photo }), []);
   // When its details can't be read, what's in the form already stays.
-  assert.equal("sizes" in copyOf(old, null), false);
+  assert.deepEqual([copy.paidIn, copyOf(old, said, true).paidIn], ["practice", "usdc"]);
+  assert.equal("sizes" in copyOf(old, null, false), false);
 });
