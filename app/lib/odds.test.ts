@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { play } from "./odds.ts";
+import { closest, play } from "./odds.ts";
 
 const fakes = (n: number) => new Set(Array.from({ length: n }, (_, i) => i + 1));
 const share = (n: number, replies: number, times = 3000, places = 200, lie: "yes" | "no" = "yes") => {
@@ -33,4 +33,22 @@ test("buyers who falsely say no: five of 20 never cost an honest shop its money,
   near(share(10, 1, 3000, 20, "no"), 0.03);
   // Silence makes lying easier.
   near(share(5, 0.5, 3000, 20, "no"), 0.21);
+});
+
+test("40 orders, the size we suggest: the odds in docs/fake-buyers.md and the README", () => {
+  // Fakes of a shop that sent nothing.
+  assert.ok(share(10, 1, 1000, 40) < 0.01);
+  near(share(14, 0.5, 3000, 40), 0.105);
+  near(share(20, 0.5, 3000, 40), 0.7);
+  near(share(10, 0.3, 3000, 40), 0.14);
+  // Buyers who lie to a shop that sent everything.
+  near(share(10, 1, 3000, 40, "no"), 0.96);
+  near(share(10, 0.5, 3000, 40, "no"), 0.31);
+});
+
+test("another size of preorder keeps about the same share of liars", () => {
+  assert.equal(closest([5, 7, 10, 14, 20], 7 / 20, 40), 14);
+  assert.equal(closest([2, 5, 7, 10, 14], 14 / 40, 20), 7);
+  assert.equal(closest([20, 40, 70, 100, 140], 20 / 40, 200), 100);
+  assert.equal(closest([5, 7, 10, 14, 20], 14 / 20, 40), 20);
 });

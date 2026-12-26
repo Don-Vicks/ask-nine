@@ -36,3 +36,7 @@ export function play(places: number, liars: Set<number>, replies: number, lie: "
     }
   }
 }
+
+/** Which of these many liars is nearest to `share` of the places. */
+export const closest = (liars: number[], share: number, places: number) =>
+  liars.reduce((best, n) => (Math.abs(n / places - share) < Math.abs(best / places - share) ? n : best));

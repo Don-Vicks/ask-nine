@@ -2,18 +2,20 @@
 
 import { useRef, useState } from "react";
 import { Nav } from "@/components/ui";
-import { play, type Round } from "@/lib/odds";
+import { closest, play, type Round } from "@/lib/odds";
 import { pick } from "@/lib/rules";
 
 /** For each size of preorder, how many can lie, and how wide it's drawn. */
 const SIZES: Record<number, { liars: number[]; grid: string }> = {
   20: { liars: [2, 5, 7, 10, 14], grid: "grid-cols-5 gap-2.5 sm:gap-3 [&>span]:rounded-[12px]" },
+  40: { liars: [5, 7, 10, 14, 20], grid: "grid-cols-8 gap-2 sm:gap-2.5 [&>span]:rounded-[9px]" },
   50: { liars: [5, 10, 18, 25, 35], grid: "grid-cols-10 gap-1.5 sm:gap-2.5 [&>span]:rounded-[8px]" },
   200: { liars: [20, 40, 70, 100, 140], grid: "grid-cols-[repeat(20,minmax(0,1fr))] gap-x-1 gap-y-1.5 sm:gap-x-1.5 sm:gap-y-2 [&>span]:rounded-[4px]" },
 };
 const REPLIES: [number, string][] = [
   [1, "All"],
   [0.5, "Half"],
+  [0.3, "3 in 10"],
   [0, "None"],
 ];
 /** Each place is $50, with $15 up front. */
@@ -25,12 +27,12 @@ type Who = "shop" | "buyers";
 
 export default function Cheat() {
   const [who, setWho] = useState<Who>("shop");
-  const [places, setPlaces] = useState(20);
-  const [liars, setLiars] = useState(7);
+  const [places, setPlaces] = useState(40);
+  const [liars, setLiars] = useState(14);
   const [replies, setReplies] = useState(0.5);
   // Anyone could be lying, so it doesn't matter who: the draw is what's random.
   // The same code that picks buyers for real.
-  const [line, setLine] = useState(() => pick(new Uint8Array(32), 20, [], 20));
+  const [line, setLine] = useState(() => pick(new Uint8Array(32), 40, [], 40));
   const [round, setRound] = useState<Round | null>(null);
   const [tries, setTries] = useState(0);
   const [paid, setPaid] = useState(0);
@@ -57,8 +59,8 @@ export default function Cheat() {
     const size = to.places ?? places;
     setWho(to.who ?? who);
     setPlaces(size);
-    // Keeps the same share of them lying.
-    setLiars(to.liars ?? SIZES[size].liars[SIZES[places].liars.indexOf(liars)]);
+    // Keeps about the same share of them lying.
+    setLiars(to.liars ?? closest(SIZES[size].liars, liars / places, size));
     setReplies(to.replies ?? replies);
     setLine(pick(random(), size, [], size));
     setRound(null);
@@ -111,7 +113,7 @@ export default function Cheat() {
                   ? `A shop takes ${places} orders at $50 and sends none. It has ${upfront} from the start, and wants the ${held} that’s held. Some buyers are its friends, and say theirs came.`
                   : `A shop sends all ${places} orders. Some buyers say theirs never came, to get their money back and keep the clothes. The shop is owed the ${held} that’s held.`}
               </p>
-              <Options label="How many orders?" value={places} options={[20, 50, 200].map((n) => [n, String(n)])} set={(v) => change({ places: v })} />
+              <Options label="How many orders?" value={places} options={[20, 40, 50, 200].map((n) => [n, String(n)])} set={(v) => change({ places: v })} />
               <Options label="How many lie?" value={liars} options={SIZES[places].liars.map((n) => [n, String(n)])} set={(v) => change({ liars: v })} />
               <Options label="How many of the others answer?" value={replies} options={REPLIES} set={(v) => change({ replies: v })} />
             </div>
@@ -189,7 +191,7 @@ function Options<T extends string | number>({ label, value, options, set }: { la
             type="button"
             aria-pressed={option === value}
             onClick={() => set(option)}
-            className={`min-h-11 flex-1 rounded-[14px] border-[1.5px] border-ink px-2 text-[16px] font-semibold ${option === value ? "bg-ink text-white" : ""}`}
+            className={`min-h-11 flex-1 whitespace-nowrap rounded-[14px] border-[1.5px] border-ink px-2 text-[16px] font-semibold ${option === value ? "bg-ink text-white" : ""}`}
           >
             {name}
           </button>
