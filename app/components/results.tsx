@@ -1,10 +1,12 @@
 "use client";
 
 // Screens both sides see once nine buyers are being asked.
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { useAsked } from "@/lib/live";
+import { market, useAsked } from "@/lib/live";
 import { type Preorder, secondAsk } from "@/lib/market";
 import { timeOf } from "@/lib/drand";
+import { daysEarly } from "@/lib/early";
 import { Board } from "./board";
 import { left, Screen, useNow, when } from "./ui";
 
@@ -42,6 +44,17 @@ export function usePart(p: Preorder, place: number | null) {
   return p.status === "Asking" && mine.group === p.batches ? "picked" : "missed";
 }
 
+/** How many days early the shop said it was delivered, or 0. After a second draw, that's looked up. */
+export function useEarly(p: Preorder) {
+  const { data: first } = useQuery({
+    queryKey: ["first draw", String(p.id)],
+    queryFn: async () => (await market().batch(p.id, 1))?.round ?? 0n,
+    enabled: p.batches > 1,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  return daysEarly(p, first);
+}
+
 /** A short time is a countdown. A long one is a date to come back on. */
 export const isSoon = (time: bigint | number, now: number) => Number(time) - now < 90 * 60;
 
@@ -72,6 +85,7 @@ export function Drawing({
 }) {
   const out = timeOf(Number(p.round));
   const { now, late } = useWait(out);
+  const early = useEarly(p);
   return (
     <Screen top={top} actions={actions}>
       <h1 className="text-[32px]">Picking {p.batches ? "more" : "nine"} buyers</h1>
@@ -82,7 +96,7 @@ export function Drawing({
             ? "Not everyone replied, so others are being picked."
             : seller
               ? "You said they’re delivered. Nine random buyers will be asked if theirs came."
-              : "The shop says it’s delivered. Nine random buyers will be asked if theirs came."}
+              : `The shop says it’s delivered${early ? `, ${early} days early` : ""}. Nine random buyers will be asked if theirs came.`}
       </p>
       <Rule p={p} seller={seller} />
       <p className="font-semibold">

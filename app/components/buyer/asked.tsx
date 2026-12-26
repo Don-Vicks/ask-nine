@@ -5,12 +5,13 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { market, sorry } from "@/lib/live";
 import type { Preorder } from "@/lib/market";
+import { askedEarly } from "@/lib/notices";
 import { saveRun, useSaved } from "@/lib/saved";
 import { Board } from "../board";
 import { MessageShop } from "../contact";
 import { YouWerePicked } from "../item";
 import { News } from "../news";
-import { Drawing, isSoon, Rule, useGroup, usePart } from "../results";
+import { Drawing, isSoon, Rule, useEarly, useGroup, usePart } from "../results";
 import { ShopMoney } from "../trail";
 import { Button, left, Oops, quietLink, Screen, Small, useTop, when } from "../ui";
 import type { Props, Top, Ways } from "./shared";
@@ -68,6 +69,7 @@ export function Asking({
   const mine = sure && place !== null && places.includes(place);
   const said = runs[String(p.id)]?.said[p.batches];
   const part = usePart(p, own);
+  const early = useEarly(p);
   // What they said is only known where they said it. Stellar knows that they did.
   const answered = said !== undefined || (!standIn && part === "answered");
   const soon = isSoon(p.closes, now);
@@ -133,6 +135,11 @@ export function Asking({
       <p>
         {p.sealed} {p.sealed === 1 ? "has" : "have"} answered. {results}
       </p>
+      {early > 0 && (
+        <p>
+          <b>The shop says it’s delivered, {early} days early.</b>
+        </p>
+      )}
       <Board p={p} you={place} />
       <Rule p={p} />
       <ShopMoney p={p} />
@@ -177,6 +184,7 @@ function DidItCome({
   const { runs } = useSaved();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const early = useEarly(p);
   useTop(place);
 
   async function say(came: boolean) {
@@ -218,10 +226,16 @@ function DidItCome({
       }
     >
       <h1 className="text-[34px]">Did your {p.terms.item} come?</h1>
-      <p>
-        {p.terms.shop} says it’s delivered. <b>Say yes</b> if your order reached you, even if you don’t love it.{" "}
-        <b>Say no</b> if it never came.
-      </p>
+      {early > 0 ? (
+        <p>
+          <b>{askedEarly(early)}</b> Say yes if your order has reached you, even if you don’t love it.
+        </p>
+      ) : (
+        <p>
+          {p.terms.shop} says it’s delivered. <b>Say yes</b> if your order reached you, even if you don’t love it.{" "}
+          <b>Say no</b> if it never came.
+        </p>
+      )}
       <Rule p={p} />
     </Screen>
   );

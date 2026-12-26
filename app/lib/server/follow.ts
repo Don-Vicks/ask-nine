@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { ContractError } from "../chain.ts";
 import { timeOf } from "../drand.ts";
+import { daysEarly } from "../early.ts";
 import type { Market, Preorder } from "../market.ts";
 import * as mail from "./mail.ts";
 import { type Due, forBuyers, forShop, passedOver, picked } from "../notices.ts";
@@ -222,6 +223,10 @@ export async function findNew({ market, shelf }: { market: Pick<Market, "look">;
   }
 }
 
+/** How early the shop said it was delivered. After a second draw, only the first group still has when. */
+const howEarly = async (market: Pick<Market, "batch">, p: Preorder) =>
+  daysEarly(p, p.batches > 1 ? (await market.batch(p.id, 1))?.round : undefined);
+
 /** Notifies one person of one thing, once. */
 async function tap({ shelf, ring }: Bells, p: Preorder, to: Reach | undefined, who: string, { once, write }: Due, now: number) {
   const mark = `rang:${once}:${who}`;
@@ -276,17 +281,17 @@ async function ringAll(server: Server, p: Preorder, now: number) {
     const buyers = forBuyers(p, now);
     if (buyers) await tapEach(server, p, [...bells.keys()].filter((who) => who !== SELLER), buyers, now);
     if (p.status !== "Asking" || now >= Number(p.closes)) return;
-    const batch = await market.batch(p.id, p.batches);
+    const [batch, early] = await Promise.all([market.batch(p.id, p.batches), howEarly(market, p)]);
     const waiting = await Promise.all(
       (batch?.places ?? []).map(async (n) => {
         const [place, answer] = await Promise.all([market.place(p.id, n), market.answer(p.id, n)]);
         return place && !answer ? place.buyer : null;
       }),
     );
-    await tapEach(server, p, waiting.filter((w) => w !== null), picked(p, now), now);
+    await tapEach(server, p, waiting.filter((w) => w !== null), picked(p, now, early), now);
     const asked = new Set((await Promise.all(p.asked.map((n) => market.place(p.id, n)))).map((place) => place?.buyer));
     const others = [...bells.keys()].filter((who) => who !== SELLER && !asked.has(who));
-    await tapEach(server, p, others, passedOver(p, now), now);
+    await tapEach(server, p, others, passedOver(p, now, early), now);
   } catch (e) {
     console.warn(`Notifications for preorder ${p.id} didn’t go: ${(e as Error).name}`);
   }
@@ -305,8 +310,8 @@ async function write({ market, shelf, send, site }: Server, p: Preorder, now: nu
   const { seller, buyers } = await shelf.people(p.id);
   const link = `${site}/p/${p.id}`;
   const due: (mail.Letter & { once: string })[] = [];
-  const add = (to: string | null | undefined, once: string, letter: typeof mail.askedLetter) => {
-    if (to) due.push({ to, once, ...letter(p, link) });
+  const add = (to: string | null | undefined, once: string, letter: typeof mail.askedLetter, early = 0) => {
+    if (to) due.push({ to, once, ...letter(p, link, early) });
   };
 
   const ended = { Paid: [mail.sellerPaidLetter, mail.paidLetter], Refunded: [mail.sellerRefundedLetter, mail.refundedLetter] }[
@@ -318,10 +323,10 @@ async function write({ market, shelf, send, site }: Server, p: Preorder, now: nu
   } else if (p.status === "Open" && p.orders >= p.terms.minimum) {
     add(seller, "going-ahead", mail.goingAheadLetter);
   } else if (p.status === "Asking" && now < Number(p.closes)) {
-    const batch = await market.batch(p.id, p.batches);
+    const [batch, early] = await Promise.all([market.batch(p.id, p.batches), howEarly(market, p)]);
     for (const n of batch?.places ?? []) {
       const [place, answer] = await Promise.all([market.place(p.id, n), market.answer(p.id, n)]);
-      if (place && !answer) add(buyers.get(place.buyer)?.email, `asked:${place.buyer}`, mail.askedLetter);
+      if (place && !answer) add(buyers.get(place.buyer)?.email, `asked:${place.buyer}`, mail.askedLetter, early);
     }
   }
 

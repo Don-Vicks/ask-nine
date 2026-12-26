@@ -1,5 +1,6 @@
 // What each notification says, and who it's for. Nothing here tells a shop who was
 // picked, and a phone's maker only ever carries it sealed (see push.ts).
+import { daysEarly, NEARLY_DUE } from "./early.ts";
 import { dollars, type Preorder } from "./market.ts";
 import { FEWEST_ANSWERS } from "./rules.ts";
 import { day } from "./words.ts";
@@ -22,7 +23,6 @@ const withoutLinks = (words: string) =>
     .replace(/([.。．｡])(?=\p{C}|\p{L}[\p{L}\p{C}])/gu, "$1 ");
 
 const DAY = 86_400;
-const SOON = 2 * DAY;
 
 const people = (n: number) => (n === 1 ? "1 person has" : `${n} people have`);
 
@@ -76,7 +76,7 @@ export function forShop(p: Preorder, now: number, spoke = 0): Due | null {
   if (now >= Number(t.deliver_by)) {
     return notice(p, "shop:late", (by) => [`Has everyone got their ${item}?`, `Say so by ${by(last)}, or buyers get their held money back.`], now);
   }
-  if (closed && now >= Number(t.deliver_by) - SOON) {
+  if (closed && now >= Number(t.deliver_by) - NEARLY_DUE) {
     return notice(p, "shop:soon", (by) => [`Your ${item} is due by ${by(t.deliver_by)}`, "When everyone has theirs, say they’re delivered."], now);
   }
   if (closed && now >= Math.max(Number(t.order_by), spoke) + QUIET) {
@@ -111,12 +111,23 @@ export function forBuyers(p: Preorder, now: number): Due | null {
 }
 
 /** For the buyers who weren't picked. Someone whose parcel never came can still speak up. */
-export const passedOver = (p: Preorder, now: number) =>
-  notice(p, "delivered", (by) => [`Has your ${plain(p.terms.item)} come?`, `The shop says they all have. If yours hasn’t, message the shop before ${by(p.closes)}.`], now);
+export const passedOver = (p: Preorder, now: number, early = daysEarly(p)) =>
+  notice(p, "delivered", (by) => [`Has your ${plain(p.terms.item)} come?`, `The shop says they all have${early ? `, ${early} days early` : ""}. If yours hasn’t, message the shop before ${by(p.closes)}.`], now);
+
+/** For a buyer who's asked days before they expected it. The email and the screen say the same. */
+export const askedEarly = (days: number) => `The shop says it’s delivered, ${days} days early. If yours hasn’t come, say no.`;
 
 /** Only for the buyers who were picked and haven't answered. */
-export const picked = (p: Preorder, now: number) =>
-  notice(p, "picked", (by) => [`Did your ${plain(p.terms.item)} come?`, `You’ve been picked. Say yes or no by ${by(p.closes)}.`], now);
+export const picked = (p: Preorder, now: number, early = daysEarly(p)) =>
+  notice(
+    p,
+    "picked",
+    (by) => [
+      `Did your ${plain(p.terms.item)} come?`,
+      `You’ve been picked. ${early ? `${askedEarly(early)} Answer` : "Say yes or no"} by ${by(p.closes)}.`,
+    ],
+    now,
+  );
 
 export const onItsWay = (p: Preorder, now: number) =>
   notice(p, "sent", (by) => [`Your ${plain(p.terms.item)} is on its way`, `The shop says it’s been sent.${now < Number(p.terms.deliver_by) ? ` It should arrive by ${by(p.terms.deliver_by)}.` : ""}`], now);

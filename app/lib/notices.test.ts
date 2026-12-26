@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { roundAt } from "./drand.ts";
 import { DOLLAR, type Preorder } from "./market.ts";
 import { forBuyers, forShop, onItsWay, passedOver, picked, plain, said } from "./notices.ts";
 
@@ -41,6 +42,18 @@ test("web addresses are left out of an update, and ordinary words aren't", () =>
 test("names keep their ordinary full stops, and lose the ones that make a web address", () => {
   for (const fine of ["No.5 shirt, 2.5 yards", "A.B.C. Fashion", "Ade & Co. (Ltd.)"]) assert.equal(plain(fine), fine);
   assert.equal(plain("bad.example t.co BAD.EXAMPLE https://a.bad.example"), "bad example t co BAD EXAMPLE https a bad example");
+});
+
+test("buyers hear that the shop said it was delivered early, picked or not", () => {
+  const p = make("Dress", "Palmgrove", { status: "Asking", batches: 1, round: BigInt(roundAt(NOW)) });
+  const says = (days: number, due: typeof picked) => {
+    Object.assign(p.terms, { deliver_by: BigInt(NOW + days * 86_400), answer_secs: 259_200n });
+    return due(p, NOW).write("UTC").body;
+  };
+  assert.match(says(31, picked), /^You’ve been picked\. The shop says it’s delivered, 31 days early\. If yours hasn’t come, say no\. Answer by /);
+  assert.match(says(1, picked), /^You’ve been picked\. Say yes or no by /);
+  assert.match(says(31, passedOver), /^The shop says they all have, 31 days early\. If yours hasn’t, message the shop before /);
+  assert.match(says(1, passedOver), /^The shop says they all have\. If yours/);
 });
 
 test("no notification carries a web address in the item's name", () => {

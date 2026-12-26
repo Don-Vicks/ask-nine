@@ -229,7 +229,7 @@ export function Waiting({
           ? "When the shop says everyone’s has come, nine buyers are asked if it did. You might be one."
           : overdue
           ? `It should have arrived by ${day(t.deliver_by)}. If the shop hasn’t said it’s delivered by ${day(last)}, you get ${dollars(locked + t.bond)} back.`
-          : `It should arrive by ${day(t.deliver_by)}. Then nine buyers are asked if it came. You might be one.`}
+          : `It should arrive by ${day(t.deliver_by)}. When the shop says it’s delivered, nine buyers are asked if it came. That can be before then, and you might be one.`}
       </p>
       {allSent > 0 && (
         <p>
@@ -287,7 +287,8 @@ function Remind({ p, me, told, now }: { p: Preorder; me: Person; told: Told; now
       <p className="text-[15px] text-soft">
         {now < Number(deliver_by) ? (
           <>
-            <b>Look here when it comes</b>, or after {day(deliver_by)} if it hasn’t.
+            <b>Look here when it comes</b>, now and then before {day(deliver_by)}, and every day after that if it hasn’t come. You can be
+            asked as soon as the shop says it’s delivered.
           </>
         ) : (
           <b>Look here every day.</b>

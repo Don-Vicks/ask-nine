@@ -1,5 +1,6 @@
 // Dates, times and where a preorder has got to, in plain words and the reader's
 // own time zone.
+import { daysEarly } from "./early.ts";
 import { dollars, type Preorder, type Terms } from "./market.ts";
 import { naira } from "./naira.ts";
 import { FEWEST_ANSWERS } from "./rules.ts";
@@ -104,6 +105,16 @@ export function outcome(p: Preorder) {
   return `${p.yes ? `Only ${p.yes}` : "None"} of the ${answers} buyers who answered said it came`;
 }
 
+/** ", 31 days early", or nothing. After a second draw it can't be told from this alone. */
+const howEarly = (p: Preorder) => (daysEarly(p) ? `, ${daysEarly(p)} days early` : "");
+
+/** For someone refunded in practice: what the shop's bond did for them. Nothing if it wasn't used. */
+export function withoutBond({ status, orders, refund, terms: t }: Preorder) {
+  const held = t.price - t.upfront;
+  if (status !== "Refunded" || orders < t.minimum || refund <= held) return "";
+  return `That’s with the shop’s bond. With no bond, you’d get ${dollars(held)} back, not ${dollars(refund)}.`;
+}
+
 /** Where a preorder has got to, for someone who's just opened its link. */
 export function glance(p: Preorder, now: number, zone = "Africa/Lagos"): string {
   const { terms: t } = p;
@@ -114,7 +125,7 @@ export function glance(p: Preorder, now: number, zone = "Africa/Lagos"): string 
     const why = p.batches ? outcome(p) : p.orders < t.minimum ? "It didn’t go ahead" : "The shop didn’t deliver";
     return `${why}, so every buyer gets ${dollars(p.refund)} back.`;
   }
-  if (p.status !== "Open") return "The shop says it’s delivered. Buyers picked at random are being asked if theirs came.";
+  if (p.status !== "Open") return `The shop says it’s delivered${howEarly(p)}. Buyers picked at random are being asked if theirs came.`;
   const count = `${p.orders} of ${t.places} ordered.`;
   if (now >= Number(t.order_by) || p.orders === t.places) {
     return p.orders < t.minimum ? `${count} Not enough people ordered, so everyone gets their money back.` : `${count} It’s being made.`;
@@ -157,10 +168,10 @@ export function ifItGoesWrong(t: Terms, now: number, zone?: string): { when: str
   ];
 }
 
-/** How many of a preorder's orders the shop's money paid for. */
+/** How many of a preorder's orders the shop's money could have paid for. We can see where it went, not what it was for. */
 export function paidByShop(n: number, orders: number, whose: string) {
-  const which = orders === 1 ? "The only order was" : `${n} of ${orders} orders ${n === 1 ? "was" : "were"}`;
-  return `${which} paid for with money from ${whose} account`;
+  const which = orders === 1 ? "The only order" : `${n} of ${orders} orders`;
+  return `${which} came from ${n === 1 ? "an account" : "accounts"} ${whose} money reached`;
 }
 
 /** How a shop's other preorders went, for someone deciding whether to trust it. */
@@ -210,14 +221,14 @@ export function saleLine(p: Preorder, now: number, zone?: string): Line {
 /** From "it's delivered" to the result. */
 function checking(p: Preorder, mine: Mine | null, now: number, zone?: string): Line {
   if (p.status === "Drawing") {
-    return { text: p.batches ? "More buyers are being picked to ask." : "Marked as delivered. Nine buyers are being picked to ask." };
+    return { text: p.batches ? "More buyers are being picked to ask." : `Marked as delivered${howEarly(p)}. Nine buyers are being picked to ask.` };
   }
   if (now >= Number(p.closes)) return { text: "Time’s up for answers. Open this to see what they said." };
   const by = deadline(p.closes, now, zone);
   if (mine?.asked) {
     return mine.answered
       ? { text: `Thanks for answering. Results after ${by}.` }
-      : { text: `Did yours come? Answer by ${by}.`, act: true };
+      : { text: `${daysEarly(p) ? `The shop says it’s delivered${howEarly(p)}. ` : ""}Did yours come? Answer by ${by}.`, act: true };
   }
   return { text: `${p.split ? "More" : "Nine"} buyers are being asked if it came. Results after ${by}.` };
 }

@@ -1,7 +1,7 @@
 // The emails. Each one says what happened and what to do, if anything. None of
 // them says where anyone lives, or tells a shop who was asked.
 import { dollars, type Preorder } from "../market.ts";
-import { plain } from "../notices.ts";
+import { askedEarly, plain } from "../notices.ts";
 import { outcome, when } from "../words.ts";
 
 export type Letter = { to: string; subject: string; text: string };
@@ -29,12 +29,13 @@ export function resend(key: string, from: string): Send {
   };
 }
 
-type Write = (p: Preorder, link: string) => Omit<Letter, "to">;
+/** `early` is how many days early the shop said it was delivered, or 0. */
+type Write = (p: Preorder, link: string, early?: number) => Omit<Letter, "to">;
 
 const letter =
-  (write: (p: Preorder, item: string, shop: string, link: string) => [subject: string, ...lines: string[]]): Write =>
-  (p, link) => {
-    const [subject, ...lines] = write(p, plain(p.terms.item), plain(p.terms.shop), link);
+  (write: (p: Preorder, item: string, shop: string, link: string, early: number) => [subject: string, ...lines: string[]]): Write =>
+  (p, link, early = 0) => {
+    const [subject, ...lines] = write(p, plain(p.terms.item), plain(p.terms.shop), link, early);
     return {
       subject,
       text: [
@@ -53,9 +54,9 @@ function why(p: Preorder) {
   return `${outcome(p)}.`;
 }
 
-export const askedLetter = letter((p, item, shop, link) => [
+export const askedLetter = letter((p, item, shop, link, early) => [
   `Did your ${item} come?`,
-  `You’ve been picked to say if your ${item} from ${shop} came. The shop is paid only if enough of the people we ask say yes.`,
+  `You’ve been picked to say if your ${item} from ${shop} came.${early ? ` ${askedEarly(early)}` : ""} The shop is paid only if enough of the people we ask say yes.`,
   `Answer by ${when(p.closes, "UTC")} UTC:\n${link}`,
   "We don’t tell the shop who you are.",
 ]);

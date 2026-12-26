@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { roundAt } from "./drand.ts";
 import { DOLLAR, type Preorder, type Terms } from "./market.ts";
-import { day, glance, ifItGoesWrong, left, pitch, orderLine, paidByShop, recordLine, saleLine, when } from "./words.ts";
+import { day, glance, ifItGoesWrong, left, pitch, orderLine, paidByShop, recordLine, saleLine, when, withoutBond } from "./words.ts";
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 const now = at("2026-12-17T12:00:00Z");
@@ -125,6 +126,25 @@ test("a seller hears how it's going, and is called on only to deliver", () => {
   }
 });
 
+test("the list and the link say when the shop said so early", () => {
+  // Due in 30 days, and said today.
+  const round = BigInt(roundAt(now + 60));
+  const mine = (p: Preorder) => orderLine(p, { ...nothing, asked: true }, now, "UTC").text;
+  assert.equal(mine(preorder({ ...asking, round })), "The shop says it’s delivered, 30 days early. Did yours come? Answer by Sat 19 Dec, 18:40.");
+  assert.equal(mine(preorder({ status: "Drawing", round })), "Marked as delivered, 30 days early. Nine buyers are being picked to ask.");
+  assert.equal(glance(preorder({ ...asking, round }), now), "The shop says it’s delivered, 30 days early. Buyers picked at random are being asked if theirs came.");
+  assert.equal(mine(preorder({ ...asking, round }, { deliver_by: soon(1) })), "Did yours come? Answer by Sat 19 Dec, 18:40.");
+});
+
+test("what a refund would have been with no bond is only said when a bond paid some of it", () => {
+  const ended = (change: Partial<Preorder>) => withoutBond(preorder(change, { bond: 15n * DOLLAR }));
+  assert.equal(ended({ status: "Refunded", refund: 50n * DOLLAR }), "That’s with the shop’s bond. With no bond, you’d get $35 back, not $50.");
+  assert.equal(ended({ status: "Paid" }), "");
+  // It never went ahead, so everything came back and the bond wasn't used.
+  assert.equal(ended({ status: "Refunded", orders: 10, refund: 50n * DOLLAR }), "");
+  assert.equal(withoutBond(preorder({ status: "Refunded", refund: 35n * DOLLAR })), "");
+});
+
 test("how a shop's other preorders went, in one line", () => {
   const one = (status: string, orders: number) => ({ status, orders, terms: { minimum: 20 } }) as Preorder;
   assert.equal(recordLine([]), "This is the shop’s first preorder on Ask Nine.");
@@ -172,8 +192,8 @@ test("a buyer hears all the ways it can go wrong, with this shop's own amounts",
 });
 
 test("the warning about a shop's own money counts one order properly", () => {
-  const says = (n: number, orders: number) => paidByShop(n, orders, "the shop’s own");
-  assert.equal(says(3, 9), "3 of 9 orders were paid for with money from the shop’s own account");
-  assert.match(says(1, 9), /^1 of 9 orders was paid/);
-  assert.match(says(1, 1), /^The only order was paid/);
+  const says = (n: number, orders: number) => paidByShop(n, orders, "the shop’s");
+  assert.equal(says(3, 9), "3 of 9 orders came from accounts the shop’s money reached");
+  assert.equal(says(1, 9), "1 of 9 orders came from an account the shop’s money reached");
+  assert.equal(says(1, 1), "The only order came from an account the shop’s money reached");
 });

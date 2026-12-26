@@ -89,6 +89,8 @@ export function Pay({
       details?.setGoing(false);
       if (!practice) nudge(p.id, place);
       client.setQueryData(["place", String(p.id), me.address], place);
+      // Their number is how many had ordered by then. Reading the count again takes a few seconds.
+      client.setQueryData<Preorder | null>(["preorder", String(p.id)], (was) => was && { ...was, orders: Math.max(was.orders, place) });
       if (run?.practice) saveRun(p.id, { fillTo: t.places });
     } catch (e) {
       clearTimeout(crowd);
@@ -200,7 +202,7 @@ export function Pay({
           <Row
             label="Time to answer"
             value={left(Number(t.answer_secs), 0)}
-            note={`You may be asked if it came, around ${day(t.deliver_by)}`}
+            note="You may be asked if it came, once the shop says it’s delivered"
           />
         )}
       </dl>

@@ -4,6 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { Person } from "@/lib/chain";
+import { earlyAt } from "@/lib/early";
 import { market, onlyHere, sorry } from "@/lib/live";
 import { dollars, type Preorder, secondAsk } from "@/lib/market";
 import { PRETEND_SIZES } from "@/lib/pretend";
@@ -31,6 +32,7 @@ export function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; 
   const backEach = each + t.bond;
   const last = t.deliver_by + t.grace;
   const late = now > Number(t.deliver_by);
+  const early = earlyAt(t, now);
   useTop(view);
   const saved = useSizes(p.id).sizes;
   const sizes = practice ? PRETEND_SIZES : saved;
@@ -97,6 +99,11 @@ export function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; 
         <p>
           Nine random buyers will be asked. You can only do this once, so wait until they’ve all landed.
         </p>
+        {early > 0 && (
+          <p>
+            <b>That’s {early} days early.</b> Only say so if they’ve all come: buyers who haven’t got theirs will say no.
+          </p>
+        )}
         {list && <Arrived p={p} list={list} here={parcels.here} />}
         {unsent > 0 && (
           <Oops>

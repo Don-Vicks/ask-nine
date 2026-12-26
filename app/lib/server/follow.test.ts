@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { ContractError } from "../chain.ts";
-import { timeOf } from "../drand.ts";
+import { roundAt, timeOf } from "../drand.ts";
 import { DOLLAR, type Preorder } from "../market.ts";
 import { forBuyers, forShop } from "../notices.ts";
 import { alreadyKnows, findNew, follow, followAll, type Server, worthALook } from "./follow.ts";
@@ -278,6 +278,20 @@ test("nothing the shop is sent says who was picked", async () => {
     await run();
     for (const { title, body, url } of rung) assert.ok(!/BUYER|Buyer \d|place|number/.test(title + body) && url === `/p/${p.id}`);
   }
+});
+
+test("when the shop said so early, the notification and the email both say it, in later groups too", async () => {
+  const first = BigInt(roundAt(START + 60));
+  const { p, shelf, server, rung, sent, run } = await setUp({ status: "Asking", batches: 2, asked: [2], closes: BigInt(START + 40 * 86_400), round: BigInt(roundAt(START + 5 * 86_400)) });
+  p.terms.deliver_by = BigInt(START + 31 * 86_400);
+  const batch = server.market.batch;
+  server.market.batch = async (id, n) => ({ ...(await batch(id, n))!, round: n === 1 ? first : p.round });
+  for (const n of [1, 2]) await shelf.saveBell(p, `BUYER${n}`, { endpoint: `phone ${n}` });
+  await run();
+  const words = "The shop says it’s delivered, 31 days early. If yours hasn’t come, say no.";
+  assert.ok(rung.find((r) => r.at === "phone 2")!.body.includes(words));
+  assert.match(rung.find((r) => r.at === "phone 1")!.body, /they all have, 31 days early/);
+  assert.ok(sent.find((s) => s.to === "buyer2@mail.example")!.text.includes(words));
 });
 
 test("someone who has answered isn't asked again", async () => {

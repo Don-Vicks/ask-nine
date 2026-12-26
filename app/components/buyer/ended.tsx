@@ -7,12 +7,13 @@ import type { Person } from "@/lib/chain";
 import { inUsdc, useRefunded } from "@/lib/live";
 import { dollars, needed, type Preorder } from "@/lib/market";
 import { FEWEST_ANSWERS } from "@/lib/rules";
+import { withoutBond } from "@/lib/words";
 import { AccountLine } from "../account";
 import { Board } from "../board";
 import { MessageShop, pill } from "../contact";
 import { News } from "../news";
 import { WhatsNext } from "../record";
-import { answers, Tally, usePart, Went } from "../results";
+import { answers, Tally, useEarly, usePart, Went } from "../results";
 import { ShopMoney } from "../trail";
 import { ButtonLink, day, quietLink, Row, Screen } from "../ui";
 import type { Top } from "./shared";
@@ -47,6 +48,8 @@ export function Ended({
     </>
   );
   const landed = useRefunded(p, place);
+  const early = useEarly(p);
+  const bondless = practice && place && withoutBond(p);
   const part = usePart(p, place);
   const own = !practice && place && part && SAID[part];
 
@@ -59,6 +62,7 @@ export function Ended({
           {p.yes} of {answers(p)} buyers said it came. {needed(answers(p), p.split)} were needed, so {t.shop} got
           the held {dollars(locked * BigInt(p.orders))}.
         </p>
+        {early > 0 && <p>The shop said it was delivered {early} days early.</p>}
         <Board p={p} you={place} />
         <Went>
           <Row label="Paid up front, to make them" value={dollars(t.upfront * BigInt(p.orders))} />
@@ -103,6 +107,7 @@ export function Ended({
         <p>{whyOff(p, now)}</p>
         <Board p={p} you={place} />
         {place && spent && <dl>{spent}</dl>}
+        {bondless && <p>{bondless}</p>}
         {me && place && <AccountLine me={me} usdc={inUsdc(p)}>{landed ? LANDED : COMING}</AccountLine>}
         {place && <News p={p} />}
       </Screen>
@@ -127,6 +132,7 @@ export function Ended({
             <Row big label={landed ? "Back in your account" : "Coming back to your account"} value={back} />
             {spent}
           </dl>
+          {bondless && <p>{bondless}</p>}
           {me && <AccountLine me={me} usdc={inUsdc(p)}>{landed ? LANDED : COMING}</AccountLine>}
         </>
       ) : (
