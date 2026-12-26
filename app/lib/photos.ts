@@ -2,7 +2,7 @@
 // Only our own examples and practice runs use them, always labelled. A real seller's preorder
 // shows the seller's photo or a drawing, never someone else's picture of the product.
 
-import { MADE_UP } from "./example";
+import { MADE_UP } from "./example.ts";
 
 const BASE = "https://images.unsplash.com/photo-";
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ready, shelf } from "@/lib/server/setup";
-import { SHARE } from "@/lib/share";
+import { picture } from "@/lib/share";
 import { price } from "@/lib/words";
 import { find, Glance, say, soon } from "./glance";
 import { PreorderPage } from "./preorder";
@@ -13,12 +13,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const p = await find(id);
   if (!p) return { title: `Preorder ${id}` };
-  const listing = ready().store ? await soon(shelf().listing(p.id)) : null;
+  // With nowhere to keep photos, there's none to find.
+  const said = ready().store ? await soon(shelf().listing(p.id).then((l) => ({ photo: l?.photo ?? null }))) : { photo: null };
 
   const { terms: t } = p;
   const title = `${t.item}, ${price(t.price)}`;
-  const description = `Preorder from ${t.shop}. ${say(p)}`;
-  const images = listing?.photo ? [{ url: `/api/preorders/${id}/photo?${listing.photo}`, alt: t.item }] : SHARE;
+  const { images, example } = picture(p.id, t, said);
+  // Stock photos are always labelled.
+  const description = `Preorder from ${t.shop}. ${say(p)}${example ? " Example photo." : ""}`;
   return {
     title,
     description,
