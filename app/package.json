@@ -17,6 +17,7 @@
     "usdc-shop": "node --experimental-strip-types scripts/usdc-shop.ts",
     "replays": "node --experimental-strip-types scripts/replays.ts",
     "check": "node --experimental-strip-types scripts/check.ts",
+    "pages": "node --experimental-strip-types scripts/pages.ts",
     "attacks": "node --experimental-strip-types scripts/attacks.ts"
   },
   "dependencies": {
