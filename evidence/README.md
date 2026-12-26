@@ -2,6 +2,21 @@
 
 What was checked, when, and what it found. Newest first. Most entries link to something you can open or run.
 
+## 26 December 2026
+
+### A fifth AI review, and the fixes
+
+| Found | What we did |
+|---|---|
+| The shop's list opened the moment the last place sold, before that buyer's address arrived. A shop that looked twice could tell whose it was | The list opens once every address is in, or an hour after orders close (`routes.test.ts`) |
+| Photos could keep where they were taken in a second, hidden copy inside the file | Everything but the picture is taken out, in the browser and again on the server |
+| Shops couldn't sell in USDC from the app | They can choose it on the form. Tried on the live site: #247, with a $300 bond the app bought |
+| Every finished example had a bond | Played [#246](../docs/proof.md#40-buyers-no-bond-and-nothing-came) without one: nothing came, and buyers got $35 of their $50 |
+| The account that pays our server's fees was never topped up | It's checked twice a day, and changed when it runs low |
+| Nothing checked the pages in a browser | `npm run pages` does, here and in CI |
+
+The new code had its own review before we recorded any of this. It found that two tabs could still open a second preorder with a second bond, that phones could refuse the fingerprint after a long wait for USDC, that **My shop** added two kinds of money together, and that the photo cleaner broke some older photos. All four are fixed, and all but the fingerprint and the totals have tests.
+
 ## 25 December 2026
 
 ### A fourth AI review
@@ -15,7 +30,7 @@ Again by separate AI models, given only the repo and the live site. One read the
 | "A few can't change the result" was too strong: with half the others silent, four liars of 20 often do | "One or two rarely change the result" |
 | `npm run check` stopped at one dropped connection, and counted a busy server as a failed transaction | It asks again, and says when it couldn't find out |
 | Every example had 20 buyers, the weakest size | Played one with [40, most of them silent](../docs/proof.md#40-buyers-and-most-of-them-never-answer) |
-| People who already hold digital dollars couldn't pay with them | Buyers can pay in Circle's test USDC, on [#238](https://asknine.vercel.app/p/238) |
+| People who already hold digital dollars couldn't pay with them | Buyers can pay in Circle's test USDC, on [#238](https://asknine.vercel.app/p/238) then, and [#249](https://asknine.vercel.app/p/249) now |
 | The docs didn't say why we wrote our own account and sealing code | [What we wrote ourselves, and why](../docs/our-own.md) |
 
 The USDC work was then reviewed on its own, before it went live. That found the browser's own check would have accused strangers who used the same exchange as a shop, that a shop could wipe a warning by paying a crowd, and that one paying hundreds of helpers could keep the check from finishing. All three are fixed, with tests.
@@ -181,7 +196,7 @@ Not tested: Face ID, a real Android phone, or notifications on a real phone.
 
 - The live app moved back to testnet, so the app, the examples and the proof are in one place. Why: [docs/networks.md](../docs/networks.md).
 - Preorders [#22](https://asknine.vercel.app/p/22) (9 of 9 yes, paid), [#21](https://asknine.vercel.app/p/21) (0 of 9, every buyer refunded $50), [#20](https://asknine.vercel.app/p/20) (5 of 9, then 15 of 21, paid) and [#24](https://asknine.vercel.app/p/24) (a shop ordering from itself: three fakes, all flagged). Every transaction of the first three is in [docs/proof.md](../docs/proof.md), including the one that sends the refunds.
-- `/watch` played the first three back. Since 25 December it plays #196, #195 and #20. `npm run replays 196 195 20` reads them from Stellar into `app/lib/replays.json`; nothing in it is typed by hand.
+- `/watch` played the first three back. It now plays #196, #195, #20, #231 and #246. `npm run replays` with those numbers reads them from Stellar into `app/lib/replays.json`; nothing in it is typed by hand.
 - **Found while playing them:** one run stopped because Stellar's testnet server answered "queue full; retry later". The app now waits and asks again (`lib/chain.test.ts`).
 - Preorder numbers in the entries below, up to 22 December, belong to futurenet.
 
