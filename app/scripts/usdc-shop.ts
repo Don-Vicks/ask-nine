@@ -8,9 +8,9 @@
 // outside the repo, because saying it's delivered or calling it off needs it. Running this again uses
 // the same shop, and only opens another once the last one has stopped taking orders. If it stops after
 // opening one, run it again without "new": it finds that one, and saves what's missing.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { newBrowserKey } from "../lib/account.ts";
 import { Chain, type Network, type Person } from "../lib/chain.ts";
@@ -45,7 +45,10 @@ type Kept = { /** Pays the fees. */ payer: string; shop?: Person };
 const file = join(homedir(), ".ask-nine-shop", "usdc-shop.json");
 const kept: Kept = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { payer: Keypair.random().secret() };
 // Saved before there's any money in it, so a run that stops halfway can be carried on.
-const keep = () => writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`, { mode: 0o600 });
+const keep = () => {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`, { mode: 0o600 });
+};
 keep();
 
 const market = new Market(new Chain(network, kept.payer));
