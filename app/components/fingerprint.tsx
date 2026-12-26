@@ -102,8 +102,8 @@ export function Fingerprint({
       </p>
       {!returning && !inApp && (
         <p>
-          You get a Stellar account of your own, and your money goes in and out of it. There’s no wallet app to
-          install.
+          You get a Stellar account of your own. What you pay comes out of it, and anything you’re paid or refunded goes
+          into it. There’s no wallet app to install.
         </p>
       )}
       {works !== false && <Small>Use your face instead, if that’s how you unlock this device.</Small>}

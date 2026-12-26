@@ -8,10 +8,11 @@ import type { Person } from "@/lib/chain";
 import { ADD, addMoney, onlyHere, sorry, useBalance } from "@/lib/live";
 import { dollars } from "@/lib/market";
 import network from "@/lib/network.json";
+import { useSaved } from "@/lib/saved";
+import { ends } from "@/lib/send";
 import { pill } from "./contact";
+import { Send } from "./send";
 import { Oops, Row, Small } from "./ui";
-
-const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`;
 
 const Unknown = () => <Small>We can’t reach Stellar to check your balance. Trying again.</Small>;
 
@@ -28,8 +29,24 @@ const shown = (balance: bigint | undefined) => (balance === undefined ? "…" : 
  * `buying` unless it's on the shop's own page. Everyone's account and balance are public, so a
  * buyer's address, or a picture of their balance, tells a shop which buyer they are.
  */
-function Inside({ me, buying, usdc }: { me: Person; buying: boolean; /** There's test USDC here too, or there could be. */ usdc: boolean }) {
+function Inside({
+  me,
+  buying,
+  usdc,
+  has = 0n,
+}: {
+  me: Person;
+  buying: boolean;
+  /** There's test USDC here too, or there could be. */
+  usdc: boolean;
+  /** How much of it. */
+  has?: bigint;
+}) {
   const client = useQueryClient();
+  const { sendingOut } = useSaved();
+  const [sending, setSending] = useState(false);
+  // One we lost sight of comes back here, even after a reload.
+  const open = sending || sendingOut?.me === me.address;
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -68,6 +85,11 @@ function Inside({ me, buying, usdc }: { me: Person; buying: boolean; /** There's
         <button type="button" onClick={add} aria-disabled={adding} className={`${pill} aria-disabled:opacity-50`}>
           {adding ? "Adding…" : `Add ${dollars(ADD)}${usdc ? " of practice money" : ""}`}
         </button>
+        {has > 0n && !open && (
+          <button type="button" onClick={() => setSending(true)} className={pill}>
+            Send test USDC
+          </button>
+        )}
         <a href={`${network.contractPage}${me.address}`} target="_blank" rel="noreferrer" className={pill}>
           See it on Stellar
         </a>
@@ -75,6 +97,7 @@ function Inside({ me, buying, usdc }: { me: Person; buying: boolean; /** There's
           {copied ? "Address copied" : added && `${dollars(ADD)} added`}
         </span>
       </div>
+      {open && <Send me={me} has={has} buying={buying} close={() => setSending(false)} />}
       {problem && (
         <div className="break-words">
           <Oops>{problem}</Oops>
@@ -98,8 +121,8 @@ function Inside({ me, buying, usdc }: { me: Person; buying: boolean; /** There's
         <Row
           label="Account address"
           value={
-            <button type="button" onClick={copy} aria-label={`Copy my account address, ${short(me.address)}`} className="min-h-11 underline underline-offset-4">
-              {short(me.address)}
+            <button type="button" onClick={copy} aria-label={`Copy my account address, ${ends(me.address)}`} className="min-h-11 underline underline-offset-4">
+              {ends(me.address)}
             </button>
           }
           note={buying ? "Don’t send it, or a picture of this, to a shop. It shows which buyer you are." : "Tap it to copy"}
@@ -108,6 +131,13 @@ function Inside({ me, buying, usdc }: { me: Person; buying: boolean; /** There's
     </div>
   );
 }
+
+const Amount = ({ children, of }: { children: string; of: string }) => (
+  <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5">
+    <b className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{children}</b>
+    <span className="text-soft">{of}</span>
+  </p>
+);
 
 /** On My orders and My shop. */
 export function Account({ me, buying = false }: { me: Person; buying?: boolean }) {
@@ -118,19 +148,13 @@ export function Account({ me, buying = false }: { me: Person; buying?: boolean }
         <h2 id="account-title" className="text-[20px]">
           Your Stellar account
         </h2>
-        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5">
-          <b className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{shown(practice)}</b>
-          <span className="text-soft">practice money</span>
-        </p>
-        {!!usdc && (
-          <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5">
-            <b className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{dollars(usdc)}</b>
-            <span className="text-soft">test USDC, from Circle</span>
-          </p>
-        )}
+        {/* No practice money isn't news to someone with test USDC. */}
+        {!(usdc && practice === 0n) && <Amount of="practice money">{shown(practice)}</Amount>}
+        {!!usdc && <Amount of="test USDC, from Circle">{dollars(usdc)}</Amount>}
+        {!!usdc && practice === 0n && <Small>No practice money.</Small>}
         {lost && <Unknown />}
       </div>
-      <Inside me={me} buying={buying} usdc={!!usdc} />
+      <Inside me={me} buying={buying} usdc={!!usdc} has={usdc} />
     </section>
   );
 }
@@ -163,7 +187,7 @@ export function AccountLine({ me, usdc: paidIn = false, children }: { me: Person
           {both ? "Practice money" : "In it now"} <b>{shown(practice)}</b>
         </p>
         {lost && <Unknown />}
-        <Inside me={me} buying usdc={both} />
+        <Inside me={me} buying usdc={both} has={usdc} />
       </div>
     </details>
   );

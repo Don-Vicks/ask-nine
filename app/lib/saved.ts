@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { SavedKey } from "./account";
 import type { Person } from "./chain";
+import type { Sending } from "./send";
 import type { News } from "./shop";
 import network from "./network.json";
 
@@ -53,13 +54,15 @@ export type Saved = {
   paying: Record<string, number>;
   /** When each of its payments went through. */
   paid: Record<string, number>;
+  /** Test USDC on its way to a wallet of theirs, until we know it got there. */
+  sendingOut: Sending | null;
 };
 
 // Everything belongs to one set of contracts. Test networks get wiped, and the app
 // can move to another one: accounts from before wouldn't exist there.
 const ACCOUNT = `ask-nine:${network.market}:account`;
 const PREORDERS = `ask-nine:${network.market}`;
-const EMPTY: Saved = { payer: "", me: null, quick: false, left: false, opening: null, shop: null, runs: {}, paying: {}, paid: {} };
+const EMPTY: Saved = { payer: "", me: null, quick: false, left: false, opening: null, shop: null, runs: {}, paying: {}, paid: {}, sendingOut: null };
 const listeners = new Set<() => void>();
 let cache: Saved | null = null;
 
@@ -86,9 +89,9 @@ function load(): Saved {
 }
 
 function keep() {
-  const { payer, me, quick, left, opening, shop, runs, paying, paid } = cache!;
+  const { payer, me, quick, left, opening, shop, runs, paying, paid, sendingOut } = cache!;
   try {
-    localStorage.setItem(ACCOUNT, JSON.stringify({ payer, me, quick, left, opening, paying, paid }));
+    localStorage.setItem(ACCOUNT, JSON.stringify({ payer, me, quick, left, opening, paying, paid, sendingOut }));
     localStorage.setItem(PREORDERS, JSON.stringify({ shop, runs }));
   } catch {
     // A private window may refuse. It still works until it's closed.

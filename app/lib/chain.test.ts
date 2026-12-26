@@ -114,6 +114,58 @@ test("a permission is only signed if it's for this call and the payment that was
   assert.ok(!ok(asks(node(order(), node(pay(market, 50n, usdc))))), "USDC, when they were shown practice money");
 });
 
+test("what's sent out of an account can't be sent anywhere else, or be any other amount", async () => {
+  const [me, mine, thief] = [1, 2, 3].map((n) => addressOf(new Uint8Array(32).fill(n))!);
+  const { token, usdc } = network;
+  const who = (a: string) => nativeToScVal(a, { type: "address" });
+  const fn = (coin: string, to: string, amount: bigint) =>
+    xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+      new Contract(coin).call("transfer", who(me), who(to), nativeToScVal(amount, { type: "i128" })).body().invokeHostFunctionOp().hostFunction().invokeContract(),
+    );
+  let signed = 0;
+  /** They agree to send $5 of USDC to their own wallet, and the server asks them to sign for this. */
+  const send = (coin: string, to: string, amount: bigint, hidden: xdr.SorobanAuthorizedFunction[] = []) => {
+    const key = newBrowserKey() as Extract<ReturnType<typeof newBrowserKey>, { kind: "browser" }>;
+    const watched = { kind: key.kind, publicKey: key.publicKey, get secret() { signed++; return key.secret; } };
+    const chain = new Chain(network, Keypair.random().secret());
+    const auth = new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+        new xdr.SorobanAddressCredentials({ address: who(me).address(), nonce: xdr.Int64.fromString("1"), signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid() }),
+      ),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({
+        function: fn(coin, to, amount),
+        subInvocations: hidden.map((f) => new xdr.SorobanAuthorizedInvocation({ function: f, subInvocations: [] })),
+      }),
+    });
+    const account = { seqNum: () => ({ toString: () => "1" }), balance: () => ({ toBigInt: () => 1n }) };
+    Object.assign(chain.server, {
+      getLedgerEntries: async () => ({ entries: [{ val: { account: () => account } }] }),
+      simulateTransaction: async () => ({
+        _parsed: true,
+        id: "1",
+        latestLedger: 100,
+        events: [],
+        minResourceFee: "100",
+        transactionData: new SorobanDataBuilder(),
+        result: { auth: [auth], retval: xdr.ScVal.scvVoid() },
+      }),
+      sendTransaction: async () => {
+        throw new Error("it was signed and sent");
+      },
+    });
+    return new Market(chain).pay({ address: me, key: watched }, mine, 50n, usdc);
+  };
+  await assert.rejects(send(usdc, mine, 50n), /signed and sent/);
+  assert.equal(signed, 1);
+  const refused = /asked for more than this, so nothing was signed/;
+  await assert.rejects(send(usdc, thief, 50n), refused, "somewhere else");
+  await assert.rejects(send(usdc, mine, 51n), refused, "more");
+  await assert.rejects(send(usdc, mine, 49n), refused, "less");
+  await assert.rejects(send(token, mine, 50n), refused, "other money");
+  await assert.rejects(send(usdc, mine, 50n, [fn(usdc, thief, 1n)]), refused, "a second payment inside it");
+  assert.equal(signed, 1, "the key was only ever used for the right one");
+});
+
 test("an order is refused before it's signed if Stellar's server asks for other money, or more of it", async () => {
   const person = { address: addressOf(new Uint8Array(32).fill(1))!, key: newBrowserKey() };
   const payer = Keypair.random();

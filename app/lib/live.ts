@@ -16,6 +16,7 @@ import { inDoubt, paymentIs, tookNothing } from "./landed";
 import network from "./network.json";
 import { nextStep } from "./next";
 import { type Opening, save, saved, saveRun, sending, settled, STORIES, useSaved } from "./saved";
+import { canTake, sendOnce, type Sending, wentThrough } from "./send";
 import { nudge } from "./shop";
 import { keepWarnings, type Trail, traceSeller } from "./trail";
 import { getUsdc } from "./usdc";
@@ -227,6 +228,7 @@ export const onlyHere = (me: Person) => me.key.kind === "browser";
 
 /** Forgets who's here. Their passkey stays on the device, so they can come back. */
 export function signOut() {
+  // A payment out that's still on its way is kept, so signing back in can't send it twice.
   save({ me: null, quick: false, left: true, runs: {}, paying: {}, paid: {} });
   try {
     // Lets this browser act for them on our server. A copy of it stops working too, if we can say so.
@@ -265,6 +267,39 @@ export async function buyUsdc(person: Person, price: bigint, reached: (step: "bu
   const get = () => getUsdc(market().chain, person, price, reached);
   // One tab at a time. The second then finds there's enough, and buys nothing.
   return navigator.locks ? navigator.locks.request("ask-nine:usdc", get) : get();
+}
+
+/** Whether a wallet can take test USDC. */
+export const walletCanTake = (to: string, amount: bigint) => canTake(market().chain, to, amount);
+
+/** Sends test USDC out of someone's account, and keeps a note of it until it's known how that went. */
+export const sendUsdc = (me: Person, what: { to: string; amount: bigint; after: number }) =>
+  sendOnce(me, what, {
+    market: market(),
+    token: network.usdc,
+    last: { read: () => saved().sendingOut, write: (sendingOut) => save({ sendingOut }) },
+  });
+
+/** They've seen how it went. */
+export const seenSend = () => save({ sendingOut: null });
+
+/** What became of one we lost sight of: still looking for it, it went, it never did, or nobody can say any more. */
+export function useLostSend(me: Person, busy: boolean): { sending: Sending; is: "looking" | "went" | "lost" | "forgotten" } | null {
+  const { sendingOut } = useSaved();
+  const sending = sendingOut?.me === me.address ? sendingOut : null;
+  const { data: became, dataUpdatedAt } = useQuery({
+    queryKey: ["sent", me.address, sending?.to, sending?.amount, sending?.after],
+    queryFn: () => wentThrough(network, sending!),
+    enabled: !!sending && !busy,
+    refetchInterval: (q) => {
+      const { data, dataUpdatedAt: looked } = q.state;
+      return !data || data === "unsure" || (data === "didn't" && inDoubt(sending?.at, looked)) ? LOOK_EVERY : false;
+    },
+    ...SAY_SO,
+  });
+  if (!sending || busy) return null;
+  if (became === "went" || became === "forgotten") return { sending, is: became };
+  return { sending, is: became !== "didn't" || inDoubt(sending.at, dataUpdatedAt) ? "looking" : "lost" };
 }
 
 /** How much one tap adds. */
@@ -370,7 +405,7 @@ async function buyersOf(p: Preorder) {
   return buyers;
 }
 
-/** Whether the shop's own money paid for any orders. See lib/trail.ts. */
+/** Which orders came from accounts the shop's money had reached. See lib/trail.ts. */
 export const useTrail = (p: Preorder | null | undefined) =>
   useQuery({
     queryKey: ["trail", String(p?.id), p?.orders],
@@ -389,6 +424,7 @@ export const useTrail = (p: Preorder | null | undefined) =>
         p!.terms.seller,
         await buyersOf(p!),
         new Set([network.market, network.practice]),
+        { market: network.market, price: p!.terms.price },
       );
       return keepWarnings(before, found);
     },

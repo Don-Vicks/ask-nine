@@ -297,9 +297,9 @@ export class Market {
 
   // Practice
 
-  /** Sends money from one person to another. */
-  pay(from: Person, to: string, amount: bigint) {
-    return this.chain.send(this.chain.network.token, "transfer", [who(from.address), who(to), i128(amount)], from);
+  /** Sends money from one person to another. They sign for exactly this, so nobody can change where it goes. */
+  pay(from: Person, to: string, amount: bigint, token = this.chain.network.token) {
+    return this.chain.send(token, "transfer", [who(from.address), who(to), i128(amount)], from);
   }
   money(to: string, amount = 120n * DOLLAR) {
     return this.chain.send(this.#practice, "money", [who(to), i128(amount)]);
