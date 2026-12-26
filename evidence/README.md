@@ -94,10 +94,12 @@ Six AI reviewers, given a clean copy of the repo and the live site, looked for c
 
 ### Ordering from a real phone
 
-Our own phone, in an ordinary preorder on the live site: [#198](https://asknine.vercel.app/p/198), run by our own test shop. It was still going on 26 December, and we've left it to finish by itself.
+Our own phone, in an ordinary preorder on the live site: [#198](https://asknine.vercel.app/p/198), run by our own test shop. Asking closes on 27 December at 19:36 UTC, and its page shows how it ended.
 
 - **Ordered from the phone:** [the order](https://stellar.expert/explorer/testnet/tx/16044ac80c43e198459cb44c481b23a9da6906bef9c259058eaf00392ec403b0), buyer 1, size M. It was signed with a real passkey: the signature in that transaction names `https://asknine.vercel.app` as its origin, and says the phone checked the person and that the passkey is backed up. Our scripts' keys say `browser-key` instead.
 - **Notifications reached it:** first the shop's update, then more as the preorder moved on. We noted that they came, not how long each took.
+- **Answered from a computer:** the first nine came out five yes and four no, so 11 more were asked, this buyer among them. [The answer](https://stellar.expert/explorer/testnet/tx/eb7f4975a3fd09708f6bff80a426282cb166cd131ac76da061d16f12041d7494) is signed by the same account with its passkey. The other 19 buyers are played by us.
+- **One mix-up, fixed:** the notification for buyers who weren't picked began "Has your Ankara two-piece come?", too close to the question itself. It now says they weren't picked this time.
 - The other 19 buyers are our practice contract, which filled the places and answers for them.
 - [Nine were picked](https://stellar.expert/explorer/testnet/tx/3b3d19301aefb0c9484330a32c5a92d56529d95c2ef145291f8be038bd0d6342), and the phone's buyer wasn't one. We had the practice buyers answer 5 yes and 4 no, so that everyone left gets asked, the phone included. Answering from it isn't tested yet.
 

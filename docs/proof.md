@@ -79,9 +79,11 @@ Since the same evening a buyer can pay in it in the app too, on [#238](https://a
 
 Since 26 December a shop can choose it too. We opened #247 through the form on the live site, and the app bought the $300 bond. The one to try now is [#249](https://asknine.vercel.app/p/249), which we [opened](https://stellar.expert/explorer/testnet/tx/e941c84d4330ca696f3689d8ab575ceb34f2c9b5fddf18275aac954599762a18) with `npm run usdc-shop -- new`. It takes orders until 11 March 2027. Anyone can order from it, so some of its orders may not be ours.
 
-## An order from a real phone
+## An order from a real phone, and its answer
 
 On 25 December 2026 we ordered from [#198](https://asknine.vercel.app/p/198) on a real phone. [This is the payment](https://stellar.expert/explorer/testnet/tx/16044ac80c43e198459cb44c481b23a9da6906bef9c259058eaf00392ec403b0). To make an account like that, open [asknine.vercel.app/me](https://asknine.vercel.app/me) and use your fingerprint or face, then tap **See it on Stellar**: the account is a contract, and its only key is your passkey.
+
+The first nine were split, five yes and four no, so the other 11 were asked, and this buyer was one. On 26 December the same account [answered](https://stellar.expert/explorer/testnet/tx/eb7f4975a3fd09708f6bff80a426282cb166cd131ac76da061d16f12041d7494) from a computer, signed with its passkey. Practice buyers, played by us, gave the other answers. Asking closes on 27 December at 19:36 UTC, and [its page](https://asknine.vercel.app/p/198) shows how it ended.
 
 ## One practice contract plays the buyers
 

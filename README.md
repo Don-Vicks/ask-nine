@@ -137,7 +137,7 @@ Everything runs on Stellar's testnet, with practice money or Circle's test USDC.
 
 - No real shop has used it. We played every buyer in the finished examples.
 - Nobody has paid with naira. A Nigerian exchange lists naira to USDC on Stellar and back. We haven't tried it.
-- A real phone has signed up, listed a preorder, ordered and got notifications. Answering "did yours come?" and adding a photo from one aren't tested yet.
+- A real phone has signed up, listed a preorder, ordered and got notifications. That account [answered](https://asknine.vercel.app/p/198) from a computer. Answers and photos by phone aren't tested yet.
 - Email is built but not switched on.
 - A throwaway test account in each browser pays Stellar's fees, about 5 XLM (around $0.60) for 20 orders. With real money the site would, out of its own fee. That isn't built.
 
