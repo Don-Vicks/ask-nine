@@ -8,7 +8,8 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { newBrowserKey, sign } from "../account.ts";
 import { text, toBase64url, toHex } from "../bytes.ts";
 import type { Preorder } from "../market.ts";
-import { checkDelivery, checkListing, checkNews, checkSent, plainJpeg, Refused } from "./forms.ts";
+import { checkDelivery, checkListing, checkNews, checkSent, Refused } from "./forms.ts";
+import { plainJpeg, plainPhoto } from "./jpeg.ts";
 import { PROOF_SECS, proofOf } from "./proof.ts";
 import { Secrets } from "./secrets.ts";
 import { Shelf } from "./shelf.ts";
@@ -122,7 +123,7 @@ test("a key kept by the browser signs in too", async () => {
   assert.ok(signedHere(key.publicKey, payload, await sign(key, payload), []));
 });
 
-const part = (kind: number, ...body: number[]) => [0xff, kind, 0, body.length + 2, ...body];
+const part = (kind: number, ...body: number[]) => [0xff, kind, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
 const FRAME = part(0xc0, 8, 0, 1, 0, 1, 1, 1, 0x11, 0);
 const PICTURE = [...part(0xda, 1, 1, 0, 0, 63, 0), 7, 7, 0xff, 0xd9];
 const jpeg = (...middle: number[]) => Uint8Array.from([0xff, 0xd8, ...middle, ...PICTURE]);
@@ -142,6 +143,47 @@ test("photos have to be real, and lose where they were taken", () => {
   for (const bad of [photo(plain, "svg+xml"), photo(text("hello")), photo(new Uint8Array(400_000)), { photo: 5 }]) {
     assert.throws(() => checkListing(bad), Refused);
   }
+});
+
+test("a second picture in a photo goes, wherever it's hidden, on the server and in the browser", () => {
+  const words = (s: string) => [...text(s)];
+  const place = part(0xe1, ...words("Exif\0\0GPS 6.5N 3.3E"));
+  const scan = PICTURE.slice(0, -2);
+  const second = [0xff, 0xd8, ...place, ...FRAME, ...PICTURE];
+  const colours = part(0xe0, ...words("JFIF\0"), 1, 1, 0, 0, 1, 0, 1, 0, 0);
+  const small = part(0xe0, ...words("JFIF\0"), 1, 1, 0, 0, 1, 0, 1, 3, 1, ...words("GPS 6.5N!"));
+  const adobe = part(0xee, ...words("Adobe"), 0, 100, 0, 0, 0, 0, 1);
+  const plain = jpeg(...FRAME);
+  const hidden: Record<string, [found: number[], left: Uint8Array]> = {
+    "after the end": [[...plain, ...second], plain],
+    "after the end, with a gap": [[...plain, 0, 0, 0, ...second, ...second], plain],
+    "listed at the front, as phones do": [[0xff, 0xd8, ...part(0xe2, ...words("MPF\0II*")), ...FRAME, ...PICTURE, ...second], plain],
+    "in a part of its own": [[...jpeg(...part(0xe0, ...words("JFXX\0"), 0x10, ...second), ...FRAME)], plain],
+    "beside how to read the colours": [[...jpeg(...small, ...FRAME)], jpeg(...colours, ...FRAME)],
+    "beside how to read the colours, and big": [[...jpeg(...part(0xe0, ...small.slice(4), ...new Array(700).fill(7)), ...FRAME)], jpeg(...colours, ...FRAME)],
+    "after Adobe's note about colours": [[...jpeg(...part(0xee, ...adobe.slice(4), ...words("GPS 6.5N")), ...FRAME)], jpeg(...adobe, ...FRAME)],
+    "in a kind of part nobody uses": [[...jpeg(...part(0xf0, ...words("GPS 6.5N")), ...FRAME)], plain],
+    "between two scans": [[0xff, 0xd8, ...FRAME, ...scan, ...place, ...PICTURE], Uint8Array.from([0xff, 0xd8, ...FRAME, ...scan, ...PICTURE])],
+  };
+  const url = (b: Uint8Array | number[]) => `data:image/jpeg;base64,${Buffer.from(b).toString("base64")}`;
+  for (const [where, [found, left]] of Object.entries(hidden)) {
+    assert.ok(Buffer.from(found).includes(where.startsWith("listed") ? "MPF" : "GPS"), where);
+    assert.deepEqual(new Uint8Array(checkListing({ description: "", photo: url(found) }).photo!), left, where);
+    assert.deepEqual(new Uint8Array(checkNews({ words: "Look", photo: url(found) }).photo!), left, where);
+    assert.equal(plainPhoto(url(found)), url(left), where);
+    // Cleaned twice, it's the same, so a photo that's saved can always be shown.
+    assert.deepEqual(plainJpeg(left), new Uint8Array(left), where);
+  }
+
+  // A picture's own bytes can look like marks, and those stay.
+  const lookalike = [...scan, 0xff, 0, 0xff, 0xd0, 5, 0xff, 0, 0xd9, 0xff, 0xd9];
+  const whole = [0xff, 0xd8, ...FRAME, ...lookalike];
+  assert.deepEqual([...plainJpeg(Uint8Array.from(whole))!], whole);
+  // One that never ends isn't a whole picture, whatever comes after it.
+  for (const bad of [whole.slice(0, -2), [0xff, 0xd8, ...FRAME, ...scan, ...second], [0xff, 0xd8, ...FRAME, 0xff, 0xd9]]) {
+    assert.equal(plainJpeg(Uint8Array.from(bad)), null);
+  }
+  assert.equal(plainPhoto("data:image/png;base64,AAAA"), null);
 });
 
 test("addresses are checked and tidied", () => {

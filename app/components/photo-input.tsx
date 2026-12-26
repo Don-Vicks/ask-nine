@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { plainPhoto } from "@/lib/server/jpeg";
 import { LONGEST_GUIDE } from "@/lib/shop";
 
 const LONGEST_SIDE = 1200;
@@ -22,7 +23,11 @@ export async function shrink(file: Blob) {
       pen.drawImage(photo, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.85, 0.7, 0.55]) {
         const url = canvas.toDataURL("image/jpeg", quality);
-        if (url.length < MOST_CHARACTERS) return url;
+        if (url.length >= MOST_CHARACTERS) continue;
+        // Some browsers write notes of their own into it.
+        const plain = plainPhoto(url);
+        if (!plain) throw new Error("This browser didn’t make a JPEG.");
+        return plain;
       }
     }
   } finally {

@@ -2,6 +2,7 @@
 import { type Delivers, type Delivery, LONGEST_DELIVERS, LONGEST_GUIDE, LONGEST_NEWS, type NewListing } from "../shop.ts";
 import { contactProblem, readContact, readNumber } from "../contact.ts";
 import { readSizes, sizesProblem } from "../sizes.ts";
+import { JPEG_START, plainJpeg } from "./jpeg.ts";
 
 /** Something to tell the person, with the HTTP status that goes with it. */
 export class Refused extends Error {
@@ -13,7 +14,6 @@ export class Refused extends Error {
 }
 
 export const PHOTO_BYTES = 300 * 1024;
-const JPEG_START = "data:image/jpeg;base64,";
 
 const wrong = (message: string) => new Refused(400, message);
 
@@ -133,31 +133,4 @@ function checkPhoto(photo: unknown) {
   const clean = plainJpeg(Buffer.from(coded, "base64"));
   if (!clean) throw bad;
   return clean;
-}
-
-/**
- * The picture and nothing else, or null if it isn't a JPEG. Phones write where
- * a photo was taken into it, and everyone can see these.
- */
-export function plainJpeg(b: Uint8Array): Uint8Array | null {
-  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
-  const kept = [b.subarray(0, 2)];
-  let sized = false;
-  for (let at = 2; at + 4 <= b.length; ) {
-    const kind = b[at + 1];
-    if (b[at] !== 0xff || kind < 0xc0 || kind === 0xff || (kind >= 0xd0 && kind <= 0xd9)) return null;
-    const next = at + 2 + (b[at + 2] << 8) + b[at + 3];
-    if (next < at + 4 || next > b.length) return null;
-    // From here on it's the picture, up to the last end mark.
-    if (kind === 0xda) {
-      const end = Buffer.from(b.buffer, b.byteOffset, b.length).lastIndexOf(Buffer.from([0xff, 0xd9]));
-      if (!sized || end < next) return null;
-      return Buffer.concat([...kept, b.subarray(at, end + 2)]);
-    }
-    if (kind >= 0xc0 && kind <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(kind)) sized = true;
-    const notes = (kind >= 0xe1 && kind <= 0xef && kind !== 0xee) || kind === 0xfe;
-    if (!notes) kept.push(b.subarray(at, next));
-    at = next;
-  }
-  return null;
 }
