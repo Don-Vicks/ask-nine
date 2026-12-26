@@ -43,7 +43,7 @@ export default function Landing() {
                   Try it with practice money
                 </ButtonLink>
                 <ButtonLink href="/watch" look="line" className="sm:w-auto sm:px-8">
-                  Watch one in 30 seconds
+                  Watch a whole preorder
                 </ButtonLink>
               </div>
               <Link href="/shop" className="mt-3 inline-flex min-h-11 items-center text-[17px] font-semibold underline underline-offset-4">

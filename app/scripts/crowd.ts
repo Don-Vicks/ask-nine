@@ -5,6 +5,8 @@
 //   npm run crowd none     20 buyers. Nobody's came, so they're all refunded
 //   npm run crowd quiet    40 buyers, the size we'd tell a shop to start with. It delivered to
 //                          everyone, but only 3 in 10 ever reply, and one of those lies
+//   npm run crowd nobond   40 buyers, and the shop put up no bond. Nobody's came, so they all get
+//                          back the $35 that was held. The shop keeps the $15 it got from each to start
 import { readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { newBrowserKey } from "../lib/account.ts";
@@ -12,9 +14,10 @@ import { Chain, type Network } from "../lib/chain.ts";
 import { EXAMPLE } from "../lib/example.ts";
 import { DOLLAR, dollars, Market, type Preorder } from "../lib/market.ts";
 
-const none = process.argv[2] === "none";
 const quiet = process.argv[2] === "quiet";
-const size = quiet ? 40 : 20;
+const noBond = process.argv[2] === "nobond";
+const none = process.argv[2] === "none" || noBond;
+const size = quiet || noBond ? 40 : 20;
 const network: Network = JSON.parse(readFileSync(new URL("../lib/network.json", import.meta.url), "utf8"));
 const connect = () => new Market(new Chain(network, Keypair.random().secret()));
 const now = () => Math.floor(Date.now() / 1000);
@@ -32,8 +35,8 @@ async function each<T>(items: T[], job: (item: T) => Promise<void>) {
 
 const market = connect();
 const seller = await market.chain.openAccount(newBrowserKey());
-const bond = 15n * DOLLAR;
-await market.money(seller.address, bond * BigInt(size));
+const bond = noBond ? 0n : 15n * DOLLAR;
+if (bond) await market.money(seller.address, bond * BigInt(size));
 
 const { id, hash } = await market.create(seller, {
   ...EXAMPLE,
@@ -78,8 +81,8 @@ for (; p.status !== "Paid" && p.status !== "Refunded"; p = await look()) {
     say(`asked ${asked.join(", ")}`);
     await each(asked.filter((n) => replies.has(n)), async (place) => {
       const { at, account } = buyers.get(place)!;
-      await at.reply(p, account, place, !none && place !== (quiet ? liar : asked[0]));
-      say(`buyer ${place} sealed an answer`);
+      const { hash } = await at.reply(p, account, place, !none && place !== (quiet ? liar : asked[0]));
+      say(`buyer ${place} sealed an answer  ${tx(hash)}`);
     });
   }
   await new Promise((r) => setTimeout(r, 3000));

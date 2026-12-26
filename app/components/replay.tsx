@@ -1,6 +1,6 @@
 "use client";
 
-// A finished preorder from Stellar, played back in about half a minute.
+// A finished preorder from Stellar, played back in under a minute.
 import { useEffect, useState } from "react";
 import network from "@/lib/network.json";
 import replays from "@/lib/replays.json";
@@ -28,25 +28,24 @@ type Phone = { rings?: boolean; says: string };
 const rings = (says: string): Phone => ({ rings: true, says });
 const shows = (says: string): Phone => ({ says });
 
-const PRICE = 50;
-const UPFRONT = 15;
-const BOND = 15;
-const HELD = PRICE - UPFRONT;
 const ITEM = "Ankara two-piece";
-const NAMES: Record<string, string> = { "196": "It came", "195": "Nothing came", "20": "It’s close", "231": "Few reply" };
+const NAMES: Record<string, string> = { "196": "It came", "195": "Nothing came", "20": "It’s close", "231": "Few reply", "246": "No bond" };
 /** How long each scene stays, in milliseconds. */
 const STAY = 4000;
 
 /** Every scene comes from what happened on Stellar. Nothing's made up on the way. */
 function scenes(r: Replay): Scene[] {
+  /** What's held from each buyer, and what each gets back if they're refunded. */
+  const rest = r.price - r.upfront;
+  const back = rest + r.bond;
   const said = new Map<number, Tile["state"]>();
   const everyone = (asked: number[] = []): Tile[] =>
     Array.from({ length: r.orders }, (_, i) => ({ n: i + 1, state: asked.includes(i + 1) ? "asked" : (said.get(i + 1) ?? "shut") }));
-  const held = { at: "held" as const, amount: `$${HELD} each`, shop: `Has $${UPFRONT} each` };
+  const held = { at: "held" as const, amount: `$${rest} each`, shop: `Has $${r.upfront} each` };
   const list: Scene[] = [
     {
-      title: `${r.orders} people pay $${PRICE} each`,
-      what: `The shop gets $${UPFRONT} from each to make them. The other $${HELD} is held, and nobody can move it early.`,
+      title: `${r.orders} people pay $${r.price} each`,
+      what: `The shop gets $${r.upfront} from each to make them${r.bond ? "" : ", and puts up no bond"}. The other $${rest} is held, and nobody can move it early.`,
       tiles: everyone(),
       ...held,
       phones: { shop: rings(`Orders have closed: ${r.orders} to make`), buyers: rings(`Your ${ITEM} is going ahead`) },
@@ -82,7 +81,7 @@ function scenes(r: Replay): Scene[] {
         what: `That’s ${all} ${all === 1 ? "answer" : "answers"} from ${asked} people asked. ${all < 9 ? "It keeps going until it has nine." : `${yes} of them say it came, and seven is enough.`}`,
         tiles: picked,
         ...held,
-        phones: { shop: shows("Remind all your buyers"), buyers: rings(`Did your ${ITEM} come?`) },
+        phones: { shop: rings("Not enough answers yet, so more buyers are being asked"), buyers: rings(`Did your ${ITEM} come?`) },
         tx: g.draw,
       });
       return;
@@ -112,7 +111,7 @@ function scenes(r: Replay): Scene[] {
     if (quiet) return;
     list.push({
       title: `${g.yes.length} of ${places.length} say it came`,
-      what: i ? `With the first nine, that’s ${yes} of ${all}. Two in three is enough.` : g.yes.length >= 7 ? "Seven is enough." : g.yes.length <= 3 ? "Three or fewer means buyers get their money back." : "Four, five or six is too close to call.",
+      what: i ? `With the first nine, that’s ${yes} of ${all}. Two in three is enough.` : g.yes.length >= 7 ? "Seven is enough." : g.yes.length <= 3 ? r.bond ? "Three or fewer means buyers get their money back." : `Three or fewer means buyers get back the $${rest} that was held.` : "Four, five or six is too close to call.",
       tiles: state(opened),
       ...held,
       phones: { shop: shows(`${yes} of ${all} said it came`), buyers: shows(`${yes} of ${all} said it came`) },
@@ -122,8 +121,8 @@ function scenes(r: Replay): Scene[] {
   const last = quiet ? everyone() : list[list.length - 1].tiles;
   list.push(
     r.paid
-      ? { title: "The shop gets the rest", what: `$${HELD} from each buyer, and its own bond back.`, tiles: last, at: "shop", amount: `$${HELD} each`, shop: `And $${UPFRONT} before`, tx: r.settled, tone: "yes", phones: { shop: rings(`You’ve been paid $${(HELD * r.orders).toLocaleString("en-US")}`), buyers: rings(`${yes} of ${all} said it came`) } }
-      : { title: "Every buyer gets $50 back", what: `The $${HELD} that was held, and $${BOND} from the bond the shop put up.`, tiles: last, at: "buyers", amount: `$${HELD + BOND} each`, tx: r.refunded, first: "refund", tone: "tom", phones: { shop: rings(`Buyers of your ${ITEM} were refunded`), buyers: rings(`You’ve got $${HELD + BOND} back`) } },
+      ? { title: "The shop gets the rest", what: `$${rest} from each buyer${r.bond ? ", and its own bond back" : ""}.`, tiles: last, at: "shop", amount: `$${rest} each`, shop: `And $${r.upfront} before`, tx: r.settled, tone: "yes", phones: { shop: rings(`You’ve been paid $${(rest * r.orders).toLocaleString("en-US")}`), buyers: rings(`${yes} of ${all} said it came`) } }
+      : { title: `Every buyer gets $${back} back`, what: r.bond ? `The $${rest} that was held, and $${r.bond} from the bond the shop put up.` : `The $${rest} that was held. The shop put up no bond, so the $${r.upfront} it got at the start is gone.`, tiles: last, at: "buyers", amount: `$${back} each`, shop: r.bond ? undefined : `Keeps $${r.upfront} each`, tx: r.refunded, first: "refund", tone: "tom", phones: { shop: rings(`Buyers of your ${ITEM} were refunded`), buyers: rings(`You’re getting $${back} back`) } },
   );
   return list;
 }
@@ -159,14 +158,14 @@ export function ReplayPlayer({ first = 0 }: { first?: number }) {
 
   return (
     <div>
-      <div role="group" aria-label="Choose how it ends" className="grid max-w-[640px] grid-cols-4 gap-1 rounded-full bg-wall p-1">
+      <div role="group" aria-label="Choose which to watch" className="grid max-w-[720px] grid-cols-6 gap-1 rounded-[26px] bg-wall p-1 sm:grid-cols-5">
         {replays.map((r, i) => (
           <button
             key={r.id}
             type="button"
             aria-pressed={i === which}
             onClick={() => start(i)}
-            className={`min-h-11 rounded-full px-1 text-[14px] sm:px-2 sm:text-[15px] font-semibold leading-tight ${i === which ? "bg-ink text-white" : "text-ink"}`}
+            className={`${i < 3 ? "col-span-2" : "col-span-3"} min-h-11 rounded-full px-1 text-[14px] sm:col-span-1 sm:px-2 sm:text-[15px] font-semibold leading-tight ${i === which ? "bg-ink text-white" : "text-ink"}`}
           >
             {NAMES[r.id]}
           </button>
@@ -174,7 +173,7 @@ export function ReplayPlayer({ first = 0 }: { first?: number }) {
       </div>
 
       <div className="mt-3 grid gap-x-14 gap-y-4 sm:mt-5 lg:grid-cols-[1.25fr_1fr] lg:grid-rows-[1fr_auto]">
-        <div className={`order-2 flex h-[max(300px,min(400px,calc(100dvh-550px)))] flex-col gap-4 rounded-[28px] p-4 transition-colors duration-500 sm:h-[max(440px,min(600px,calc(100dvh-270px)))] sm:gap-5 sm:rounded-[32px] sm:p-7 lg:order-1 lg:row-span-2 ${tone}`}>
+        <div className={`order-2 flex h-[max(300px,min(400px,calc(100dvh-598px)))] flex-col gap-4 rounded-[28px] p-4 transition-colors duration-500 sm:h-[max(440px,min(600px,calc(100dvh-270px)))] sm:gap-5 sm:rounded-[32px] sm:p-7 lg:order-1 lg:row-span-2 ${tone}`}>
           <div className="min-h-0 flex-1">
             <Tiles fill alt={scene.title} tiles={scene.tiles} />
           </div>

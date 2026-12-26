@@ -61,7 +61,7 @@ export function forShop(p: Preorder, now: number, spoke = 0): Due | null {
   }
   if (p.status === "Asking") {
     return p.batches > 1
-      ? notice(p, "shop:more", () => ["It’s close, so more buyers are being asked", `Remind everyone who ordered the ${item} to look.`], now)
+      ? notice(p, "shop:more", () => [p.split ? "It’s close, so more buyers are being asked" : "Not enough answers yet, so more buyers are being asked", `Remind everyone who ordered the ${item} to look.`], now)
       : null;
   }
   if (p.status !== "Open" || !p.orders) return null;

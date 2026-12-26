@@ -1,6 +1,9 @@
 [
  {
   "id": "196",
+  "price": 50,
+  "upfront": 15,
+  "bond": 15,
   "created": "f3ab12058cf454a321b9378cf557e95a86b71316c7fc7502f2392b36cfbc89b9",
   "orders": 20,
   "paid": true,
@@ -40,6 +43,9 @@
  },
  {
   "id": "195",
+  "price": 50,
+  "upfront": 15,
+  "bond": 15,
   "created": "1a2981a5854893eb191d8d95363d243cee746dcf11a83fbe5fe474fe3c568be7",
   "orders": 20,
   "paid": false,
@@ -71,6 +77,9 @@
  },
  {
   "id": "20",
+  "price": 50,
+  "upfront": 15,
+  "bond": 15,
   "created": "21f2389e572c349d286ed50c106fc0ad1b19b6a33081aa9d0c6c4b64e18af598",
   "orders": 40,
   "paid": true,
@@ -140,6 +149,9 @@
  },
  {
   "id": "231",
+  "price": 50,
+  "upfront": 15,
+  "bond": 15,
   "created": "d0a5a3394949a056dae37782f679b473d2a033fbd6319a1d0f0bde3acbadaa1f",
   "orders": 40,
   "paid": true,
@@ -292,5 +304,39 @@
    }
   ],
   "settled": "1d46339d691fede28fb903ba08deaa3c508f8ffe1b5b35751399aa0f07e8a107"
+ },
+ {
+  "id": "246",
+  "price": 50,
+  "upfront": 15,
+  "bond": 0,
+  "created": "3f1430f8fb1dcea14849fedce02f1b9ecb0047504325d2f45c9f3dcadc9180f0",
+  "orders": 40,
+  "paid": false,
+  "goesAhead": "2143ffc2d6d9b9d529501d410709ec5c438ce318d530141a729c7f60ab7836ac",
+  "delivered": "ee249f44ceed0fe9cea0f87b056c4c64f2ac4748c972412e793276a8045c4a28",
+  "groups": [
+   {
+    "places": [
+     29,
+     12,
+     19,
+     24,
+     9,
+     4,
+     1,
+     6,
+     35
+    ],
+    "set": "ee249f44ceed0fe9cea0f87b056c4c64f2ac4748c972412e793276a8045c4a28",
+    "draw": "aa91c3892f044e08d0b17bd84a8507899ed1e95ff7803f91f728eda97c04df1e",
+    "sealed": "6aaba11cec9361db93436d4c890267f0b0c7f3f4af135cb1b3f7291a59d7657d",
+    "opened": "a897e6aae014c8f3c8b73bf781139fd8b578bbf90145d6090b7045f89b218ecf",
+    "yes": [],
+    "silent": []
+   }
+  ],
+  "settled": "183ce805f8ebf2491ecfdf003df3bc8428ee1f9041e892f16ec29c9ef038ea2c",
+  "refunded": "fb5f15693a49b5d1246a2c5b2ad376b0e387c4fecbaf716a885c2fd392f84ec8"
  }
 ]
