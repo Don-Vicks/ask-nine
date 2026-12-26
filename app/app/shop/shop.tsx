@@ -117,12 +117,12 @@ const STEPS: { title: string; what: string; notice: [title: string, words: strin
   {
     title: "Open it. Send the link.",
     what: "Say what it is, the price and the sizes, and add a photo. Then share the link on WhatsApp or Instagram. It goes ahead once enough people order, 20 or more.",
-    notice: ["7 people have ordered your Ankara two-piece", "33 more by 7 Jan and it goes ahead."],
+    notice: ["7 people have ordered your Ankara two-piece", "23 more by 7 Jan and it goes ahead."],
   },
   {
     title: "Get part of the price, and start sewing.",
     what: "On a $50 two-piece you can take $15 from each buyer up front. The other $35 is held where neither side can touch it.",
-    notice: ["Your Ankara two-piece is going ahead", "40 people have ordered. You have $600 to start making them."],
+    notice: ["Your Ankara two-piece is going ahead", "30 people have ordered. You have $450 to start making them."],
   },
   {
     title: "See how many of each size to cut.",
@@ -224,12 +224,13 @@ function ForShops({ me, signIn }: { me?: Person; signIn?: () => void }) {
             Not yet. Prices are fixed in dollars. Buyers see about what that is in naira, as a guide.
           </Fact>
           <Fact ask="How many should I start with?">
-            40 if you can, and at least 20. You need seven answers to be paid, and not everyone replies. If only 3 in 10
-            people do, a shop that delivered to 40 is still paid 97% of the time, and one with 20 only 39%.
+            40 if you can, going ahead at 30 or more. You need seven answers to be paid, and not everyone replies. If only
+            3 in 10 people do, a shop that delivered to 40 is still paid 97% of the time, one with 30 is paid 84%, and one
+            with 20 only 39%.
           </Fact>
           <Fact ask="How do I get my money out?">
-            You can’t yet. You’re paid in digital dollars, into your own account, and while we’re testing they’re test
-            ones. Turning real ones into naira in your bank needs a partner we don’t have yet, so we won’t take real money
+            You’re paid in digital dollars, into your own account. While we’re testing they’re test ones: you can send
+            test USDC to another Stellar wallet, and practice money stays here. Turning real ones into naira in your bank needs a partner we don’t have yet, so we won’t take real money
             until we do.
           </Fact>
           <Fact ask="Is it real money?">

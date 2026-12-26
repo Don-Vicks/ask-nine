@@ -11,7 +11,7 @@ import { naira, RATE } from "@/lib/naira";
 import type { useReady } from "@/lib/shop";
 import { readSizes } from "@/lib/sizes";
 import { chanceNote, ENOUGH } from "./chance";
-import type { Asked, Field, Form, Left, NewTerms } from "./form";
+import { type Asked, type Field, type Form, type Left, leftPlaces, type NewTerms } from "./form";
 import { Start, Sum } from "./parts";
 
 export function FormScreen({
@@ -82,7 +82,10 @@ export function FormScreen({
               aria-describedby={shown ? `${k}-wrong` : extra.about}
               // The sign is already there, in front of what they type.
               onChange={(e) => change({ [k]: k === "price" ? e.target.value.replace(form.currency, "") : e.target.value })}
-              onBlur={() => form[k] && setLeft((l) => ({ ...l, [k]: true }))}
+              onBlur={() => {
+                if (form[k]) setLeft((l) => ({ ...l, [k]: true }));
+                if (k === "places") change(leftPlaces(form));
+              }}
             />
             {extra.suffix}
           </span>

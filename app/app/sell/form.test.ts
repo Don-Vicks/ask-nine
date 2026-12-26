@@ -4,7 +4,7 @@ import { PRACTICE_ANSWER_SECS } from "../../lib/dates.ts";
 import { DOLLAR, type Preorder, type Terms } from "../../lib/market.ts";
 import { fromNaira } from "../../lib/naira.ts";
 import type { Listing } from "../../lib/shop.ts";
-import { ASKED, check, copyOf, EMPTY, type Form, PRACTICE, priceOf, sameDeal, termsOf, tokenOf } from "./form.ts";
+import { ASKED, check, copyOf, EMPTY, type Form, leftPlaces, PRACTICE, priceOf, sameDeal, termsOf, tokenOf } from "./form.ts";
 
 /** One with nothing wrong, for a real shop. */
 const good: Form = {
@@ -28,8 +28,8 @@ test("a price is only read when there's one way to read it", () => {
   assert.equal(price("$45,000", "₦"), 0n);
 });
 
-test("a real shop starts at 40 places and needs 20 to sell. Practice stays at 20", () => {
-  assert.deepEqual([EMPTY.places, EMPTY.minimum], ["40", "20"]);
+test("a real shop starts at 40 places and needs 30 to sell. Practice stays at 20", () => {
+  assert.deepEqual([EMPTY.places, EMPTY.minimum], ["40", "30"]);
   assert.deepEqual([PRACTICE.places, PRACTICE.minimum], ["20", "20"]);
   assert.deepEqual(wrongs({}), []);
   // Practice is filled in already, so there's nothing to fix before trying it.
@@ -56,6 +56,19 @@ test("the numbers stay inside what the contract takes", () => {
   assert.deepEqual(wrongs({ currency: "$", price: "10,000.01" }), ["price"]);
   // Only 17 characters, but too many bytes for the contract.
   assert.deepEqual(wrongs({ item: "👗".repeat(17) }), ["item"]);
+});
+
+test("offering fewer than the minimum brings the minimum down with it", () => {
+  const after = (places: string, minimum = "30") => ({ ...good, places, minimum, ...leftPlaces({ ...good, places, minimum }) });
+  assert.equal(after("25").minimum, "25");
+  assert.deepEqual(wrongs(after("25")), []);
+  assert.equal(after("20").minimum, "20");
+  // It never goes up, and one they chose themselves stays.
+  assert.equal(after("30").minimum, "30");
+  assert.equal(after("200").minimum, "30");
+  assert.equal(after("60", "50").minimum, "50");
+  // Too few to open with, or not a number: that's what needs fixing, not the minimum.
+  for (const typed of ["19", "2", "", "abc"]) assert.deepEqual([after(typed).minimum, wrongs(after(typed))], ["30", ["places"]], typed);
 });
 
 test("a bond is chosen, never assumed, and has a limit", () => {

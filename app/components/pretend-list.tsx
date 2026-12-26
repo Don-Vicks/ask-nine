@@ -6,7 +6,8 @@ import { Icon } from "./icons";
 const SENT = 3;
 
 export function PretendList() {
-  const list = pretendParcels(20, false);
+  // As many as the example around it has to make.
+  const list = pretendParcels(40, false);
   return (
     <div className="rounded-[24px] bg-white p-5 sm:p-6">
       <p className="text-[14px] text-soft">Example, with made-up buyers</p>

@@ -30,14 +30,15 @@ export const EMPTY = {
   share: "30",
   bonded: "" as "" | "yes" | "no",
   deliverDays: "42",
-  minimum: "20",
+  /** 30, for the same reason: it can go ahead with this many and no more. */
+  minimum: "30",
   answerDays: "3",
   email: "",
   /** The preorder this one started as a copy of. */
   again: "",
 };
 export type Form = typeof EMPTY;
-export const PRACTICE: Form = { ...EMPTY, ...EXAMPLE, currency: "$", price: "50", places: "20", bonded: "yes" };
+export const PRACTICE: Form = { ...EMPTY, ...EXAMPLE, currency: "$", price: "50", places: "20", minimum: "20", bonded: "yes" };
 /** What can be wrong, in the order it's on the screen. Each is the id of the thing to fix. */
 export const ASKED = [
   "item", "shop", "photo", "price", "places", "orderDays", "sizes", "delivers", "deliversNote", "contact",
@@ -62,6 +63,13 @@ export function priceOf({ currency, price }: Form) {
 
 /** Zero while it isn't a whole number, so half-typed ones can still be shown. */
 const count = (typed: string) => (/^\d{1,6}$/.test(typed) ? BigInt(typed) : 0n);
+
+/**
+ * What changes when they leave "How many": the minimum can't be more than that. Not while
+ * they type, or it would drop to 20 on the way to 200.
+ */
+export const leftPlaces = ({ places, minimum }: Form): Partial<Form> =>
+  count(places) >= 20n && count(places) < count(minimum) ? { minimum: places } : {};
 
 /**
  * What's wrong with each thing they typed. `details` if there's somewhere to keep a photo and the rest,
