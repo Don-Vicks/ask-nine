@@ -110,9 +110,9 @@ export function forBuyers(p: Preorder, now: number): Due | null {
   return null;
 }
 
-/** For the buyers who weren't picked. Someone whose parcel never came can still speak up. */
+/** For the buyers who weren't picked. It mustn't read like the question itself, or they'll think they've answered. */
 export const passedOver = (p: Preorder, now: number, early = daysEarly(p)) =>
-  notice(p, "delivered", (by) => [`Has your ${plain(p.terms.item)} come?`, `The shop says they all have${early ? `, ${early} days early` : ""}. If yours hasn’t, message the shop before ${by(p.closes)}.`], now);
+  notice(p, "delivered", (by) => [`The shop says every ${plain(p.terms.item)} has come`, `${early ? `That’s ${early} days early. ` : ""}You weren’t picked to answer this time. If yours hasn’t come, message the shop before ${by(p.closes)}.`], now);
 
 /** For a buyer who's asked days before they expected it. The email and the screen say the same. */
 export const askedEarly = (days: number) => `The shop says it’s delivered, ${days} days early. If yours hasn’t come, say no.`;

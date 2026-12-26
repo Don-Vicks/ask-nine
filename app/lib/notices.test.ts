@@ -52,8 +52,8 @@ test("buyers hear that the shop said it was delivered early, picked or not", () 
   };
   assert.match(says(31, picked), /^You’ve been picked\. The shop says it’s delivered, 31 days early\. If yours hasn’t come, say no\. Answer by /);
   assert.match(says(1, picked), /^You’ve been picked\. Say yes or no by /);
-  assert.match(says(31, passedOver), /^The shop says they all have, 31 days early\. If yours hasn’t, message the shop before /);
-  assert.match(says(1, passedOver), /^The shop says they all have\. If yours/);
+  assert.match(says(31, passedOver), /^That’s 31 days early\. You weren’t picked to answer this time\. If yours hasn’t come, message the shop before /);
+  assert.match(says(1, passedOver), /^You weren’t picked to answer this time\. If yours/);
 });
 
 test("no notification carries a web address in the item's name", () => {

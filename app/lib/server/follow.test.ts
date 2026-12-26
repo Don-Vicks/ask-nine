@@ -123,7 +123,7 @@ test("picked buyers who asked for it get one notification each, with or without 
   const to = (title: RegExp) => rung.filter((r) => title.test(r.title)).map((r) => r.at).sort();
   assert.deepEqual(to(/^Did your Rain jacket come/), ["phone 2", "phone 3"]);
   // Someone who wasn't picked can still say theirs is missing. The shop hears nothing about who was.
-  assert.deepEqual(to(/^Has your Rain jacket come/), ["phone 1"]);
+  assert.deepEqual(to(/^The shop says every Rain jacket has come/), ["phone 1"]);
   assert.match(rung.find((r) => r.at === "phone 1")!.body, /message the shop before/);
   assert.equal(rung.length, 3);
 });
@@ -290,7 +290,7 @@ test("when the shop said so early, the notification and the email both say it, i
   await run();
   const words = "The shop says it’s delivered, 31 days early. If yours hasn’t come, say no.";
   assert.ok(rung.find((r) => r.at === "phone 2")!.body.includes(words));
-  assert.match(rung.find((r) => r.at === "phone 1")!.body, /they all have, 31 days early/);
+  assert.match(rung.find((r) => r.at === "phone 1")!.body, /That’s 31 days early\./);
   assert.ok(sent.find((s) => s.to === "buyer2@mail.example")!.text.includes(words));
 });
 
