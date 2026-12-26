@@ -17,6 +17,18 @@ What was checked, when, and what it found. Newest first. Most entries link to so
 
 The new code had its own review before we recorded any of this. It found that two tabs could still open a second preorder with a second bond, that phones could refuse the fingerprint after a long wait for USDC, that **My shop** added two kinds of money together, and that the photo cleaner broke some older photos. All four are fixed, and all but the fingerprint and the totals have tests.
 
+### A sixth AI review, and the fixes
+
+| Found | What we did |
+|---|---|
+| Money paid or refunded into an account couldn't be sent out of the app | **Send test USDC**, to another Stellar wallet. [The first on the live site](https://stellar.expert/explorer/testnet/tx/149979ea5a1d8ce160c8c6654f7aed68c017a4591916b76bb678abde0e611211), tapped twice and sent once |
+| The fake-buyer check could accuse an honest buyer: over a crumb of money, or money that moved before the shop's got there | It counts only money that came before the order and adds up to a tenth of the price. What came later is mentioned, not called fake. We ran the old and new checks over 250 preorders, and the flags were the same |
+| A shop can say "delivered" weeks early, when buyers aren't looking | The page, the notification and the email say how early it is |
+| **Try to cheat it** didn't have 40 orders, the size we suggest, or 3 in 10 answering | It has both, and starts on 40 |
+| The form suggested 40 places but went ahead at 20 | It goes ahead at 30 unless the shop changes it |
+
+Two more reviewers read these changes before they went live. They found that a payment could be called lost when Stellar's server was only running behind, and that USDC could be sent to a token's own contract, where nobody could move it. Both are fixed and tested.
+
 ## 25 December 2026
 
 ### A fourth AI review
