@@ -21,6 +21,8 @@ What happens is one of:
 Not on this list because nothing stops them, see the README under [What it doesn't do](../README.md#what-it-doesnt-do):
 
 - Funding fake buyers from a second wallet. The money check only follows money out of the shop's own account.
+- Paying fake buyers back after they've ordered, or paying back a go-between who paid them first. The page says how many buyers the shop's money reached too late, but doesn't call them fakes.
+- Saying it's delivered weeks early, when buyers aren't looking. The app tells buyers how early it is.
 - Funding fake buyers through an exchange, or through three or more accounts in between. The money check can't follow that.
 - Paying fake buyers in a different money from the one the preorder takes, straight or through a preorder's bond. Each preorder is checked only in its own.
 - On the test network, fakes can use the free practice money and need nothing from the shop at all. With real money there's no free source.
@@ -33,7 +35,7 @@ Not on this list because nothing stops them, see the README under [What it doesn
 | # | Who | Tries to | What happens | How | Test |
 |---|---|---|---|---|---|
 | A01 | Shop | Orders from its own shop to get a vote | **Refused** | The contract refuses the seller's own order, and gives each account one place | `one_place_each_and_none_for_the_seller` |
-| A02 | Shop | Funds fake buyers straight from its account | **Flagged** | The money check flags every buyer the shop paid. Buyers see the warning before they order; the flagged orders still count if picked | `a buyer the seller paid directly is flagged` |
+| A02 | Shop | Funds fake buyers straight from its account | **Flagged** | The money check flags every buyer the shop paid a tenth of the price or more before they ordered. Buyers see the warning before they order; the flagged orders still count if picked | `a buyer the seller paid directly is flagged` |
 | A03 | Shop | Funds fake buyers through a go-between account | **Flagged** | The money check follows two steps in the browser. Buyers see the warning before they order; the flagged orders still count if picked | `a buyer paid through one account in between is flagged, with that account` |
 | A04 | Shop | Funds fake buyers through two go-betweens | **Flagged** | The site's own record of payments follows three steps. Buyers see the warning before they order; the flagged orders still count if picked | `the browser stops at two steps; the site's own record follows three, and no further` |
 | A05 | Shop | Funds fakes a week early, so the network has forgotten the payment | **Flagged** | The site keeps every payment from the day its record started (live: 14 Dec), not just the network's 7 days. Buyers see the warning before they order; the flagged orders still count if picked | `the record keeps payments the network has forgotten` |

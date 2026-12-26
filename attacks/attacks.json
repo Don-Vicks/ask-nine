@@ -11,7 +11,7 @@
     "id": "A02",
     "who": "Shop",
     "tries": "Funds fake buyers straight from its account",
-    "stopped": "The money check flags every buyer the shop paid. Buyers see the warning before they order; the flagged orders still count if picked",
+    "stopped": "The money check flags every buyer the shop paid a tenth of the price or more before they ordered. Buyers see the warning before they order; the flagged orders still count if picked",
     "test": "app:a buyer the seller paid directly is flagged",
     "outcome": "Flagged"
   },

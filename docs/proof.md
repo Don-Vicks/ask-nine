@@ -2,7 +2,7 @@
 
 Each link is one transaction on testnet. All the accounts are ours: these show that the rules work, not that anybody has bought anything. The shop, Palmgrove Studio, is made up.
 
-`cd app && npm run check` looks up every transaction linked in these docs, then works #196, #195, #20 (split), #231 (few reply), #246 (no bond) and #215 (USDC) out again from what's on Stellar: the drand numbers, the picks and the sealed answers. It takes under a minute and changes nothing.
+`cd app && npm run check` looks up every transaction linked in these docs, then works #196, #195, #20 (split), #231 (few reply), #246 (no bond) and #215 (USDC) out again from what's on Stellar: the drand numbers, the picks and the sealed answers. It takes about a minute and changes nothing.
 
 ## 20 buyers, 20 accounts
 

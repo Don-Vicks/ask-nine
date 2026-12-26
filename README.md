@@ -46,7 +46,7 @@ No wallet app and no install. We played every shop and buyer in these: no real s
 | **[A shop ordering from itself](https://asknine.vercel.app/p/24)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
 | **[Your own Stellar account](https://asknine.vercel.app/me)** | Tap **Use my fingerprint**. About 20 seconds later you have an account that only your fingerprint or face can sign for. **See it on Stellar** shows the contract |
 
-Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. Or [order with Circle's test USDC](https://asknine.vercel.app/p/249): the app gets you some, or you send it from your own wallet. Shops can [sell in it](https://asknine.vercel.app/sell) too.
+Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. Or [order with Circle's test USDC](https://asknine.vercel.app/p/249): the app gets you some, or you send it from your own wallet. Shops can [sell in it](https://asknine.vercel.app/sell) too, and anyone can send theirs on to another Stellar wallet.
 
 ## How it works
 
@@ -83,7 +83,7 @@ There's no admin key and no way to upgrade the contract.
 | Part of Stellar | What for |
 |---|---|
 | BLS12-381 functions in the contract | [drand.rs](contracts/preorder/src/drand.rs) checks drand's signature on chain, so the pick can't be made up |
-| secp256r1 signatures in an account contract | [contracts/account](contracts/account/src/lib.rs): a person's fingerprint or face is the only key to their Stellar account. We wrote a small one, with no second key or recovery. Real money needs an audited one: [what exists, and why we didn't use it](docs/our-own.md) |
+| secp256r1 signatures in an account contract | [contracts/account](contracts/account/src/lib.rs): a person's fingerprint or face is the only key to their Stellar account. We wrote a small one, with no second key or recovery. [Signed on a real phone](https://stellar.expert/explorer/testnet/tx/16044ac80c43e198459cb44c481b23a9da6906bef9c259058eaf00392ec403b0). Real money needs an audited one: [what exists, and why we didn't use it](docs/our-own.md) |
 | Signed permissions, with someone else paying the fee | [chain.ts](app/lib/chain.ts): a buyer signs their own order and answer without holding XLM. The app checks each permission is for that call and that payment only, before asking for a fingerprint |
 | The Stellar asset contract | Orders, the held money, bonds and refunds work with any Stellar token. The app takes our practice dollar and [Circle's test USDC](docs/proof.md#paid-in-a-dollar-we-didnt-make) |
 | Contract events and transaction history | [check.ts](app/lib/check.ts) works a finished preorder out again, and [payments.ts](app/lib/server/payments.ts) follows the shop's money |
@@ -92,7 +92,7 @@ There's no admin key and no way to upgrade the contract.
 
 | What we say | How to check |
 |---|---|
-| The live contract has the hash saved in this repo, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (under a minute, reads only) |
+| The live contract has the hash saved in this repo, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (about a minute, reads only) |
 | The contracts do what's described | `stellar contract build && cargo test`: 60 tests. One plays 80 made-up preorders and accounts for every dollar |
 | 39 ways to cheat are each covered by a test | `cd app && npm run attacks` (needs Rust). 27 are refused, 6 flagged to buyers, 6 limited some other way. [Each one, and the cheats nothing stops](attacks) |
 | It works when every buyer is a separate account that signs its own order and answer (all ours) | [#231](https://asknine.vercel.app/p/231) and [#246](https://asknine.vercel.app/p/246): 40 accounts each. [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |
@@ -106,7 +106,7 @@ There's no admin key and no way to upgrade the contract.
 
 **Who could pay first:** people who already hold digital dollars, in Lagos or abroad. They can [send USDC from their own wallet](https://asknine.vercel.app/p/249), and shops can choose to be paid in it, on testnet today. Naira [needs work we haven't done](docs/market.md#what-real-money-needs).
 
-**How many to offer:** 40 or more. [We played one](docs/proof.md#40-buyers-and-most-of-them-never-answer) where only 12 of 40 would reply and one of them lied, and the shop was still paid. The minimum is 20, the weakest size. Most of our examples use it because it's quicker.
+**How many to offer:** 40 or more. [We played one](docs/proof.md#40-buyers-and-most-of-them-never-answer) where only 12 of 40 would reply and one of them lied, and the shop was still paid. The form starts there, going ahead at 30. The least is 20, the weakest size, which most of our examples use because it's quicker.
 
 With Ask Nine every order is paid for before the shop cuts the fabric, and buyers can't back out while it sews. If you know each other, half now, half later is simpler.
 
@@ -116,10 +116,10 @@ It doesn't suit one-off tailoring, which never reaches 20 orders of the same thi
 
 ## The weak point: fake buyers
 
-A shop can order from itself with other accounts, and it costs almost nothing when it works. Nothing on chain can tell a fake buyer from a real one without identity checks, which we've left out on purpose.
+A shop can order from itself with other accounts, and it costs almost nothing when it works. Nothing on chain can tell a fake buyer from a real one without identity checks, which we left out.
 
-- **Fakes have to be a big share.** If half the real buyers answer, a shop that sent nothing and faked 40 of 200 orders is paid under 1% of the time, and with 80 fakes about 30%. Small preorders are weaker: 7 fakes of 20 win 7% of the time, and 10 of 20 win 68%. [All the odds](docs/fake-buyers.md#chance-a-cheat-is-paid), or [try to cheat it](https://asknine.vercel.app/cheat).
-- **Buyers are warned.** The site follows the shop's payments three steps out and flags the orders they paid for, before anyone else pays. It can't see money that goes through an exchange, or that comes from a second wallet the shop owns, so a clean result means nothing was found, not that there are no fakes.
+- **Fakes have to be a big share.** If half the real buyers answer, a shop that sent nothing and faked 40 of 200 orders is paid under 1% of the time, and with 80 about 31%. In a 40-order one, 10 fakes win 1% of the time, or 14% if only 3 in 10 answer. Small ones are weaker: 10 fakes of 20 win 68%. [All the odds](docs/fake-buyers.md#chance-a-cheat-is-paid), or [try to cheat it](https://asknine.vercel.app/cheat).
+- **Buyers are warned.** The site follows the shop's payments three steps out and flags orders from accounts that money reached first. It can't see through an exchange or into a second wallet, so a clean result doesn't mean there are no fakes.
 - **Losing costs the shop its bond,** if it put one up.
 
 ## Where it stands
@@ -131,12 +131,12 @@ Everything runs on Stellar's testnet, with practice money or Circle's test USDC.
 | Preorder contract | [`CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR`](https://stellar.expert/explorer/testnet/contract/CA4HENZ23OL72QZ2B2WZJUNVG3HJCSSZPK6ZESA7UTKG7ODTS4BBNNWR) |
 | Practice contract | [`CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4`](https://stellar.expert/explorer/testnet/contract/CCFPPNHBBCD452TYTEGJFIEPDZKPXCCTPNPZSXXEZPOTFLKUPNR6M6T4) |
 
-**Working and live:** opening a preorder, ordering, sizes and addresses, updates, notifications, the draw, sealed answers, payment and refunds, for both the shop and its buyers. [What's been tried, and when](docs/status.md).
+**Working and live:** opening a preorder, ordering, sizes and addresses, updates, notifications, the draw, sealed answers, payment and refunds, for both sides. [What's been tried, and when](docs/status.md).
 
 **Not there yet:**
 
 - No real shop has used it. We played every buyer in the finished examples.
-- Nobody has paid with naira. A Nigerian exchange lists naira to USDC on Stellar and back. We haven't tried it, and it can't send straight to a fingerprint account.
+- Nobody has paid with naira. A Nigerian exchange lists naira to USDC on Stellar and back. We haven't tried it.
 - A real phone has signed up, listed a preorder, ordered and got notifications. Answering "did yours come?" and adding a photo from one aren't tested yet.
 - Email is built but not switched on.
 - A throwaway test account in each browser pays Stellar's fees, about 5 XLM (around $0.60) for 20 orders. With real money the site would, out of its own fee. That isn't built.
