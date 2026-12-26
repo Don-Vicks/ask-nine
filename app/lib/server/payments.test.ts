@@ -14,7 +14,7 @@ after(() => rmSync(folder, { recursive: true, force: true }));
 const someone = () => Keypair.random().publicKey();
 const [seller, middle, fake, real] = [someone(), someone(), someone(), someone()];
 const xdr = (v: ReturnType<typeof nativeToScVal>) => v.toXDR("base64");
-const transfer = (from: string, to: string, ledger: number) => ({
+const transfer = (from: string, to: string, ledger: number, amount = 10_000_000n) => ({
   id: `${ledger}-${from.slice(0, 4)}-${to.slice(0, 4)}`,
   ledger,
   topic: [
@@ -22,7 +22,7 @@ const transfer = (from: string, to: string, ledger: number) => ({
     xdr(nativeToScVal(from, { type: "address" })),
     xdr(nativeToScVal(to, { type: "address" })),
   ],
-  value: xdr(nativeToScVal(10_000_000n, { type: "i128" })),
+  value: xdr(nativeToScVal(amount, { type: "i128" })),
 });
 
 test("the record keeps payments the network has forgotten", async (t) => {
@@ -67,7 +67,7 @@ test("money sent round through the market to a fake seller is still followed", a
   const store = fileStore(mkdtempSync(join(tmpdir(), "ask-nine-market-")));
   const p = { terms: { seller: shop } } as unknown as Preorder;
   const buyers = new Map([[fakeSeller, 3]]);
-  const ordered = async (account: string) => ({ paid: account === helper ? [fakeSeller] : [], missed: false });
+  const ordered = async (account: string) => ({ paid: account === helper ? [{ to: fakeSeller, amount: 10_000_000n }] : [], missed: false });
   const rpc = { url: "https://rpc.example", token: "TOKEN" };
   const found = await trailFor(store, rpc, p, buyers, new Set(), ordered);
   assert.deepEqual(
@@ -105,7 +105,7 @@ test("a lookup Stellar didn't answer makes the result partial, and keeps what wa
   t.mock.method(globalThis, "fetch", async () => Response.json({ result: { events, cursor: "", oldestLedger: 1, latestLedger: 1000 } }));
   const store = fileStore(mkdtempSync(join(tmpdir(), "ask-nine-partial-")));
   const p = { id: 1n, terms: { seller: shop } } as unknown as Preorder;
-  const sold = { id: 7n, orders: 20, terms: { seller: fakeSeller, minimum: 20 } } as unknown as Preorder;
+  const sold = { id: 7n, orders: 20, terms: { seller: fakeSeller, price: 50n, upfront: 15n, minimum: 20 } } as unknown as Preorder;
   let down = "";
   const market = {
     orders: async (account: string) => {
@@ -344,5 +344,105 @@ test("money in one token doesn't point at orders in the other", async () => {
   const sale = (token: string) => ({ status: "Paid", orders: 20, terms: { token, seller, minimum: 20 } }) as unknown as Preorder;
   const market = { orders: async () => [7n], sales: async () => [], preorder: async () => sale("PRACTICE"), place: async () => null };
   assert.deepEqual((await paidThrough(market, 1n, fewAtOnce(5, 5000), "USDC")(helper)).paid, []);
-  assert.deepEqual((await paidThrough(market, 1n, fewAtOnce(5, 5000), "PRACTICE")(helper)).paid, [seller]);
+  assert.deepEqual((await paidThrough(market, 1n, fewAtOnce(5, 5000), "PRACTICE")(helper)).paid.map((x) => x.to), [seller]);
+});
+
+/**
+ * Two preorders at $50 with $15 upfront: 1 is the shop's, being checked, and 2 is sold by the owner of another
+ * shop. The shop orders from 2, and the owner orders from 1. `events` says when, and when the market paid out.
+ */
+async function twoShops(t: TestContext, events: (at: { shop: string; owner: string; market: string; price: bigint }) => ReturnType<typeof transfer>[], { followed = false, bought = [2n], orders = [1n], status = "Asking" } = {}) {
+  const [shop, owner, market] = [someone(), someone(), someone()];
+  const price = 50n * 10_000_000n;
+  const all = events({ shop, owner, market, price });
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { params } = JSON.parse(init.body as string);
+    const senders = params.filters.flatMap((f: { topics: string[][] }) => f.topics.map(([, from]) => from));
+    const found = all.filter((e) => e.ledger >= params.startLedger && e.ledger < (params.endLedger ?? Infinity) && (senders.includes("*") || senders.includes(e.topic[1])));
+    return Response.json({ result: { events: found, cursor: "", oldestLedger: 1, latestLedger: 1000 } });
+  });
+  const one = (id: bigint, seller: string) => ({ id, status, orders: 20, refund: 0n, terms: { seller, price, upfront: 15n * 10_000_000n, bond: 0n, places: 20, minimum: 20, token: "TOKEN" } }) as unknown as Preorder;
+  const known = new Map([[1n, one(1n, shop)], [2n, one(2n, owner)], [3n, one(3n, someone())]]);
+  const reads = {
+    orders: async (who: string) => (who === shop ? bought : who === owner ? orders : []),
+    sales: async (who: string) => (who === shop ? [1n] : who === owner ? [2n] : []),
+    preorder: async (id: bigint) => known.get(id) ?? null,
+    place: async () => null,
+  };
+  const net = { url: "https://rpc.example", token: "TOKEN", followed, market };
+  return trailFor(made(), net, known.get(1n)!, new Map([[owner, 7]]), new Set([market]), paidThrough(reads, 1n, fewAtOnce(5, 5000), "TOKEN"));
+}
+
+test("a shop owner who ordered here before this shop ordered from them isn't flagged", async (t) => {
+  for (const followed of [false, true]) {
+    const { flagged } = await twoShops(t, ({ shop, owner, market, price }) => [
+      transfer(owner, market, 300, price),
+      transfer(shop, market, 400, price),
+      transfer(market, owner, 400, 15n * 10_000_000n),
+    ], { followed });
+    assert.deepEqual(flagged, []);
+  }
+});
+
+test("nor is one the market hadn't paid yet when they ordered", async (t) => {
+  const { flagged } = await twoShops(t, ({ shop, owner, market, price }) => [
+    transfer(market, owner, 210, price), // from somebody else's order
+    transfer(shop, market, 220, price),
+    transfer(owner, market, 300, price),
+    transfer(market, owner, 400, 15n * 10_000_000n),
+  ]);
+  assert.deepEqual(flagged, []);
+});
+
+test("one the market paid with this shop's money before they ordered is still flagged", async (t) => {
+  for (const [followed, status] of [[false, "Asking"], [true, "Asking"], [false, "Paid"]] as const) {
+    const { flagged } = await twoShops(t, ({ shop, owner, market, price }) => [
+      transfer(shop, market, 220, price),
+      transfer(market, owner, 250, 15n * 10_000_000n),
+      transfer(owner, market, 300, price),
+    ], { followed, status });
+    assert.deepEqual(flagged.map((f) => [f.place, f.steps, f.via, f.byOrder, f.unsure]), [[7, 1, null, true, undefined]]);
+  }
+});
+
+test("which payment was for the order here is worked out from the others at the same price", async (t) => {
+  // They ordered here in 300, were paid in 400, and ordered elsewhere at the same price in 500.
+  const later = await twoShops(t, ({ shop, owner, market, price }) => [
+    transfer(owner, market, 300, price),
+    transfer(shop, owner, 400, price),
+    transfer(owner, market, 500, price),
+  ], { bought: [], orders: [3n, 1n] });
+  assert.deepEqual(later.flagged, []);
+  // The other way round: the one in 500 was for here.
+  const here = await twoShops(t, ({ shop, owner, market, price }) => [
+    transfer(owner, market, 300, price),
+    transfer(shop, owner, 400, price),
+    transfer(owner, market, 500, price),
+  ], { bought: [], orders: [1n, 3n] });
+  assert.deepEqual(here.flagged.map((f) => [f.place, f.unsure]), [[7, undefined]]);
+});
+
+test("a fake can't blur when it ordered by sending the market money, and a missing payment still warns", async (t) => {
+  // The shop pays it in 400 and it orders in 500. The extra payments fit no order, so the time isn't known.
+  const blurred = await twoShops(t, ({ shop, owner, market, price }) => [
+    transfer(owner, market, 300, price),
+    transfer(shop, owner, 400, price),
+    transfer(owner, market, 500, price),
+  ], { bought: [] });
+  assert.deepEqual(blurred.flagged.map((f) => [f.place, f.unsure]), [[7, true]]);
+  const missing = await twoShops(t, ({ shop, owner, price }) => [transfer(shop, owner, 400, price)], { bought: [] });
+  assert.deepEqual(missing.flagged.map((f) => [f.place, f.unsure]), [[7, true]]);
+});
+
+test("a fake's refund that hasn't gone out yet can't have paid for anything", async (t) => {
+  const [shop, buyer] = [someone(), someone()];
+  t.mock.method(globalThis, "fetch", async () => Response.json({ result: { events: [], cursor: "", oldestLedger: 1, latestLedger: 1000 } }));
+  let refunded = false;
+  const p = { id: 1n, terms: { seller: shop, price: 50n } } as unknown as Preorder;
+  const other = { id: 2n, status: "Refunded", orders: 1, refund: 85n, terms: { seller: shop, price: 50n, upfront: 15n, bond: 50n, places: 20, minimum: 1 } } as unknown as Preorder;
+  const market = { orders: async () => [], sales: async (who: string) => (who === shop ? [2n] : []), preorder: async () => other, place: async () => ({ buyer, refunded }) };
+  const check = () => trailFor(made(), { url: "https://rpc.example", token: "TOKEN" }, p, new Map([[buyer, 1]]), new Set(), paidThrough(market, 1n, fewAtOnce(5, 5000)));
+  assert.deepEqual((await check()).flagged, []);
+  refunded = true;
+  assert.equal((await check()).flagged.length, 1);
 });

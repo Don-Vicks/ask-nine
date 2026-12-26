@@ -10,10 +10,17 @@
 // moves tens of thousands of times a day, nearly all of it nothing to do with us, so in that it's only
 // the payments out of accounts the shop's money has reached.
 import type { Market, Preorder } from "../market.ts";
-import { follow, KEPT_DEPTH, paymentsFrom, type Payment, type Trail, window } from "../trail.ts";
+import { follow, KEPT_DEPTH, paymentsFrom, type Payment, reachedLater, type Trail, window } from "../trail.ts";
 import type { Store } from "./store.ts";
 
-type Net = { url: string; token: string; /** Record only the accounts we're following, not every payment. */ followed?: boolean };
+type Net = {
+  url: string;
+  token: string;
+  /** Record only the accounts we're following, not every payment. */
+  followed?: boolean;
+  /** The preorder contract. Payments to it are how we know when someone ordered. */
+  market?: string;
+};
 const at = (net: Net) => `ask-nine:${net.token}:paid`;
 const readAt = (net: Net) => `${at(net)}:read`; // last ledger read, and when the record started
 /** Ledgers read in one go, about 14 hours. A check reads at most a few of these, the regular check all it needs. */
@@ -160,21 +167,40 @@ export function fewAtOnce(most: number, ms: number) {
   };
 }
 
-/** Who an account paid through the market. `missed` if some of it couldn't be read, which isn't the same as there being none. */
-export type Paid = { paid: string[]; missed: boolean };
+/** Which of an account's payments into the market it was: this much, the `nth` newest of the `of` it has made of that size. */
+type Into = { amount: bigint; nth: number; of: number };
+/** Money of an account's that reached someone through the market, and the payment into the market it came out of. */
+type Through = { to: string; amount: bigint; into?: Into };
+
+/**
+ * Who an account paid through the market, and its own order from the preorder being checked, if it has one.
+ * `missed` if some of it couldn't be read, which isn't the same as there being none.
+ */
+export type Paid = { paid: Through[]; ordered?: Into; missed: boolean };
+
+/**
+ * The ledger an account paid that into the market, from its recorded payments. The market's lists have no
+ * times in them, so we count: its third newest order at $50 is its third newest payment of $50. If there
+ * aren't as many payments as there should be, it could be any of them, so we don't know.
+ */
+function paidIn(payments: Payment[], market: string | undefined, into?: Into): number | undefined {
+  const same = payments.filter((p) => p.to === market && p.amount === into?.amount).map((p) => p.ledger);
+  return into && same.length === into.of ? same.sort((a, b) => b - a)[into.nth] : undefined;
+}
 
 /** An account with this many orders, or sales, is followed through its newest ones only, and the result says it's partial. */
 const MOST_LISTED = 400;
 
 /**
  * Finds who an account's money reached through the market, in two ways. Leaves out `except`, the
- * preorder being checked.
+ * preorder being checked, but says which of the account's payments was for that one.
  *
- * - It ordered from a preorder that went ahead, so the market paid that preorder's seller.
+ * - It ordered from a preorder that went ahead, so the market paid that preorder's seller: the
+ *   upfront part, and the rest if the buyers said it came.
  * - It sold a preorder whose buyers were refunded more than they'd paid. That takes a bond bigger
  *   than the upfront part, and the extra is the seller's own money. The app never makes one like
  *   that: a bond in it is the same as the upfront part, so an ordinary refund, bond and all, only
- *   gives buyers back what they paid, and doesn't count.
+ *   gives buyers back what they paid, and doesn't count. The seller's part of it is the bond.
  *
  * With `token`, only preorders in that money count: the shop's USDC can't have paid for an order in practice dollars.
  */
@@ -191,7 +217,7 @@ export function paidThrough(
     read.set(id, found);
     return found;
   };
-  return async (account: string): Promise<Paid> => {
+  const paid = async (account: string): Promise<Paid> => {
     // Only accounts can order or sell. Stellar can also pay into things that aren't one.
     if (!/^[CG]/.test(account)) return { paid: [], missed: false };
     let missed = false;
@@ -204,22 +230,40 @@ export function paidThrough(
         ids.push(...(page ?? []));
         if (!page || page.length < 20) break;
       }
-      const all = await Promise.all(ids.filter((id) => id !== except).map((id) => preorder(id).catch(miss)));
+      const all = await Promise.all(ids.map((id) => preorder(id).catch(miss)));
       return all.filter((p) => p !== null && (!token || p.terms.token === token)) as Preorder[];
     };
-    const [ordered, sold] = await Promise.all([listed("orders"), listed("sales")]);
-    const ahead = sold.filter((p) => p.status === "Refunded" && p.refund > p.terms.price);
-    const buyers = await Promise.all(
+    const [orders, sales] = await Promise.all([listed("orders"), listed("sales")]);
+    const into = (all: Preorder[], p: Preorder, cost: (p: Preorder) => bigint): Into => {
+      const same = all.filter((q) => cost(q) === cost(p));
+      return { amount: cost(p), nth: same.indexOf(p), of: same.length };
+    };
+    const price = (p: Preorder) => p.terms.price;
+    const bonds = (p: Preorder) => p.terms.bond * BigInt(p.terms.places);
+
+    const ahead = sales.filter((p) => p.id !== except && p.status === "Refunded" && p.refund > p.terms.price);
+    const refunds = await Promise.all(
       ahead.flatMap((p) =>
-        Array.from({ length: p.orders }, async (_, i) => {
+        Array.from({ length: p.orders }, async (_, i): Promise<Through[]> => {
           // Every place up to the last has a buyer, so a missing one is Stellar being behind.
           const place = (await look(() => market.place(p.id, i + 1)).catch(miss)) ?? miss();
-          return place?.buyer;
+          // Refunds go out a few at a time, so theirs may not have yet.
+          return place?.refunded ? [{ to: place.buyer, amount: p.terms.bond, into: into(sales, p, bonds) }] : [];
         }),
       ),
     );
-    const sellers = ordered.filter((p) => p.orders >= p.terms.minimum).map((p) => p.terms.seller);
-    return { paid: [...new Set([...sellers, ...buyers.filter((b) => b !== undefined)])], missed };
+    const sellers = orders
+      .filter((p) => p.id !== except && p.orders >= p.terms.minimum)
+      .map((p) => ({ to: p.terms.seller, amount: p.status === "Paid" ? p.terms.price : p.terms.upfront, into: into(orders, p, price) }));
+    const here = orders.find((p) => p.id === except);
+    return { paid: [...sellers, ...refunds.flat()], ...(here && { ordered: into(orders, here, price) }), missed };
+  };
+  // Someone the money reached can be a buyer here too, and is asked about again for that.
+  const asked = new Map<string, Promise<Paid>>();
+  return (account: string) => {
+    const found = asked.get(account) ?? paid(account);
+    asked.set(account, found);
+    return found;
   };
 }
 
@@ -229,6 +273,8 @@ export function paidThrough(
  * instead: an account the seller's money reached that ordered from another preorder counts as
  * paying that preorder's seller, if that preorder went ahead (the market paid its seller then).
  * One that sold a preorder whose buyers were refunded more than they'd paid counts as paying them.
+ *
+ * Anyone that finds is only flagged if the money got to them before they paid for their order here.
  */
 export async function trailFor(
   store: Store,
@@ -243,24 +289,55 @@ export async function trailFor(
   const record = await (net.followed ? onlyFollowed(store, net, seller, ms) : everything(store, net, chunks));
   const payments: Payment[] = [];
   let partial = false as boolean;
+  const lookUp = async (account: string) => {
+    const found = await through(account);
+    partial ||= found.missed;
+    return found;
+  };
+  // What the market has paid out, which only the full record has, and only if it's needed.
+  let out: Promise<Payment[]> | undefined;
+  const paidOut = () => (out ??= net.market && !net.followed ? outOf(store, net, [net.market]) : Promise.resolve([]));
+  /** An account's money going through the market. What we can't find the time of could have been any time. */
+  async function throughMarket(from: string, theirs: Payment[]): Promise<Payment[]> {
+    const { paid } = await lookUp(from);
+    return Promise.all(
+      paid.map(async ({ to, amount, into }) => {
+        const ledger = paidIn(theirs, net.market, into);
+        if (ledger === undefined) return { from, to, amount, ledger: Infinity, landed: 0, order: true };
+        // The market's next payment to them is the soonest it can have got there.
+        const next = (await paidOut()).reduce((soonest, p) => (p.to === to && p.ledger >= ledger ? Math.min(soonest, p.ledger) : soonest), Infinity);
+        return { from, to, amount, ledger, landed: next === Infinity ? ledger : next, order: true };
+      }),
+    );
+  }
   let edge = [seller];
   const seen = new Set(edge);
   for (let step = 0; step < KEPT_DEPTH && edge.length; step++) {
     const found = await record.out(edge);
-    const market = await Promise.all(
-      edge.map(async (from) => {
-        const { paid, missed } = await through(from);
-        partial ||= missed;
-        return paid.map((to) => ({ from, to, amount: 0n, ledger: 0, order: true }));
-      }),
-    );
+    const market = await Promise.all(edge.map((from) => throughMarket(from, found.filter((x) => x.from === from))));
     found.push(...market.flat());
     payments.push(...found);
     edge = [...new Set(found.map((x) => x.to))].filter((a) => !seen.has(a) && !skip.has(a));
     for (const a of edge) seen.add(a);
   }
+  const check = (ordered?: Map<string, number>) =>
+    follow(seller, buyers, payments, skip, KEPT_DEPTH, { price: p.terms.price, ordered });
+  // Only the ones it might flag need their orders' times looked up.
+  const maybe = check().map((f) => f.buyer);
+  const theirs = maybe.length ? await record.out(maybe) : [];
+  const ordered = new Map<string, number>();
+  await Promise.all(
+    maybe.map(async (buyer) => {
+      const ledger = paidIn(theirs.filter((x) => x.from === buyer), net.market, (await lookUp(buyer)).ordered);
+      if (ledger !== undefined) ordered.set(buyer, ledger);
+    }),
+  );
+  const timeless = payments.some((x) => x.ledger === Infinity);
+  const flagged = check(ordered).map((f) => (ordered.has(f.buyer) && !(f.byOrder && timeless) ? f : { ...f, unsure: true }));
+  const later = reachedLater(seller, buyers, payments, skip, KEPT_DEPTH, p.terms.price, flagged);
   return {
-    flagged: follow(seller, buyers, payments, skip, KEPT_DEPTH),
+    flagged,
+    ...(later && { later }),
     buyers: buyers.size,
     depth: KEPT_DEPTH,
     kept: true,

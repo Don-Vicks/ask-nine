@@ -218,8 +218,8 @@ export default function Landing() {
                 stop that.
               </p>
               <p>
-                It can put up a bond it loses if buyers say no, and we warn buyers when the shop’s own money paid
-                for orders. At least seven have to answer before it’s paid, so answer if you’re asked.
+                It can put up a bond it loses if buyers say no, and we warn buyers when orders came
+                from accounts the shop’s money reached. At least seven have to answer before it’s paid, so answer if you’re asked.
               </p>
               <Link href="/cheat" className={more}>
                 Try to cheat it yourself

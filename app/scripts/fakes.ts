@@ -65,6 +65,7 @@ const trail = await traceSeller(
   seller.address,
   buyers,
   new Set([network.market, network.practice]),
+  { market: network.market, price },
 );
 say(`the check flags ${trail.flagged.length} of ${trail.buyers} orders:`);
 for (const f of trail.flagged) say(`  place ${f.place}${f.via ? `, through ${f.via.slice(0, 6)}…` : ", paid directly"}`);

@@ -3,7 +3,12 @@
 // A seller can order from themselves with other accounts (README, "Fake buyers").
 // Those accounts need money, and the easy place to get it is the seller. So we
 // read every payment the seller made in the money the preorder uses, then every
-// payment those people made, and so on, and flag any buyer the seller's money reached.
+// payment those people made, and so on, and flag any buyer the seller's money reached
+// in time to pay for the order.
+//
+// Money only counts if it left each account after the seller's money got there, and got
+// to the buyer before they ordered. All of it is added up, however it was split, and it
+// has to come to a tenth of the price. When we can't tell, it counts.
 //
 // In the browser it only sees what the network still keeps: about the last 7 days
 // of payments, two steps out. A site with a database keeps every payment itself
@@ -13,12 +18,32 @@
 import { nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 
 /** `order` marks money that went through the market: to the seller of a preorder that went ahead, or to buyers refunded more than they paid. */
-export type Payment = { from: string; to: string; amount: bigint; ledger: number; id?: string; order?: boolean };
+export type Payment = {
+  from: string;
+  to: string;
+  amount: bigint;
+  /** When it left. */
+  ledger: number;
+  /** When it arrived, if that was later. Money that goes through the market can wait there. */
+  landed?: number;
+  id?: string;
+  order?: boolean;
+};
 
 /** Buyers the seller's money reached, and how. */
 export type Trail = {
-  /** Places whose buyer got money from the seller, with the account it last came through. */
-  flagged: { place: number; buyer: string; via: string | null; steps: number; byOrder?: boolean }[];
+  /** Places whose buyer got money from the seller, with the account most of it last came through. */
+  flagged: {
+    place: number;
+    buyer: string;
+    via: string | null;
+    steps: number;
+    byOrder?: boolean;
+    /** We couldn't tell when they ordered, or when the money got to them, so it may have come after. */
+    unsure?: boolean;
+  }[];
+  /** How many more it reached some other way, such as after they'd ordered. It didn't pay for their orders, but it could have paid them back. */
+  later?: number;
   /** How many buyers were checked. */
   buyers: number;
   /** Oldest payment looked at, as a unix time. */
@@ -52,9 +77,32 @@ export const BROWSER_DEPTH = 2;
 export const KEPT_DEPTH = 3;
 
 /**
- * Who the seller's money reached within `depth` payments. `via` is the account the buyer
- * got it from, or null when that was the seller. Anything in `skip` (the market itself,
+ * The seller's money has to come to at least the price divided by this. Less doesn't pay for an order:
+ * the rest came from somewhere else, and whoever paid nine tenths could have paid it all.
+ */
+export const SHARE = 10n;
+
+/** What a buyer's order cost, and the ledger each buyer paid for theirs in. One we don't know is left out. */
+export type Bought = { price?: bigint; ordered?: Map<string, number> };
+
+/** Some of the seller's money, arriving at an account. */
+type Got = { ledger: number; amount: bigint; from: string; byOrder: boolean };
+
+/** Adds to a list that may not have been started. */
+const add = <T>(lists: Map<string, T[]>, key: string, one: T) => {
+  const list = lists.get(key);
+  if (list) list.push(one);
+  else lists.set(key, [one]);
+};
+
+/**
+ * Whose orders the seller's money could have paid for, within `depth` payments. `via` is the account
+ * most of it came from, or null when that was the seller. Anything in `skip` (the market itself,
  * the practice bank) is never followed, or every refunded buyer would look funded.
+ *
+ * An account can have other money too, and nobody can say which of it was spent. So whatever it pays
+ * someone counts as the seller's, up to all it had been given of that by then, and each person it
+ * paid is looked at as if they got it first. That way spending some elsewhere doesn't hide a fake.
  */
 export function follow(
   seller: string,
@@ -62,32 +110,73 @@ export function follow(
   payments: Payment[],
   skip: Set<string>,
   depth = BROWSER_DEPTH,
+  { price = 0n, ordered = new Map() }: Bought = {},
 ): Trail["flagged"] {
   const out = new Map<string, Payment[]>();
-  for (const p of payments) out.set(p.from, [...(out.get(p.from) ?? []), p]);
-  // First time each account is reached, and who it came from.
-  const reached = new Map<string, { from: string; steps: number; byOrder: boolean }>();
-  let edge = [seller];
-  for (let steps = 1; steps <= depth && edge.length; steps++) {
-    const next: string[] = [];
-    for (const from of edge) {
+  for (const p of payments) if (p.to !== seller && p.to !== p.from && !skip.has(p.to)) add(out, p.from, p);
+  for (const paid of out.values()) paid.sort((a, b) => (a.ledger === b.ledger ? 0 : a.ledger - b.ledger));
+
+  /** Passes the seller's money on one more step from everyone who's had some. */
+  const pass = (got: Map<string, Got[]>) => {
+    const next = new Map<string, Got[]>();
+    for (const from of [seller, ...got.keys()]) {
+      const had = got.get(from) ?? [];
+      const sent = new Map<string, bigint>();
+      let [i, held, byOrder] = [0, 0n, from !== seller];
       for (const p of out.get(from) ?? []) {
-        if (skip.has(p.to) || p.to === seller || reached.has(p.to)) continue;
-        reached.set(p.to, { from, steps, byOrder: !!p.order || !!reached.get(from)?.byOrder });
-        next.push(p.to);
+        for (; i < had.length && had[i].ledger <= p.ledger; i++) {
+          held += had[i].amount;
+          byOrder &&= had[i].byOrder;
+        }
+        const before = sent.get(p.to) ?? 0n;
+        const left = held - before;
+        const amount = from === seller || p.amount < left ? p.amount : left;
+        if (amount <= 0n) continue;
+        sent.set(p.to, before + amount);
+        add(next, p.to, { ledger: p.landed ?? p.ledger, amount, from, byOrder: byOrder || !!p.order });
       }
     }
-    edge = next;
-  }
-  const flagged: Trail["flagged"] = [];
-  for (const [buyer, place] of buyers) {
-    const r = reached.get(buyer);
-    if (r) {
-      const found = { place, buyer, via: r.from === seller ? null : r.from, steps: r.steps };
-      flagged.push(r.byOrder ? { ...found, byOrder: true } : found);
+    for (const all of next.values()) all.sort((a, b) => a.ledger - b.ledger);
+    return next;
+  };
+
+  const flagged = new Map<string, Trail["flagged"][number]>();
+  let got = new Map<string, Got[]>();
+  for (let steps = 1; steps <= depth; steps++) {
+    got = pass(got);
+    for (const [buyer, place] of buyers) {
+      const inTime = (got.get(buyer) ?? []).filter((g) => g.ledger <= (ordered.get(buyer) ?? Infinity));
+      if (flagged.has(buyer) || !inTime.length || total(inTime) * SHARE < price) continue;
+      const most = mostFrom(inTime);
+      const found = { place, buyer, via: most.from === seller ? null : most.from, steps };
+      flagged.set(buyer, most.byOrder ? { ...found, byOrder: true } : found);
     }
   }
-  return flagged.sort((a, b) => a.place - b.place);
+  return [...flagged.values()].sort((a, b) => a.place - b.place);
+}
+
+/** How many others the seller's money reached at any time, in any order. A refund looks the same as paying someone back. */
+export function reachedLater(
+  seller: string,
+  buyers: Map<string, number>,
+  payments: Payment[],
+  skip: Set<string>,
+  depth: number,
+  price: bigint,
+  flagged: Trail["flagged"],
+) {
+  const already = new Set(flagged.map((f) => f.buyer));
+  const anytime = payments.map((p) => ({ ...p, ledger: 0, landed: undefined }));
+  return follow(seller, buyers, anytime, skip, depth, { price }).filter((f) => !already.has(f.buyer)).length;
+}
+
+const total = (got: Got[]) => got.reduce((sum, g) => sum + g.amount, 0n);
+
+/** Something from whoever sent the most of it. */
+function mostFrom(got: Got[]): Got {
+  const sums = new Map<string, bigint>();
+  for (const g of got) sums.set(g.from, (sums.get(g.from) ?? 0n) + g.amount);
+  return got.reduce((most, g) => (sums.get(g.from)! > sums.get(most.from)! ? g : most));
 }
 
 // Reading payments from the network
@@ -148,6 +237,12 @@ export async function window(url: string) {
   return { oldest: probe.oldestLedger + MARGIN, latest: probe.latestLedger };
 }
 
+/** About when a ledger closed, as a unix time. Never later than it was, so long as ledgers take under 6 seconds. */
+export async function timeAt(url: string, ledger: number) {
+  const { latestLedger, latestLedgerCloseTime } = await rpc<{ latestLedger: number; latestLedgerCloseTime: string }>(url, "getHealth", undefined);
+  return Number(latestLedgerCloseTime) - Math.max(0, latestLedger - ledger) * 6;
+}
+
 /** Every payment out of `senders` in the money at `token`, between two ledgers. */
 export async function paymentsFrom(
   { url, token }: Rpc,
@@ -206,17 +301,30 @@ const SECONDS_PER_LEDGER = 5;
 /**
  * Follows the seller's money for one preorder. `buyers` maps each buyer to their
  * place. Reads the seller's payments, then the payments of everyone they paid.
+ * Anyone that finds is only flagged if the money came before they paid the market.
  */
 export async function traceSeller(
   net: Rpc,
   seller: string,
   buyers: Map<string, number>,
   skip: Set<string>,
+  { market, price }: { market: string; price: bigint },
 ): Promise<Trail> {
   const { oldest, latest } = await window(net.url);
   const out = await paymentsFrom(net, [seller], oldest, latest);
   const first = [...new Set(out.map((p) => p.to))].filter((a) => !skip.has(a) && a !== seller);
   const next = first.length ? await paymentsFrom(net, first, oldest, latest) : [];
   const since = Math.floor(Date.now() / 1000) - (latest - oldest) * SECONDS_PER_LEDGER;
-  return { flagged: follow(seller, buyers, [...out, ...next], skip), buyers: buyers.size, since, depth: BROWSER_DEPTH };
+  const check = (ordered?: Map<string, number>) =>
+    follow(seller, buyers, [...out, ...next], skip, BROWSER_DEPTH, { price, ordered });
+  const maybe = check().map((f) => f.buyer);
+  // The newest payment of that size. If they've bought something else since at the same price it's
+  // too late a time, which can only flag more. The site's own check can tell those apart.
+  const ordered = new Map<string, number>();
+  for (const p of maybe.length ? await paymentsFrom(net, maybe, oldest, latest) : []) {
+    if (p.to === market && p.amount === price) ordered.set(p.from, Math.max(p.ledger, ordered.get(p.from) ?? 0));
+  }
+  const flagged = check(ordered).map((f) => (ordered.has(f.buyer) ? f : { ...f, unsure: true }));
+  const later = reachedLater(seller, buyers, [...out, ...next], skip, BROWSER_DEPTH, price, flagged);
+  return { flagged, ...(later && { later }), buyers: buyers.size, since, depth: BROWSER_DEPTH };
 }
