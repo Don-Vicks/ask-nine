@@ -47,10 +47,10 @@ Anywhere people pay for something that doesn't exist yet has the same problem. K
 
 ## What real money needs
 
-Today it's all test money: our practice dollar, or [Circle's test USDC](proof.md#paid-in-a-dollar-we-didnt-make), which a buyer can already pay with. For real buyers in Lagos there are four gaps.
+Today it's all test money: our practice dollar, or [Circle's test USDC](proof.md#paid-in-a-dollar-we-didnt-make), which a buyer can already pay with and a shop can choose to be paid in. For real buyers in Lagos there are four gaps.
 
 1. **Naira to dollars.** There's a route on paper. Busha, a Nigerian exchange, lists naira deposits, a naira price for USDC, and sending USDC out on Stellar for a 1 USDC fee ([its supported currencies](https://docs.busha.io/guides/reference/supported-currencies), and [its live list](https://api.busha.co/v1/currencies), read 25 December 2026). **We haven't tried it with real money.** It's extra work for a buyer: an account with an ID check, then two steps. On the day we looked, buying cost about 1,480 naira a dollar and selling gave about 1,460.
-2. **From the exchange to a fingerprint account.** The exchange only sends to ordinary Stellar addresses (they start with G), and ours are contracts (they start with C). So a buyer needs a wallet in between that can pay a C address. On testnet the app shows the address, waits, and carries on when the USDC arrives ([try it](https://asknine.vercel.app/p/238)). We've sent it from an ordinary Stellar account with a script, not yet from somebody's wallet app.
+2. **From the exchange to a fingerprint account.** The exchange only sends to ordinary Stellar addresses (they start with G), and ours are contracts (they start with C). So a buyer needs a wallet in between that can pay a C address. On testnet the app shows the address, waits, and carries on when the USDC arrives ([try it](https://asknine.vercel.app/p/249)). We've sent it from an ordinary Stellar account with a script, not yet from somebody's wallet app.
 3. **Dollars back to naira.** The same exchange lists USDC coming in on Stellar and naira going out to a bank. Onafriq has also announced cash-out from Stellar wallets to African banks and mobile money, with first transactions planned for around March or April 2027. Nigeria isn't confirmed for the first group ([BrandSpur, 16 December 2026](https://brandspurng.com/2026/12/16/onafriq-stellar-usdc-cash-out-nigeria/)).
 4. **An audit, a second key for each account, and someone to pay Stellar's fees.** See [limits](limits.md).
 

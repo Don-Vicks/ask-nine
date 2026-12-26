@@ -51,7 +51,7 @@ Silence hurts honest sellers too. If everything came but only 3 in 10 of the peo
 
 ## When buyers lie
 
-The other way round: the shop sent everything, and some buyers say theirs never came. They have a reason to. A refund gives them the held part back, and with a full bond all of it, and they keep the clothes. Lying costs nothing, and nothing marks out who did it.
+The other way round: the shop sent everything, and some buyers say theirs never came. They have a reason to. A refund gives them the held part back, and with a full bond all of it, and they keep the clothes. Lying costs nothing. Anyone can look up which account said no, but nothing shows it was a lie.
 
 One person can hold several places. The contract gives one place to each account, not to each person, and an account is free to open.
 
@@ -65,6 +65,15 @@ How often an honest shop is paid with 20 orders:
 | 5 | always | 76% | 21% |
 | 7 | 27% | 9% | 2% |
 | 10 | 3% | 1% | under 1% |
+
+And with 40, the size we suggest:
+
+| Buyers who lie | All the others answer | 7 in 10 of the others | Half of the others |
+|---|---|---|---|
+| 5 | always | nearly always | 99% |
+| 7 | nearly always | nearly always | 84% |
+| 10 | 96% | 73% | 31% |
+| 13 | 72% | 31% | 8% |
 
 With more orders it takes more of them. If everyone answers, the shop is still paid 99% of the time when 10 of 50 lie, and 97% when 40 of 200 do.
 

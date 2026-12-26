@@ -22,7 +22,7 @@ Not on this list because nothing stops them, see the README under [What it doesn
 
 - Funding fake buyers from a second wallet. The money check only follows money out of the shop's own account.
 - Funding fake buyers through an exchange, or through three or more accounts in between. The money check can't follow that.
-- Paying fake buyers in some other token, straight or through a preorder's bond. The money check follows the practice dollar.
+- Paying fake buyers in a different money from the one the preorder takes, straight or through a preorder's bond. Each preorder is checked only in its own.
 - On the test network, fakes can use the free practice money and need nothing from the shop at all. With real money there's no free source.
 - A shop skipping the app and giving buyers a minute to answer. The contract allows that; the app won't let anyone buy from a preorder with less than a day.
 - Real buyers lying, or staying silent. One person can hold several places by ordering from several accounts. [What it takes](../docs/fake-buyers.md#when-buyers-lie).

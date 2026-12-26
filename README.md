@@ -16,7 +16,7 @@ The shop gets part of the price to start sewing, never more than half. The rest 
 [![drand](https://img.shields.io/badge/randomness-drand-B93C12)](https://drand.love)
 [![39 attacks, each with a test](https://img.shields.io/badge/attacks-39%2C%20each%20with%20a%20test-B93C12)](attacks)
 
-**[Live app (test network)](https://asknine.vercel.app)** · **[Watch a preorder in 30 seconds](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [39 attacks, and what happens to each](attacks) · [Every transaction](docs/proof.md) · [AGENTS.md](AGENTS.md)
+**[Live app (test network)](https://asknine.vercel.app)** · **[Watch a whole preorder](https://asknine.vercel.app/watch)** · [Try it in 60 seconds](#try-it-in-60-seconds) · [How to run](#how-to-run) · [39 attacks, and what happens to each](attacks) · [Every transaction](docs/proof.md) · [AGENTS.md](AGENTS.md)
 
 <img src="docs/images/home.png" alt="The Ask Nine home page" width="880" />
 
@@ -28,28 +28,29 @@ The shop gets part of the price to start sewing, never more than half. The rest 
 
 A small shop posts a design on Instagram. It can't sew 20 of them without money, and you don't know if it'll send yours. So one side has to take the risk:
 
-- **If you pay first, it might never come.** A Nigerian mother told a newspaper she paid an online seller about ₦2 million for fabrics for her daughter's wedding, and they never came ([Daily Trust, November 2025](https://dailytrust.com/how-nigerians-lose-fortunes-to-online-scams/)). In the same report, a buyer paid a seller in Lagos ₦40,000 over WhatsApp for bags, a gown and more, and was blocked when she asked for her money back.
+- **If you pay first, it might never come.** A Nigerian mother told a newspaper she paid an online seller about ₦2 million for fabrics for her daughter's wedding, and they never came ([Daily Trust, November 2025](https://dailytrust.com/how-nigerians-lose-fortunes-to-online-scams/)).
 - **If you pay on delivery, the shop might sew for nothing.** Konga's chief operating officer says it isn't working in Nigeria: on the day, buyers say their salary hasn't come ([Nairametrics, June 2025](https://nairametrics.com/2025/06/10/pay-on-delivery-hurting-nigerias-e-commerce-growth-stakeholders-warn/)).
 
-**Ask Nine's answer:** everyone pays in full, the shop gets part of it to start, and the buyers decide whether it gets the rest. If nothing comes, buyers get the held part back, or all of it if the shop put down a deposit of its own. **[Watch a shop send nothing](https://asknine.vercel.app/watch?nothing)**: that one had, so every buyer got all $50 back.
+**Ask Nine's answer:** everyone pays in full, the shop gets part of it to start, and the buyers decide whether it gets the rest. If nothing comes, buyers get the held part back, or all of it if the shop put down a deposit of its own. **[Watch a shop send nothing](https://asknine.vercel.app/watch?nothing)**: that one had, so every buyer got all $50 back. [With no deposit](https://asknine.vercel.app/watch?nobond), they get $35.
 
 ## Try it in 60 seconds
 
-No wallet app and no install. The first four are preorders on the live site. We played every buyer: no real shop has used it yet.
+No wallet app and no install. We played every shop and buyer in these: no real shop has used it yet.
 
 | Open this | See this |
 |---|---|
-| **[A preorder in 30 seconds](https://asknine.vercel.app/watch)** | Finished preorders played back from Stellar: it came, nothing came, too close to call, and [40 orders where few reply](https://asknine.vercel.app/watch?few). Each step links to its transaction |
+| **[A whole preorder, in under a minute](https://asknine.vercel.app/watch)** | Five finished ones played back from Stellar, with a link for every step |
+| **[40 orders where few reply](https://asknine.vercel.app/watch?few)** | Only 12 of 40 would ever answer, and one of them lied. The honest shop was still paid |
 | **[A shop that sent nothing](https://asknine.vercel.app/p/195)** | 20 accounts paid $50 each and nine were asked. All nine said no, so everyone got $50 back: the $35 still held, and $15 from a deposit the shop had put down (its bond) |
 | **[The check on who was picked](https://asknine.vercel.app/p/196/draw)** | Your browser fetches the public random number, picks the nine again, opens their answers, which were locked until asking closed, and gets the same result as the contract |
 | **[A shop ordering from itself](https://asknine.vercel.app/p/24)** | A warning before you pay: 3 of 9 orders were paid for with the shop's own money |
 | **[Your own Stellar account](https://asknine.vercel.app/me)** | Tap **Use my fingerprint**. About 20 seconds later you have an account that only your fingerprint or face can sign for. **See it on Stellar** shows the contract |
 
-Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. The switch at the top shows the same preorder on **the shop's phone**. Or [order with Circle's test USDC](https://asknine.vercel.app/p/238): the app gets you some, or you send it from your own wallet.
+Got five minutes? Tap **Try it with practice money** on the [home page](https://asknine.vercel.app) and take a preorder from your order to the result. Or [order with Circle's test USDC](https://asknine.vercel.app/p/249): the app gets you some, or you send it from your own wallet. Shops can [sell in it](https://asknine.vercel.app/sell) too.
 
 ## How it works
 
-1. **The shop gets part of the price up front, to make it,** never more than half. It can put up a bond the same size (a deposit of its own), so a buyer who's refunded loses nothing. The shop chooses, and buyers see which it chose.
+1. **The shop gets part of the price up front, to make it,** never more than half. It can put up a bond the same size (a deposit of its own), so a buyer who's refunded loses nothing. Buyers see which it chose.
 2. **The rest is held in a Stellar contract.** Not the shop, not us: no one can move it outside the rules.
 3. **When the shop says it's delivered, nine buyers are picked at random** with a public random number that doesn't exist until then, and asked one question: did yours come? Answers stay sealed until asking closes, so nobody in a group can see how the others answered.
 4. **Their answers decide who gets the money:**
@@ -66,7 +67,9 @@ Someone who doesn't answer is replaced by another random buyer, for up to eight 
 
 **The jury is the buyers.** Escrow services hold money too, but with most of them a company decides who's right, one dispute at a time. Random juries on other blockchains draw outsiders, who stake a token and weigh evidence. Here the people asked are the ones who paid. Each knows if their own parcel came, so there's no evidence, no arbiter and no dispute to open: whenever a shop says it delivered, the question is asked.
 
-**The catch:** a buyer can gain by saying no, because a refund is worth more to them than the shop being paid. So start with 40 orders or more. An honest shop with 50 is still paid 99% of the time if ten buyers lie and everyone answers. With 20, seven liars are usually enough to stop it. [How many liars it takes](docs/fake-buyers.md#when-buyers-lie).
+**The closest idea is backers voting on a project's money,** as in the [DAICO proposal](https://ethresear.ch/t/explanation-of-daicos/465) (2018), where token holders vote to shut a project down and take back what's left. Here a few buyers picked at random are asked, not whoever turns up. Their answers are sealed, and each can answer from their own parcel.
+
+**The catch:** a buyer can gain by saying no, because a refund is worth more to them than the shop being paid. So start with 40 orders or more. If ten of the 40 lie, an honest shop is still paid 96% of the time when everyone else answers, but only 31% when half of them stay silent. [How many liars it takes](docs/fake-buyers.md#when-buyers-lie).
 
 Two things on Stellar make that hold up:
 
@@ -92,7 +95,7 @@ There's no admin key and no way to upgrade the contract.
 | The live contract has the hash saved in this repo, every transaction we link went through, and the examples ended as we say | `cd app && npm install && npm run check` (under a minute, reads only) |
 | The contracts do what's described | `stellar contract build && cargo test`: 60 tests. One plays 80 made-up preorders and accounts for every dollar |
 | 39 ways to cheat are each covered by a test | `cd app && npm run attacks` (needs Rust). 27 are refused, 6 flagged to buyers, 6 limited some other way. [Each one, and the cheats nothing stops](attacks) |
-| It works when every buyer is a separate account that signs its own order and answer (all ours) | [#231](https://asknine.vercel.app/p/231): 40 accounts. [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |
+| It works when every buyer is a separate account that signs its own order and answer (all ours) | [#231](https://asknine.vercel.app/p/231) and [#246](https://asknine.vercel.app/p/246): 40 accounts each. [#196](https://asknine.vercel.app/p/196) and [#195](https://asknine.vercel.app/p/195): 20 each, [every transaction linked](docs/proof.md). `npm run crowd` plays another |
 | It works in a dollar we didn't make | [#215](https://asknine.vercel.app/p/215): 20 accounts of ours paid $50 each in Circle's test USDC, and the shop was paid. `npm run check testnet 215` works it out again, and `npm run dollars` plays another |
 
 [AGENTS.md](AGENTS.md) has a command for every claim, and what each should print. [evidence](evidence/README.md) is the log of what we tested, what broke and what we fixed.
@@ -101,13 +104,13 @@ There's no admin key and no way to upgrade the contract.
 
 **The shop:** a small clothing label in Lagos that sells on Instagram and WhatsApp. It posts one design, takes 20 to 200 orders, then sews them all. People like the clothes, but strangers won't pay it in full yet. **The buyer** saw the post, wants the piece, and has never bought from that shop.
 
-**Who could pay first:** people who already hold digital dollars, in Lagos or abroad. They can [send USDC from their own wallet](https://asknine.vercel.app/p/238), on testnet today. Naira comes second, and [needs work we haven't done](docs/market.md#what-real-money-needs).
+**Who could pay first:** people who already hold digital dollars, in Lagos or abroad. They can [send USDC from their own wallet](https://asknine.vercel.app/p/249), and shops can choose to be paid in it, on testnet today. Naira [needs work we haven't done](docs/market.md#what-real-money-needs).
 
-**How many to offer:** 40 or more. [We played one](docs/proof.md#40-buyers-and-most-of-them-never-answer) where only 12 of 40 would reply and one of them lied, and the shop was still paid. The minimum is 20, which most of our examples use because it's quicker, but it's the weakest size.
+**How many to offer:** 40 or more. [We played one](docs/proof.md#40-buyers-and-most-of-them-never-answer) where only 12 of 40 would reply and one of them lied, and the shop was still paid. The minimum is 20, the weakest size. Most of our examples use it because it's quicker.
 
-With Ask Nine every order is paid for before the shop cuts the fabric, and buyers can't back out while it sews. If you know each other, half now and half later is simpler. Between strangers, the buyer can lose the first half and the shop may never see the second.
+With Ask Nine every order is paid for before the shop cuts the fabric, and buyers can't back out while it sews. If you know each other, half now, half later is simpler.
 
-**Which shop should pick the bond?** One with some savings and no name yet. It locks $300 to sell 20 pieces at $50, and gets $300 when the 20th person orders, so it has nothing extra for cloth. What it buys is trust. A shop that needs its buyers' money for cloth should pick no bond, and sell to people who know its work.
+**Which shop should pick the bond?** One with some savings and no name yet. It locks $300 to sell 20 pieces at $50, and gets $300 at the 20th order, so nothing extra for cloth. A shop that needs its buyers' money for cloth should pick no bond, and sell to people who know its work.
 
 It doesn't suit one-off tailoring, which never reaches 20 orders of the same thing. [docs/market.md](docs/market.md) has the sources, how it compares with deposits, pay on delivery and escrow, the shop's cash at each step, and how it would earn (about 1.5% of what's released, not built).
 
@@ -132,7 +135,7 @@ Everything runs on Stellar's testnet, with practice money or Circle's test USDC.
 
 **Not there yet:**
 
-- No real shop has used it. The orders on it are ours.
+- No real shop has used it. We played every buyer in the finished examples.
 - Nobody has paid with naira. A Nigerian exchange lists naira to USDC on Stellar and back. We haven't tried it, and it can't send straight to a fingerprint account.
 - A real phone has signed up, listed a preorder, ordered and got notifications. Answering "did yours come?" and adding a photo from one aren't tested yet.
 - Email is built but not switched on.
@@ -142,9 +145,9 @@ Everything runs on Stellar's testnet, with practice money or Circle's test USDC.
 
 - **Without a bond, it doesn't cover the upfront part.** Once enough people order, that money is the shop's.
 - **It doesn't judge quality, or cover one lost parcel.** Buyers are asked if it came, and most have to say it did.
-- **Buyers can lie.** A false "no" can get them money back, all of it if there's a bond, and they keep the clothes. With 20 orders and everyone answering, five can't stop an honest shop being paid, but seven usually do. If half the others stay silent, five are usually enough. One person can order from several accounts, too. [The odds](docs/fake-buyers.md#when-buyers-lie).
-- **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came. If only 3 in 10 reply, a shop that delivered is paid 39% of the time with 20 orders, and 97% with 40. So the app suggests 40, and gives shops a reminder to send.
-- **Somebody has to be watching.** Any browser with the preorder open does each step when it's due, and our server does morning and evening. If only the shop looks, it could open just its fakes' answers and wait for the rest to be dropped. One other person opening the page stops that ([A09](attacks/README.md)).
+- **Buyers can lie.** A false "no" can get them money back, all of it if there's a bond, and they keep the clothes. With 20 orders and everyone answering, seven liars usually stop an honest shop being paid. If half the others stay silent, five do. [The odds](docs/fake-buyers.md#when-buyers-lie).
+- **Silence counts against the shop.** With fewer than seven answers buyers are refunded, bond included, even if everything came. If only 3 in 10 reply, a shop that delivered is paid 39% of the time with 20 orders, and 97% with 40.
+- **Somebody has to be watching.** Any browser with the preorder open does each step when it's due, and our server does morning and evening. If only the shop looks, it could open just its fakes' answers and wait for the rest to be dropped. One other visitor stops that ([A09](attacks/README.md)).
 - **Your fingerprint is the only key to your account.** If your phone doesn't sync its passkeys and you lose it, the account is gone, with any refund in it. Real money needs a second key.
 - **Who was picked is public,** by buyer number and account. The app never shows the shop whose number is whose, but nothing on chain stops a shop that works it out from leaning on them.
 
@@ -178,6 +181,7 @@ Or play whole preorders from the command line, in `app`. Their buyers sign with 
 npm run crowd         # 20 separate accounts, and it came: the shop is paid
 npm run crowd none    # 20 separate accounts, and nothing came: all refunded
 npm run crowd quiet   # 40 separate accounts, and few ever reply
+npm run crowd nobond  # 40 separate accounts, no bond, and nothing came: $35 back each
 npm run play split    # the first nine are split: 12 more are asked
 npm run fakes         # a shop orders from itself, and the check catches it
 npm run dollars       # 20 separate accounts, paid in Circle's test USDC
