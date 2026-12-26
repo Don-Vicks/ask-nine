@@ -15,7 +15,7 @@ import { ShopMoney } from "../trail";
 import { Button, day, Oops, quietLink, Screen, useNow, useTop, when } from "../ui";
 import { CallOff } from "./calling-off";
 import { EditListing, fixed } from "./editing";
-import { NextSteps, ShopBell } from "./shared";
+import { Money, NextSteps, ShopBell } from "./shared";
 
 export function Selling({ p, me, practice }: { p: Preorder; me: Person; practice: boolean }) {
   // Trying it from the buyer's side, there's a switch for this at the top.
@@ -28,6 +28,7 @@ export function Selling({ p, me, practice }: { p: Preorder; me: Person; practice
   const { known, failed } = useSizes(p.id);
   const more = t.minimum - p.orders;
   const places = t.places - p.orders;
+  const ifNot = `If not, buyers get all their money back${t.bond > 0n ? ", and you get your bond back" : ""}.`;
   useTop(view);
   const missing = [
     !listing?.photo && !fixed(p, listing) && "a photo",
@@ -79,9 +80,9 @@ export function Selling({ p, me, practice }: { p: Preorder; me: Person; practice
       </h1>
       <p>
         {!p.orders
-          ? `Send the link to your buyers. ${t.minimum} orders by ${day(t.order_by)} and it goes ahead. If not, buyers get all their money back.`
+          ? `Send the link to your buyers. ${t.minimum} orders by ${day(t.order_by)} and it goes ahead. ${ifNot}`
           : more > 0
-          ? `${more} more by ${day(t.order_by)} and it goes ahead. If not, buyers get all their money back.`
+          ? `${more} more by ${day(t.order_by)} and it goes ahead. ${ifNot}`
           : `It’s going ahead. ${places} ${places === 1 ? "place" : "places"} left.`}
       </p>
       <Board p={p} />
@@ -101,9 +102,10 @@ export function Selling({ p, me, practice }: { p: Preorder; me: Person; practice
         <p>
           {t.upfront > 0n && `You have ${dollars(t.upfront * BigInt(p.orders))} to start making them. `}
           You can say they’re delivered once every place is taken, or after orders close: {when(t.order_by)}.
-          {store && !practice && " You’ll get the addresses when orders close."}
+          {store && !practice && " You’ll get the addresses within an hour of orders closing."}
         </p>
       )}
+      <Money p={p} />
       {!practice && <ShopBell p={p} me={me} />}
       {store && !practice && known && !failed && missing.length > 0 && (
         <p>

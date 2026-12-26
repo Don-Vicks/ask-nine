@@ -31,6 +31,7 @@ export function SellerScreen({ p, me }: { p: Preorder; me: Person }) {
   const orders = (store || practice) && (
     <>
       {parcels.problem && <Oops>{parcels.problem}</Oops>}
+      {parcels.notYet && <p role="status">{parcels.notYet}</p>}
       <button type="button" className={quietLink} disabled={parcels.busy} onClick={async () => setLooking(await parcels.load())}>
         {parcels.busy ? "One moment…" : "See who ordered"}
       </button>

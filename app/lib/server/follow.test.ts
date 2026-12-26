@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { ContractError } from "../chain.ts";
 import { timeOf } from "../drand.ts";
 import { DOLLAR, type Preorder } from "../market.ts";
 import { forBuyers, forShop } from "../notices.ts";
@@ -168,8 +169,78 @@ test("the shop hears about each stage once, from the first order to the end", as
   assert.deepEqual(await heard({}, START + 9 * 86_400), ["Your Rain jacket is due by Mon 25 Jan, 09:00"]);
   assert.deepEqual(await heard({}, START + 10 * 86_400 + 5), ["Has everyone got their Rain jacket?"]);
   assert.deepEqual(await heard({ status: "Asking", batches: 1, asked: [2], closes: BigInt(START + 12 * 86_400) }), []);
-  assert.deepEqual(await heard({ batches: 2 }), ["It’s close, so more buyers are being asked"]);
+  assert.deepEqual(await heard({ batches: 2, split: true }), ["It’s close, so more buyers are being asked"]);
   assert.deepEqual(await heard({ status: "Paid", yes: 8, no: 1 }), ["You’ve been paid $735"]);
+});
+
+test("the shop isn't told to see where to send them until its list has opened", async () => {
+  const { p, time, shelf, rung, run } = await setUp();
+  p.terms.order_by = BigInt(START + 86_400);
+  p.terms.deliver_by = BigInt(START + 10 * 86_400);
+  const heard = async (now: number) => {
+    rung.length = 0;
+    time.now = now;
+    await run();
+    await run();
+    return rung.map((r) => [r.title, r.body.split(".")[0]]);
+  };
+  // Every place has sold, and 17 of the 20 haven't given an address.
+  await shelf.saveBell(p, SELLER, { endpoint: "the shop" });
+  assert.deepEqual(await heard(START), [["Orders have closed: 20 to make", "You’ll get the addresses within the hour"]]);
+  assert.deepEqual(await heard(START + 3599), []);
+  const ready = ["Orders have closed: 20 to make", "See who to send your Rain jacket to"];
+  assert.deepEqual(await heard(START + 3600), [ready]);
+
+  // Turning notifications on while it's waiting doesn't miss that, and with every address in there's no wait.
+  const other = await setUp();
+  Object.assign(other.p.terms, { order_by: p.terms.order_by, deliver_by: p.terms.deliver_by });
+  await alreadyKnows(other.shelf, other.p, SELLER, START);
+  await other.shelf.saveBell(other.p, SELLER, { endpoint: "the shop" });
+  await other.run();
+  assert.equal(other.rung.length, 0);
+  for (let n = 4; n <= 20; n++) await other.shelf.saveDelivery(other.p, `BUYER${n}`, { name: `Buyer ${n}`, address: "1 Sample Street" });
+  await other.run();
+  assert.deepEqual(other.rung.map((r) => [r.title, r.body.split(".")[0]]), [ready]);
+});
+
+test("the regular check counts the ones it couldn't move on, and not ones somebody else did", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  t.mock.method(console, "error", () => {});
+  const { p: one } = await setUp();
+  const all = new Map<bigint, Preorder>();
+  for (let id = 1n; id <= 4n; id++) all.set(id, { ...one, id, status: "Asking", batches: 1, asked: [1], closes: BigInt(START - 60) });
+  const { server, now, wait } = crowd(all);
+  const look = server.market.preorder;
+  server.market.preorder = async (id) => (id === 4n ? Promise.reject(new Error("busy")) : look(id));
+  server.market.moveOn = async (p) => {
+    if (p.id === 1n) throw new Error("no money for fees");
+    all.set(p.id, { ...p, status: "Paid" });
+    // Somebody's browser counted this one a moment before.
+    if (p.id === 2n) throw new Error("too late");
+    return "counted";
+  };
+  assert.deepEqual(await followAll(server, [1n, 2n, 3n, 4n], START + 180, { now, wait }), { looked: 4, failed: 2 });
+});
+
+test("one that somebody else calls off first still gets its refunds sent", async () => {
+  const { p, server, run } = await setUp({ orders: 5 });
+  p.terms = { ...p.terms, order_by: BigInt(START - 10) };
+  server.shelf.turn = (act) => act();
+  let sent = 0;
+  server.market.moveOn = async () => {
+    p.status = "Refunded";
+    throw new ContractError(5, "It’s already over.");
+  };
+  server.market.refundNext = async () => (sent++ ? 0 : 5);
+  assert.equal(await run(), true);
+  assert.equal(sent, 2);
+});
+
+test("a step that never got its turn counts as not taken", async () => {
+  const { p, server, run } = await setUp({ orders: 5 });
+  p.terms = { ...p.terms, order_by: BigInt(START - 10) };
+  server.shelf.turn = async () => null;
+  assert.equal(await run(), false);
 });
 
 test("an order that Stellar is slow to show is waited for, but not for long", async () => {
@@ -513,7 +584,7 @@ test("the regular check doesn't sit waiting for draws while others are due, and 
     all.set(p.id, { ...p, ...next });
     return "counted";
   };
-  assert.equal(await followAll(server, [...all.keys()], START + 180, { now, wait }), 11);
+  assert.deepEqual(await followAll(server, [...all.keys()], START + 180, { now, wait }), { looked: 11, failed: 0 });
   assert.deepEqual(moves.slice(0, 11).map((m) => m.id), Array.from({ length: 11 }, (_, i) => BigInt(i + 1)));
   assert.ok(moves.slice(0, 11).every((m) => m.at === START));
   // All ten draws were still done, once they were due.

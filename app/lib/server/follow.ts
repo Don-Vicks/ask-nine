@@ -95,11 +95,12 @@ export async function worthALook({ market }: { market: Pick<Market, "preorder"> 
 /**
  * Follows all of these, a few at a time, in the order they're given. One that has to wait, for its
  * draw or because Stellar said no, lets others have a go. It keeps its place, so it's next once it's
- * done waiting: it may not get another check. Says how many it got to.
+ * done waiting: it may not get another check. Says how many it got to, and how many of those had a step
+ * due that it couldn't take.
  */
 export async function followAll(server: Server, ids: bigint[], until: number, { now = clock, wait = pause, atOnce = 5 } = {}) {
   const line = new Map<number, () => void>();
-  let [busy, looked] = [0, 0];
+  let [busy, looked, failed] = [0, 0, 0];
   const start = async (place: number) => {
     if (busy < atOnce) busy += 1;
     else await new Promise<void>((go) => line.set(place, go));
@@ -121,20 +122,22 @@ export async function followAll(server: Server, ids: bigint[], until: number, { 
       try {
         if (now() >= until) return;
         looked += 1;
-        await follow(server, id, until, { now, wait: step });
+        if (!(await follow(server, id, until, { now, wait: step }))) failed += 1;
       } catch (e) {
+        failed += 1;
         console.error(`Following ${id} stopped: ${(e as Error).name}`);
       } finally {
         stop();
       }
     }),
   );
-  return looked;
+  return { looked, failed };
 }
 
 /**
  * Follows one preorder until nothing's due soon, or `until` comes. `orders` is how many
  * there should be by now: parts of Stellar can be a few seconds behind what someone's just done.
+ * False if a step was due and it had to stop without taking it.
  */
 export async function follow(
   server: Server,
@@ -148,9 +151,10 @@ export async function follow(
     if (!p || p.orders >= orders) break;
     await wait(1.5);
   }
-  for (let misses = 0; misses < MISSES && now() < until; ) {
+  let [misses, refused] = [0, false];
+  while (misses < MISSES && now() < until) {
     const p = await market.preorder(id);
-    if (!p) return;
+    if (!p) return true;
     let moved: string | number | null = null;
     try {
       if (p.status === "Paid" || p.status === "Refunded") {
@@ -158,20 +162,30 @@ export async function follow(
         const send = p.status === "Refunded" ? () => market.refundNext(p) : () => market.sendOwed(p, [seller]);
         const due = p.orders && (p.status === "Refunded" || (await market.owed(token, seller)) > 0n);
         const left = due ? await shelf.turn(send) : 0;
-        if (left === null) return;
+        // Another copy of this server is busy sending things.
+        if (left === null) return true;
         if (!left) {
           await ringAll(server, p, now());
           if (await tell(server, p, now())) await shelf.finish(id, now());
-          return;
+          return true;
         }
         moved = left;
       } else {
+        // An hour after the last place sells, the shop can see where to send them. That needs a start.
+        if (p.status === "Open") await shelf.closedAt(p, now());
         await Promise.all([tell(server, p, now()), ringAll(server, p, now())]);
         // There's one turn for the whole site, so it's only taken when there's something to do.
         // Someone's browser may have moved it on while this waited for it.
-        if (isDue(p, now())) moved = await shelf.turn(async () => market.moveOn((await market.preorder(id)) ?? p, Math.floor(now())));
+        if (isDue(p, now())) {
+          const turn = await shelf.turn(async () => ({ did: await market.moveOn((await market.preorder(id)) ?? p, Math.floor(now())) }));
+          // Another copy of this server kept the turn all that time.
+          if (!turn) return false;
+          moved = turn.did;
+        }
       }
+      refused = false;
     } catch (e) {
+      refused = true;
       // Usually somebody's browser got there first. Look again.
       console.warn(`Preorder ${id} didn’t move on: ${e instanceof ContractError ? `the contract said ${e.code}` : (e as Error).name}`);
     }
@@ -180,11 +194,13 @@ export async function follow(
       continue;
     }
     const due = { Drawing: timeOf(Number(p.round)), Asking: Number(p.closes) }[p.status as string];
-    const left = due === undefined ? Infinity : due - now();
-    if (left > WORTH_WAITING || now() + left > until) return;
+    // If one that was due got refused, someone else may have moved it on. It's worth another look.
+    const left = due === undefined ? (refused ? 0 : Infinity) : due - now();
+    if (left > WORTH_WAITING || now() + left > until) return !refused;
     misses += 1;
     await wait(Math.max(left + 1, PAUSE));
   }
+  return !refused && misses < MISSES;
 }
 
 /**
@@ -227,9 +243,26 @@ export async function tapEach(server: Bells, p: Preorder, who: string[], due: Du
   if (failed) console.warn(`${failed} notifications for preorder ${p.id} didn’t go`);
 }
 
+/**
+ * What the shop should hear now. "See who to send them to" waits until its list has opened. Until then
+ * it's only told that orders have closed.
+ */
+async function shopHears(shelf: Shelf, p: Preorder, now: number, spoke?: number): Promise<Due | null> {
+  const due = forShop(p, now, spoke);
+  if (due?.once !== "shop:closed" || now >= ((await shelf.opensAt(p, now)) ?? Infinity)) return due;
+  return { once: "shop:closing", write: (zone) => ({ ...due.write(zone), body: "You’ll get the addresses within the hour." }) };
+}
+
+/** Tells the shop what it hasn't heard. */
+export async function ringShop(server: Bells, p: Preorder, now: number) {
+  const [last] = p.status === "Open" ? await server.shelf.news(p.id) : [];
+  const due = await shopHears(server.shelf, p, now, last && Math.floor(last.at / 1000));
+  if (due) await tapEach(server, p, [SELLER], due, now);
+}
+
 /** Someone who's just turned notifications on is looking at the page, so they know this much. */
 export async function alreadyKnows(shelf: Shelf, p: Preorder, who: string, now: number) {
-  const due = who === SELLER ? forShop(p, now) : forBuyers(p, now);
+  const due = who === SELLER ? await shopHears(shelf, p, now) : forBuyers(p, now);
   if (due) await shelf.claimSend(p, `rang:${due.once}:${who}`);
 }
 
@@ -239,9 +272,8 @@ async function ringAll(server: Server, p: Preorder, now: number) {
   try {
     const bells = await shelf.bells(p.id);
     if (!bells.size) return;
-    const [last] = p.status === "Open" ? await shelf.news(p.id) : [];
-    const [shop, buyers] = [forShop(p, now, last && Math.floor(last.at / 1000)), forBuyers(p, now)];
-    if (shop) await tapEach(server, p, [SELLER], shop, now);
+    await ringShop(server, p, now);
+    const buyers = forBuyers(p, now);
     if (buyers) await tapEach(server, p, [...bells.keys()].filter((who) => who !== SELLER), buyers, now);
     if (p.status !== "Asking" || now >= Number(p.closes)) return;
     const batch = await market.batch(p.id, p.batches);

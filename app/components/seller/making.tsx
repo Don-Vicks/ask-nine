@@ -2,7 +2,7 @@
 
 // Orders have closed. They make them, send them, and say when everyone has theirs.
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Person } from "@/lib/chain";
 import { market, onlyHere, sorry } from "@/lib/live";
 import { dollars, type Preorder, secondAsk } from "@/lib/market";
@@ -16,7 +16,7 @@ import { Arrived, CuttingList, ToSend } from "../to-send";
 import { Button, day, Note, Oops, quietLink, Row, Screen, useNow, useTop, when } from "../ui";
 import { CallOff } from "./calling-off";
 import { EditListing } from "./editing";
-import { NextSteps, type Parcels, ShopBell } from "./shared";
+import { Money, NextSteps, type Parcels, ShopBell } from "./shared";
 
 export function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; practice: boolean; parcels: Parcels }) {
   const client = useQueryClient();
@@ -41,10 +41,19 @@ export function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; 
   const noAddress = list ? p.orders - list.length : 0;
   const unsent = list && !practice ? toGo : 0;
   const lists = store || practice;
-  // Orders have closed by now, so the shop can see its list, if that takes no fingerprint.
+  // Orders have closed, so the shop's list may be open. Only if looking takes no fingerprint.
   useEffect(() => {
     if (store && !practice && !list && saidWho(me)) void parcels.load();
   }, [store, practice, me.address]);
+  // Addresses that were still on their way will be there soon.
+  const { notYet } = parcels;
+  const look = useRef(parcels.load);
+  look.current = parcels.load;
+  useEffect(() => {
+    if (!notYet) return;
+    const timer = setInterval(() => saidWho(me) && void look.current(true), 60_000);
+    return () => clearInterval(timer);
+  }, [!!notYet, me.address]);
   const all = dollars(each * BigInt(p.orders));
 
   async function ask() {
@@ -106,6 +115,7 @@ export function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; 
             <b>In between:</b> {secondAsk(p.orders)} more are asked
           </p>
         </Note>
+        <Money p={p} />
         {practice && <PickEnding p={p} />}
       </Screen>
     );
@@ -136,6 +146,7 @@ export function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; 
       actions={
         <>
           {parcels.problem && <Oops>{parcels.problem}</Oops>}
+          {notYet && <p role="status">{notYet}</p>}
           {lists && (toTick > 0 || noAddress > 0 ? delivered("line") : toSend("line"))}
           {lists && (
             <button type="button" className={quietLink} onClick={() => setView("news")} disabled={busy}>
@@ -182,6 +193,7 @@ export function Making({ p, me, practice, parcels }: { p: Preorder; me: Person; 
           />
         )}
       </dl>
+      <Money p={p} />
       {!practice && <ShopBell p={p} me={me} />}
       <News p={p} />
       <NextSteps

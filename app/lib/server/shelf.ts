@@ -1,7 +1,7 @@
 // What's kept about each preorder, and for how long. All of it belongs to one
 // preorder contract, so a new contract starts with nothing.
 import { createHash } from "node:crypto";
-import type { Preorder } from "../market.ts";
+import { type Preorder, taking } from "../market.ts";
 import type { Delivery, Listing, News, Parcels } from "../shop.ts";
 import { USED_SECS } from "./proof.ts";
 import type { Reach } from "./push.ts";
@@ -13,6 +13,11 @@ const DAY = 86_400;
 const KEEP_AFTER_END = 30 * DAY;
 /** In case nobody sees it end, they go this long after the last day it could be delivered. */
 const KEEP_AFTER_DELIVERY = 90 * DAY;
+
+/** Buyers pay first, and their address follows. The shop's list waits this long for any that haven't. */
+const LATE_ADDRESSES = 3600;
+/** Parts of Stellar can be behind, so an order made in the last seconds may not show yet. */
+const LAST_ORDERS = 60;
 
 const MOST_NEWS = 20;
 export const MOST_NEWS_PHOTOS = 5;
@@ -132,6 +137,29 @@ export class Shelf {
     const locked = await this.store.getIn(this.#at("people", id), buyer);
     return locked && this.#unlock<Delivery>(id, buyer, locked);
   }
+  /**
+   * When orders closed, as a unix time. Only we can say when the last place sold: this keeps the moment
+   * the server first saw that it had.
+   */
+  async closedAt(p: Preorder, now: number) {
+    const end = Number(p.terms.order_by);
+    if (p.orders < p.terms.places) return end;
+    const at = this.#at("closed", p.id);
+    await this.store.claimIn(at, "at", String(Math.floor(now)), gone(p));
+    return Math.min(end, Number(await this.store.getIn(at, "at")));
+  }
+  /**
+   * When the shop can open its list, as a unix time, or null while people can still order: once every
+   * order has an address, or an hour after orders closed. Anyone can see on Stellar who ordered last. If
+   * the list opened before their address came, whoever turned up on it next would be them.
+   */
+  async opensAt(p: Preorder, now: number) {
+    if (taking(p, now)) return null;
+    const closed = await this.closedAt(p, now);
+    const { buyers } = await this.people(p.id);
+    if (buyers.size < p.orders) return closed + LATE_ADDRESSES;
+    return p.orders < p.terms.places ? closed + LAST_ORDERS : closed;
+  }
   /** The shop's list, in name order, with nothing that says which account or place is whose. */
   async parcels(id: bigint): Promise<Parcels> {
     const [{ buyers }, sent, arrived] = await Promise.all([
@@ -148,7 +176,7 @@ export class Shelf {
         late: !!sent[buyer] && arrived[buyer] === "no",
       }))
       .sort((a, b) => a.name.localeCompare(b.name) || a.address.localeCompare(b.address) || a.ref.localeCompare(b.ref));
-    // From the answers alone. If it moved with the ticks, a shop could find out whose is whose.
+    // Only a total, and never whose account. A shop that ticks one parcel and sees it move knows that person said yes.
     return { parcels, here: Object.values(arrived).filter((said) => said === "yes").length };
   }
   /** Gives back the buyers it was about, for the server's own use. */
@@ -258,6 +286,17 @@ export class Shelf {
     const at = this.#at("fee-account");
     await this.store.claim(at, this.secrets.lock(fresh, at));
     return this.secrets.unlock<string>((await this.store.get(at))!, at);
+  }
+  /**
+   * Uses `fresh` instead of `old` from now on, in the fee account's own turn. If two checks find it's
+   * running out at once, the first one's is kept. Says whether there's a new one, or null if it stayed busy.
+   */
+  swapFeeAccount(old: string, fresh: string) {
+    const at = this.#at("fee-account");
+    return this.turn(async () => {
+      if ((await this.feeAccount(fresh)) === old) await this.store.set(at, this.secrets.lock(fresh, at));
+      return true;
+    });
   }
   /**
    * The fee account can only do one thing at a time, wherever this is running.

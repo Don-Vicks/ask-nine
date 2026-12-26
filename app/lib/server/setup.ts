@@ -48,16 +48,34 @@ let looking: Market | null = null;
 /** For looking things up. Its fee account is never opened. */
 export const market = () => (looking ??= new Market(new Chain(network, Keypair.random().secret())));
 
-let moving: Promise<Market> | null = null;
+let moving: { secret: string; market: Market } | null = null;
+/** Looks up which account it is each time: the regular check may have swapped it, from another copy of this server. */
+async function payer() {
+  const secret = await shelf().feeAccount(Keypair.random().secret());
+  if (moving?.secret !== secret) moving = { secret, market: new Market(new Chain(network, secret)) };
+  return moving;
+}
 /** For moving preorders on. Pays the fees from an account of its own. */
-export const mover = () =>
-  (moving ??= shelf()
-    .feeAccount(Keypair.random().secret())
-    .then((secret) => new Market(new Chain(network, secret)))
-    .catch((e) => {
-      moving = null;
-      throw e;
-    }));
+export const mover = async () => (await payer()).market;
+
+/** An account starts with 10,000 test XLM, and all the fees of a preorder come to about 5. */
+const LOW_XLM = 1000n;
+const XLM = 10_000_000n;
+
+/**
+ * Swaps the account that pays the fees for a new one with money in it, if it's running out. With an empty
+ * one, every step would fail.
+ */
+export async function checkFees() {
+  const { secret, market } = await payer();
+  const left = await market.chain.lumens();
+  if (left >= LOW_XLM * XLM) return;
+  console.error(`The fee account is down to ${left / XLM} XLM. Swapping it for a new one.`);
+  const fresh = Keypair.random().secret();
+  // Asking what it has also gets it its money, before anything depends on it.
+  if ((await new Chain(network, fresh).lumens()) < LOW_XLM * XLM) throw new Error("The new fee account got no money.");
+  if (!(await shelf().swapFeeAccount(secret, fresh))) throw new Error("The fee account stayed busy, so it wasn’t swapped.");
+}
 
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 

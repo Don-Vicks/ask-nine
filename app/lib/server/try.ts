@@ -1,5 +1,5 @@
 // Tries the running server from outside, with real accounts and a real preorder
-// on the test network. Start the site first. Takes about six minutes.
+// on the test network: 20 buyers, each with an address. Start the site first. Takes about ten minutes.
 //
 //   node --experimental-strip-types lib/server/try.ts http://localhost:3000
 import assert from "node:assert/strict";
@@ -16,7 +16,8 @@ import { proofOf } from "./proof.ts";
 
 const SITE = process.argv[2] ?? "http://localhost:3000";
 const network: Network = JSON.parse(readFileSync(new URL("../network.json", import.meta.url), "utf8"));
-const market = new Market(new Chain(network, Keypair.random().secret()));
+const connect = () => new Market(new Chain(network, Keypair.random().secret()));
+const market = connect();
 const now = () => Math.floor(Date.now() / 1000);
 const pause = (secs: number) => new Promise((r) => setTimeout(r, secs * 1000));
 const ok = (what: string) => console.log(`ok  ${what}`);
@@ -32,6 +33,14 @@ Object.assign(globalThis, {
 });
 const realFetch = globalThis.fetch;
 globalThis.fetch = (to, init) => realFetch(typeof to === "string" && to.startsWith("/") ? SITE + to : to, init);
+
+/** Runs a job for each item, a few at a time. */
+async function each<T>(items: T[], job: (item: T) => Promise<unknown>) {
+  const left = [...items];
+  await Promise.all(Array.from({ length: 5 }, async () => {
+    for (let item = left.shift(); item !== undefined; item = left.shift()) await job(item);
+  }));
+}
 
 const refused = async (what: string, status: number, act: Promise<unknown>) => {
   const e = await act.then(
@@ -80,7 +89,7 @@ const { id } = await market.create(seller, {
   order_by: BigInt(now() + 3600),
   deliver_by: BigInt(now() + 7200),
   grace: 3600n,
-  answer_secs: 60n,
+  answer_secs: 180n,
 });
 ok(`preorder ${id} is open`);
 
@@ -139,11 +148,27 @@ await refused("the shop asking for addresses too early", 409, shop.getDeliveries
 await market.order(id, second, 50n * DOLLAR);
 await shop.saveDelivery(second, id, { ...ADDRESS, name: "Ann Sample" });
 
-for (let p = (await market.preorder(id))!; p.orders < 20; p = (await market.preorder(id))!) await market.fill(p);
+const buyers = new Map<number, { at: Market; person: Person }>();
+for (const person of [buyer, second]) buyers.set((await market.placeOf(id, person.address))!, { at: market, person });
+await each(Array.from({ length: 18 }, (_, i) => i), async () => {
+  const at = connect();
+  const person = await at.chain.openAccount(newBrowserKey());
+  await at.money(person.address, 50n * DOLLAR);
+  buyers.set((await at.order(id, person, 50n * DOLLAR)).place, { at, person });
+});
+ok("all 20 places are sold");
+const [last, ...others] = [...buyers].filter(([, { person }]) => person !== buyer && person !== second).sort(([a], [b]) => b - a);
+const save = ([place, { person }]: typeof last) => shop.saveDelivery(person, id, { ...ADDRESS, name: `Kim Sample ${place}` });
+await each(others, save);
+await refused("the shop asking for addresses while the last buyer’s is on its way", 409, shop.getDeliveries(seller, id));
+await save(last);
 const list = (await shop.getDeliveries(seller, id)).parcels;
-assert.deepEqual(list.map(({ ref: _, ...rest }) => rest), [{ ...ADDRESS, name: "Ann Sample", sent: null, late: false }, { ...ADDRESS, sent: null, late: false }]);
+// By name: Ann, then the 18 Kims, then Zed.
+const zed = list[19];
+assert.deepEqual([list[0], zed].map(({ ref: _, ...rest }) => rest), [{ ...ADDRESS, name: "Ann Sample", sent: null, late: false }, { ...ADDRESS, sent: null, late: false }]);
 const all = JSON.stringify(list);
-assert.ok(![buyer, second].some((b) => all.includes(b.address)));
+assert.ok(![...buyers.values()].some(({ person }) => all.includes(person.address)));
+const named = (parcels: shop.Parcel[], which: "late" | "sent") => parcels.filter((d) => d[which]).map((d) => d.name);
 ok("it's going ahead, and the shop gets the addresses in name order and nothing else");
 await refused("changing size once orders have closed", 409, shop.saveDelivery(buyer, id, { ...ADDRESS, size: "L" }));
 await refused("a buyer asking for everyone's", 403, shop.getDeliveries(buyer, id));
@@ -155,24 +180,24 @@ for (const token of ["", "made.up.token", `${seller.address}.9999999999.${"A".re
 ok("a made-up token is refused");
 
 // Sending them out
-await refused("a buyer ticking parcels off", 403, shop.markSent(buyer, id, [list[1].ref], true));
-await shop.markSent(seller, id, [list[1].ref], true);
+await refused("a buyer ticking parcels off", 403, shop.markSent(buyer, id, [zed.ref], true));
+await shop.markSent(seller, id, [zed.ref], true);
 await refused("a buyer saying it came before it was sent", 409, shop.sayArrived(second, id, true));
 await refused("a stranger saying it came", 403, shop.sayArrived(stranger, id, true));
 await shop.sayArrived(buyer, id, false);
-assert.deepEqual((await shop.getDeliveries(seller, id)).parcels.map((d) => d.late), [false, true]);
+assert.deepEqual(named((await shop.getDeliveries(seller, id)).parcels, "late"), [ADDRESS.name]);
 await shop.sayArrived(buyer, id, true);
 const after = await shop.getDeliveries(seller, id);
-assert.deepEqual([after.here, after.parcels.map((d) => d.late)], [1, [false, false]]);
+assert.deepEqual([after.here, named(after.parcels, "late")], [1, []]);
 assert.ok(!JSON.stringify(after.parcels).includes("arrived"));
 assert.equal((await shop.myDelivery(buyer, id))!.arrived, true);
 assert.equal((await shop.getLatest(id)).sent, 1);
 ok("a buyer can say it hasn’t come, and the shop only counts the ones that have");
-assert.deepEqual((await shop.getDeliveries(seller, id)).parcels.map((d) => !!d.sent), [false, true]);
+assert.deepEqual(named((await shop.getDeliveries(seller, id)).parcels, "sent"), [ADDRESS.name]);
 assert.ok((await shop.myDelivery(buyer, id))!.sent);
 assert.equal((await shop.myDelivery(second, id))!.sent, null);
 ok("the shop ticks one off as sent, and only that buyer is told");
-await shop.markSent(seller, id, [list[1].ref], false);
+await shop.markSent(seller, id, [zed.ref], false);
 assert.equal((await shop.myDelivery(buyer, id))!.sent, null);
 
 await refused("a buyer posting as the shop", 403, shop.postNews(buyer, id, "Hello"));
@@ -187,11 +212,11 @@ assert.equal((await fetch(shop.newsPhotoUrl(id, news[1]))).status, 404);
 ok("the shop's updates are there for everyone, newest first");
 
 // Moving on, with nobody's page open
-await shop.markSent(seller, id, [list[1].ref], true);
+await shop.markSent(seller, id, [zed.ref], true);
 await shop.sayArrived(buyer, id, false);
 await market.delivered(id, seller);
 const asked = await shop.getDeliveries(seller, id);
-assert.deepEqual([asked.here, asked.parcels.map((d) => d.late)], [0, [false, false]]);
+assert.deepEqual([asked.here, named(asked.parcels, "late")], [0, []]);
 ok("once buyers are being asked, the shop can't see who said theirs hadn't come");
 await shop.nudge(id);
 await refused("an update once buyers are being asked", 409, shop.postNews(seller, id, "Say yes"));
@@ -207,11 +232,7 @@ const until = async (done: (status: string) => boolean) => {
 };
 const asking = await until((s) => s === "Asking");
 ok("one nudge, and the server stayed for the draw");
-const places = await Promise.all([buyer, second].map((b) => market.placeOf(id, b.address)));
-for (const [i, b] of [buyer, second].entries()) {
-  if (asking.asked.includes(places[i]!)) await market.reply(asking, b, places[i]!, true);
-}
-await market.practiceReplies(asking, 1, [buyer.address, second.address]);
+await each(asking.asked, (place) => buyers.get(place)!.at.reply(asking, buyers.get(place)!.person, place, true));
 await pause(Math.max(0, Number(asking.closes) - now() + 1));
 await shop.nudge(id);
 assert.equal((await until((s) => s !== "Asking")).status, "Paid");

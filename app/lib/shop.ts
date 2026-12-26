@@ -186,7 +186,10 @@ async function address(key: string) {
 export const saidYes = (me: Person) => "Notification" in window && Notification.permission === "granted" && saidWho(me);
 /** Whether our server can be asked things without another fingerprint. */
 export const saidWho = (me: Person) => !!kept(me);
-/** Seller only. In name order, never by place number, so nobody learns who was picked. */
+/**
+ * Seller only. In name order, never by place number, so nobody learns who was picked. It opens once every
+ * buyer has given an address, or an hour after orders close. Before that it's refused, with how long is left.
+ */
 export const getDeliveries = (me: Person, id: bigint) => as<Parcels>(me, `/preorders/${id}/deliveries`);
 export const markSent = (me: Person, id: bigint, refs: string[], sent: boolean) =>
   as<{ ok: true }>(me, `/preorders/${id}/deliveries`, "PUT", { refs, sent });

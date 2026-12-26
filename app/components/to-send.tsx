@@ -1,6 +1,6 @@
 "use client";
 
-// Who gets what: the shop's list once orders have closed. It goes by name and
+// Who gets what: the shop's list, once orders have closed and it has opened. It goes by name and
 // never by place number, so it can't show the shop who was picked to answer.
 import { useState } from "react";
 import { contactLink, readNumber } from "@/lib/contact";
@@ -86,7 +86,7 @@ export function ToSend({
       <h1 className="text-[32px]">
         {!open ? "Who ordered" : waiting.length === list.length ? "Who to send them to" : `${list.length - waiting.length} of ${p.orders} sent`}
       </h1>
-      {practice && <p>These are made-up buyers. Yours would be here once orders close.</p>}
+      {practice && <p>These are made-up buyers. Yours would be here within about an hour of orders closing.</p>}
       <Arrived p={p} list={list} here={here} />
       {missing > 0 && open && (
         <Note>

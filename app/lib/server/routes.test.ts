@@ -10,7 +10,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { StrKey } from "@stellar/stellar-sdk";
 import { newBrowserKey, sign } from "../account.ts";
 import { toHex } from "../bytes.ts";
-import type { Preorder } from "../market.ts";
+import { Chain } from "../chain.ts";
+import { Market, type Preorder } from "../market.ts";
 import network from "../network.json" with { type: "json" };
 import { proofOf } from "./proof.ts";
 
@@ -91,8 +92,15 @@ const stellar = {
   owed: async () => 0n,
   sendOwed: async () => 0,
 };
-Object.assign(setup.market(), stellar);
-Object.assign(await setup.mover(), stellar);
+Object.assign(Market.prototype, stellar);
+/** What each account that pays fees has, in XLM. A new one is given 10,000. */
+const purses = new Map<string, number>();
+let handingOut = true;
+Chain.prototype.lumens = async function (this: Chain) {
+  if (!purses.has(this.payer) && !handingOut) throw new Error("The test network isn’t handing out accounts right now.");
+  if (!purses.has(this.payer)) purses.set(this.payer, 10_000);
+  return BigInt(purses.get(this.payer)!) * 10_000_000n;
+};
 
 const REACH = {
   endpoint: "https://fcm.googleapis.com/fcm/send/ada",
@@ -130,11 +138,20 @@ const PRIVATE: { name: string; handle: Handler; body?: unknown; who: "shop" | "b
   { name: "asking for notifications", handle: bell.PUT, body: REACH, who: "either" },
 ];
 
+/** Everyone who ordered gives an address, except `but`. */
+async function everyone(p: Preorder, but: string[] = []) {
+  for (const [i, buyer] of PLACES.slice(0, p.orders).entries()) {
+    if (!but.includes(buyer)) await setup.shelf().saveDelivery(p, buyer, buyer === ADA ? TO : { name: `Buyer ${i + 1}`, address: "1 Sample Street" });
+  }
+}
+
 const kept = () => readdirSync(join(folder, ".data")).filter((name) => !name.includes("count")).sort();
 beforeEach(() => {
   rmSync(join(folder, ".data"), { recursive: true, force: true });
   all.clear();
   rung.length = moved.length = 0;
+  purses.clear();
+  handingOut = true;
   make(1n);
 });
 
@@ -167,7 +184,7 @@ test("every private route refuses no token, and made-up, changed, expired and si
 
 test("every private route refuses the wrong person, and takes the right one", async () => {
   const shelf = setup.shelf();
-  await shelf.saveDelivery(all.get(1n)!, ADA, TO);
+  await everyone(all.get(1n)!);
   const before = kept();
   for (const { name, handle, body, who } of PRIVATE) {
     const wrong = { shop: [ADA, STRANGER], buyer: [SHOP, STRANGER], either: [STRANGER] }[who];
@@ -225,8 +242,86 @@ test("the shop's parcel list never says which place or account is whose", async 
   }
 });
 
+const HOUR = 3600;
+/** The shop asks for its list, and tries to tick one off. Both have to agree on whether it's open. */
+async function look() {
+  const { status, said } = await ask(deliveries.GET, { token: shopToken });
+  assert.equal((await ask(deliveries.PUT, { token: shopToken, body: { refs: [ref], sent: true } })).status, status);
+  return status === 200 ? (said.parcels.length as number) : (said.error as string);
+}
+
+test("when the last place sells, the shop can't open its list before that buyer's address is in", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: NOW * 1000 });
+  const last = PLACES[19];
+  await everyone(make(1n), [last]);
+  await setup.shelf().saveBell(all.get(1n)!, "seller", REACH);
+  assert.match(String(await look()), /^Orders have closed, .* within 60 minutes\.$/);
+  t.mock.timers.tick(5 * 60_000);
+  // It says the same however many are missing, and asking again doesn't start the hour again.
+  assert.match(String(await look()), /within 55 minutes\.$/);
+  assert.deepEqual(rung, []);
+  const { status } = await ask(delivery.PUT, { token: tokenOf(last), body: { ...TO, name: "Last" } });
+  assert.deepEqual([status, await look()], [200, 20]);
+  // The shop hears that it's there, once.
+  assert.equal(rung.length, 1);
+  assert.equal((await ask(delivery.PUT, { token: tokenOf(last), body: { ...TO, name: "Last", address: "2 Sample Street" } })).status, 200);
+  assert.deepEqual([rung.length, await look()], [1, 20]);
+});
+
+test("with every address in, the list opens as soon as the last place sells", async () => {
+  await everyone(make(1n));
+  assert.equal(await look(), 20);
+});
+
+test("an hour after the server first saw the last place sold, the list opens without the ones still missing", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: NOW * 1000 });
+  const [early, last] = [PLACES[3], PLACES[19]];
+  // Any buyer's address starts the hour, before the shop has looked.
+  await everyone(make(1n), [early, last, ADA]);
+  assert.equal((await ask(delivery.PUT, { token: adaToken, body: TO })).status, 200);
+  t.mock.timers.tick((HOUR - 1) * 1000);
+  assert.match(String(await look()), /within 1 minute\.$/);
+  t.mock.timers.tick(1000);
+  assert.equal(await look(), 18);
+  assert.equal((await ask(delivery.PUT, { token: tokenOf(early), body: TO })).status, 200);
+  assert.equal(await look(), 19);
+  // Saying they've been delivered doesn't open it any sooner.
+  make(2n, { status: "Drawing", round: 1n });
+  assert.equal((await ask(deliveries.GET, { token: shopToken, id: 2n })).status, 409);
+  t.mock.timers.tick(HOUR * 1000);
+  assert.equal((await ask(deliveries.GET, { token: shopToken, id: 2n })).status, 200);
+});
+
+test("when orders close by time, the list waits for every address, or an hour", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: NOW * 1000 });
+  const terms = { ...all.get(1n)!.terms, places: 40, order_by: BigInt(NOW + 100) };
+  await everyone(make(1n, { terms }));
+  assert.equal(await look(), "You’ll get the addresses after orders close.");
+  // Stellar can take a few seconds to show an order made just in time, so not on the dot.
+  t.mock.timers.tick(100_000);
+  assert.match(String(await look()), /within 1 minute\.$/);
+  t.mock.timers.tick(60_000);
+  assert.equal(await look(), 20);
+
+  await setup.shelf().store.remove(`ask-nine:${network.market}:people:1`);
+  await everyone(all.get(1n)!, [ADA]);
+  assert.match(String(await look()), /within 59 minutes\.$/);
+  t.mock.timers.tick((HOUR - 60) * 1000 - 1);
+  assert.match(String(await look()), /within 1 minute\.$/);
+  t.mock.timers.tick(1);
+  assert.equal(await look(), 19);
+});
+
+test("a size can't change once orders have closed, and an address can", async () => {
+  const p = all.get(1n)!;
+  await setup.shelf().saveListing(p, { description: "", sizes: ["S", "M"], contact: "", guide: "", delivery: null });
+  await setup.shelf().saveDelivery(p, ADA, { ...TO, size: "S" });
+  const change = (body: object) => ask(delivery.PUT, { token: adaToken, body: { ...TO, ...body } }).then(({ status }) => status);
+  assert.deepEqual([await change({ size: "M" }), await change({ size: "S", address: "2 Sample Street" })], [409, 200]);
+});
+
 test("signing out ends a copied token, and signing in again works", async () => {
-  await setup.shelf().saveDelivery(all.get(1n)!, ADA, TO);
+  await everyone(all.get(1n)!);
   const copied = tokenOf(ADA, NOW - 5 * DAY);
   assert.equal((await ask(delivery.GET, { token: copied })).status, 200);
   assert.deepEqual(await ask(session.DELETE, { token: adaToken, method: "DELETE" }), { status: 200, said: { ok: true } });
@@ -273,10 +368,54 @@ test("only the regular check can start it, and hundreds of empty preorders don't
   for (let id = 1n; id <= 300n; id++) make(id, { orders: 0 });
   make(301n, { status: "Asking", batches: 1, asked: [1], closes: BigInt(NOW - 60) });
   const { status, said } = await ask(cron.GET, { token: "the regular check" });
-  assert.deepEqual([status, said.looked, moved], [200, 1, [301n]]);
+  assert.deepEqual([status, said, moved], [200, { looked: 1, failed: 0 }, [301n]]);
   delete process.env.CRON_SECRET;
   assert.equal((await ask(cron.GET, { token: "undefined" })).status, 401);
   process.env.CRON_SECRET = "the regular check";
+});
+
+test("the regular check swaps a fee account that's running out, once, and everything uses the new one", async (t) => {
+  const errors = t.mock.method(console, "error", () => {});
+  const check = () => ask(cron.GET, { token: "the regular check" }).then(({ said }) => said.failed);
+  const payer = async () => (await setup.mover()).chain.payer;
+  const first = await payer();
+  assert.deepEqual([await check(), await payer(), errors.mock.callCount()], [0, first, 0]);
+
+  // No new one to be had: it says so, and keeps the old one.
+  purses.set(first, 999);
+  handingOut = false;
+  assert.deepEqual([await check(), await payer()], [1, first]);
+  assert.match(String(errors.mock.calls[0].arguments[0]), /down to 999 XLM/);
+
+  handingOut = true;
+  assert.deepEqual(await Promise.all([check(), check()]), [0, 0]);
+  const second = await payer();
+  assert.notEqual(second, first);
+  assert.equal(purses.get(second), 10_000);
+  assert.deepEqual([await check(), await payer()], [0, second]);
+  // A check that looked before the swap doesn't undo it.
+  assert.equal(await setup.shelf().swapFeeAccount("the old one", "one more"), true);
+  assert.equal(await payer(), second);
+});
+
+test("the regular check says how many preorders it couldn't move on", async (t) => {
+  make(1n, { status: "Asking", batches: 1, asked: [1], closes: BigInt(NOW - 60) });
+  make(2n, { orders: 0, terms: { ...all.get(1n)!.terms, order_by: BigInt(NOW - 60) } });
+  t.mock.method(console, "warn", () => {});
+  t.mock.method(Market.prototype, "moveOn", async (p: Preorder) => {
+    if (p.id === 2n) throw new Error("the fee account is empty");
+    return stellar.moveOn(p);
+  });
+  assert.deepEqual((await ask(cron.GET, { token: "the regular check" })).said, { looked: 2, failed: 1 });
+  assert.deepEqual(moved, [1n]);
+});
+
+test("a photo saved before it was cleaned this well is cleaned on its way out", async () => {
+  const photo = await open("preorders/[id]/photo");
+  const plain = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AR//Z", "base64");
+  await setup.shelf().saveListing(all.get(1n)!, { description: "", sizes: [], contact: "", guide: "", delivery: null }, Buffer.concat([plain, plain]));
+  const answer: Response = await photo.GET(new Request("https://shop.example/api/preorders/1/photo"), { params: Promise.resolve({ id: "1" }) });
+  assert.deepEqual(Buffer.from(await answer.arrayBuffer()), plain);
 });
 
 test("the check on the shop's money says when Stellar was too busy to finish it", async (t) => {
