@@ -63,7 +63,11 @@ async function stop(code: number): Promise<never> {
     const slow = setTimeout(() => chrome.kill("SIGKILL"), 5000);
     await gone;
     clearTimeout(slow);
-    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    try {
+      rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch {
+      // Chrome's helpers can still be writing there. A folder left in /tmp says nothing about the pages.
+    }
     process.exit(code);
   }
   return new Promise(() => {});
