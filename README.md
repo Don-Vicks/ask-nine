@@ -65,9 +65,9 @@ Someone who doesn't answer is replaced by another random buyer, for up to eight 
 
 ## What's new here
 
-**The jury is the buyers.** Escrow services hold money too, but with most of them a company decides who's right, one dispute at a time. Random juries on other blockchains draw outsiders, who stake a token and weigh evidence. Here the people asked are the ones who paid. Each knows if their own parcel came, so there's no evidence, no arbiter and no dispute to open: whenever a shop says it delivered, the question is asked.
+**Nine buyers, picked at random, answer in secret.** Escrow services hold money too, but usually the shop gets nothing until the end, and a company decides who's right, one dispute at a time. Random juries on other blockchains draw outsiders, who stake a token and weigh evidence. Here the people asked are the ones who paid. Each knows if their own parcel came, so there's no evidence, no arbiter and no dispute to open: whenever a shop says it delivered, the question is asked.
 
-**The closest idea is backers voting on a project's money,** as in the [DAICO proposal](https://ethresear.ch/t/explanation-of-daicos/465) (2018), where token holders vote to shut a project down and take back what's left. Here a few buyers picked at random are asked, not whoever turns up. Their answers are sealed, and each can answer from their own parcel.
+**The closest idea is backers voting on a project's money.** In [Pledgecamp](https://www.financemagnates.com/cryptocurrency/news/meet-pledgecamp-the-blockchain-platform-thats-coming-for-kickstarter/) (2020), part of a campaign's money was held, and most backers could vote to take it back. Here a few are picked at random and asked every time, in secret, about their own parcel.
 
 **The catch:** a buyer can gain by saying no, because a refund is worth more to them than the shop being paid. So start with 40 orders or more. If ten of the 40 lie, an honest shop is still paid 96% of the time when everyone else answers, but only 31% when half of them stay silent. [How many liars it takes](docs/fake-buyers.md#when-buyers-lie).
 
